@@ -1,0 +1,72 @@
+# PROGRESSO — AXPET (Rede Social Pet)
+
+> **Última atualização:** 05/12/2026
+> **Metas:** Prévia funcionando até **12/12/2026** | MVP completo até **20/12/2026**
+
+## Legenda
+- `[x]` Concluído e aprovado
+- `[~]` Em andamento / aguardando aprovação
+- `[ ]` Pendente
+
+---
+
+## FASE 0 — Planejamento
+- `[x]` **0.1** Levantamento de perfis, telas, banco de dados, regras configuráveis, dúvidas e plano de execução (`PLANO.md` e `PROGRESSO.md`) — *Aprovado em 05/12/2026*
+
+---
+
+## BLOCO A — PRÉVIA FUNCIONANDO (Meta: até 12/12/2026)
+
+### Etapa 1 — Fundação, Banco de Dados e Identidade Visual
+- `[x]` **1.1** Setup do projeto (Git, Next.js 15, Tailwind, Lucide, fontes, paleta AXPET, layout base mobile-first) — *Aprovado e commitado*
+- `[~]` **1.2** Banco de dados no Supabase (schema da Prévia, constraint anti-conflito, índices, RLS, buckets Storage e dados de teste reais) — *Em andamento*
+
+### Etapa 2 — Autenticação e Perfis (3 tipos de conta)
+- `[ ]` **2.1** Cadastro e login (e-mail/senha + Google) e recuperação de senha
+- `[ ]` **2.2** Onboarding de Tutor, Profissional e Empresa + perfil híbrido e status de aprovação
+
+### Etapa 3 — Perfil do Pet e Carteirinha
+- `[ ]` **3.1** Cadastro e edição de pets com upload comprimido de foto e capa
+- `[ ]` **3.2** Página pública do pet e Carteirinha privada de saúde (vacinas, peso, alergias)
+
+### Etapa 4 — Painel do Profissional / Empresa e Página Pública
+- `[ ]` **4.1** Painel (resumo, serviços, horários de atendimento, bloqueios e equipe/funcionários)
+- `[ ]` **4.2** Página pública do profissional/empresa (`/profissional/[slug]`)
+
+### Etapa 5 — Busca com Filtros, Mapa e Home Final
+- `[ ]` **5.1** Busca de serviços com filtros completos + visualização Lista e Mapa
+- `[ ]` **5.2** Home AXPET com visual final, banners do admin, atalhos das 5 áreas e destaques reais
+
+### Etapa 6 — Agendamento Completo e Notificações
+- `[ ]` **6.1** Fluxo de agendamento (serviço → pet → funcionário → horário livre → confirmação)
+- `[ ]` **6.2** Agenda do Tutor e Agenda do Profissional, cancelamento pela Config, notificações e e-mail
+
+### Etapa 7 — Admin Básico e Configurações (Entrega da Prévia 12/12)
+- `[ ]` **7.1** Admin: aprovações de cadastros, categorias (serviços/produtos + comissões) e banners da home
+- `[ ]` **7.2** Página Configurações do Admin + revisão geral e publicação da Prévia na Vercel
+
+---
+
+## BLOCO B — MVP COMPLETO (Meta: até 20/12/2026)
+
+### Etapa 8 — Pagamentos com Split (Asaas) e Financeiro
+- `[ ]` **8.1** Integração Asaas (PIX, cartão, split automático pela comissão da Config e webhooks)
+- `[ ]` **8.2** Pagamento no Agendamento + Painel Financeiro e dados de recebimento
+
+### Etapa 9 — E-commerce Pet (Loja, Carrinho e Pedidos)
+- `[ ]` **9.1** Cadastro de produtos (Empresa) + Vitrine geral, loja da empresa e página do produto
+- `[ ]` **9.2** Carrinho multi-loja, Checkout com split, baixa de estoque, Meus Pedidos e Painel de Pedidos
+
+### Etapa 10 — Rede Social (Feed, Stories e Reels)
+- `[ ]` **10.1** Feed completo (postar como pet/empresa, marcar serviços/produtos, curtir, comentar, salvar, seguir, denunciar)
+- `[ ]` **10.2** Stories (duração pela Config) e Reels (vídeos verticais com rolagem infinita)
+
+### Etapa 11 — Avaliações
+- `[ ]` **11.1** Avaliações 1–5 pós-serviço/pedido, resposta do profissional e atualização das médias
+
+### Etapa 12 — Caramelo IA
+- `[ ]` **12.1** Chat flutuante global (Gemini 2.5 Flash), prompt das Configurações, busca real de serviços/produtos e regra de segurança veterinária
+
+### Etapa 13 — Admin Completo, Relatórios e Entrega do MVP (20/12)
+- `[ ]` **13.1** Admin: usuários, moderação de denúncias, relatórios e páginas Termos/Privacidade
+- `[ ]` **13.2** Regressão completa (mobile + desktop), checagem final e publicação do MVP na Vercel
