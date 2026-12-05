@@ -26,12 +26,12 @@
 - `[x]` **2.2** Onboarding de Tutor, Profissional e Empresa + perfil híbrido e status de aprovação — *Aprovado e commitado*
 
 ### Etapa 3 — Perfil do Pet e Carteirinha
-- `[~]` **3.1** Cadastro e edição de pets com upload comprimido de foto e capa — *Em andamento*
-- `[~]` **3.2** Página pública do pet e Carteirinha privada de saúde (vacinas, peso, alergias) — *Em andamento*
+- `[x]` **3.1** Cadastro e edição de pets com upload comprimido de foto e capa — *Aprovado e commitado*
+- `[x]` **3.2** Página pública do pet e Carteirinha privada de saúde (vacinas, peso, alergias) — *Aprovado e commitado*
 
 ### Etapa 4 — Painel do Profissional / Empresa e Página Pública
-- `[ ]` **4.1** Painel (resumo, serviços, horários de atendimento, bloqueios e equipe/funcionários)
-- `[ ]` **4.2** Página pública do profissional/empresa (`/profissional/[slug]`)
+- `[~]` **4.1** Painel (resumo, serviços, horários de atendimento, bloqueios e equipe/funcionários) — *Em andamento*
+- `[~]` **4.2** Página pública do profissional/empresa (`/profissional/[slug]`) — *Em andamento*
 
 ### Etapa 5 — Busca com Filtros, Mapa e Home Final
 - `[ ]` **5.1** Busca de serviços com filtros completos + visualização Lista e Mapa
