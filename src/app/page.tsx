@@ -2,10 +2,12 @@ import Link from "next/link";
 import {
   CalendarCheck,
   HeartHandshake,
+  MapPin,
   MessageCircleHeart,
   PawPrint,
   ShoppingBag,
   Sparkles,
+  Star,
   Store,
   Users,
 } from "lucide-react";
@@ -45,30 +47,35 @@ const AREAS = [
 ];
 
 export default async function HomePage() {
-  let supabaseConnected = false;
-  let categoriesCount = 0;
-  let providersCount = 0;
+  type ProviderCard = {
+    id: string;
+    slug: string;
+    type: string;
+    business_name: string;
+    description: string | null;
+    address_neighborhood: string | null;
+    address_city: string | null;
+    rating_avg: number;
+    rating_count: number;
+    serves_at_home: boolean;
+  };
+
+  let featuredProviders: ProviderCard[] = [];
 
   if (isSupabaseConfigured()) {
     try {
       const supabase = await createClient();
-      const [catRes, provRes] = await Promise.all([
-        supabase
-          .from("categories")
-          .select("id", { count: "exact", head: true })
-          .eq("is_active", true),
-        supabase
-          .from("providers")
-          .select("id", { count: "exact", head: true })
-          .eq("approval_status", "approved"),
-      ]);
-      if (!catRes.error && !provRes.error) {
-        supabaseConnected = true;
-        categoriesCount = catRes.count ?? 0;
-        providersCount = provRes.count ?? 0;
-      }
+      const { data } = await supabase
+        .from("providers")
+        .select(
+          "id, slug, type, business_name, description, address_neighborhood, address_city, rating_avg, rating_count, serves_at_home"
+        )
+        .eq("approval_status", "approved")
+        .order("rating_avg", { ascending: false })
+        .limit(4);
+      featuredProviders = (data as ProviderCard[] | null) ?? [];
     } catch {
-      supabaseConnected = false;
+      featuredProviders = [];
     }
   }
 
@@ -144,32 +151,77 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Status real do banco de dados */}
-      <section className="card-axpet p-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1">
-            <h2 className="font-display text-xl font-extrabold text-[#5B1A7E]">
-              Base de dados conectada
-            </h2>
-            {supabaseConnected ? (
-              <p className="text-sm text-[#22A861] font-semibold">
-                Supabase conectado com dados reais: {categoriesCount} categorias
-                ativas e {providersCount} profissionais/empresas aprovados.
-              </p>
-            ) : (
-              <p className="text-sm text-[#6E6A78]">
-                Aguardando configuração do banco Supabase (Etapa 1.2) para exibir
-                serviços, profissionais e banners reais aqui.
-              </p>
-            )}
-          </div>
-          <Link
-            href="/cadastro"
-            className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-[#EFE6F7] px-5 text-sm font-bold text-[#5B1A7E] transition-colors hover:bg-[#5B1A7E] hover:text-white"
+      {/* Serviços perto de você (dados reais do Supabase) */}
+      <section aria-labelledby="providers-heading" className="space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <h2
+            id="providers-heading"
+            className="font-display text-2xl font-extrabold text-[#5B1A7E]"
           >
-            Sou profissional ou empresa
+            Serviços perto de você
+          </h2>
+          <Link
+            href="/servicos"
+            className="text-sm font-bold text-[#FF7A00] hover:underline"
+          >
+            Ver todos
           </Link>
         </div>
+
+        {featuredProviders.length > 0 ? (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {featuredProviders.map((prov) => (
+              <div
+                key={prov.id}
+                className="card-axpet flex flex-col justify-between p-5 transition-all hover:-translate-y-1"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="rounded-full bg-[#EFE6F7] px-3 py-0.5 text-[11px] font-bold text-[#5B1A7E]">
+                      {prov.type === "company" ? "Empresa" : "Profissional"}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-[#3D0F57]">
+                      <Star className="h-3.5 w-3.5 fill-[#FFB800] text-[#FFB800]" />
+                      {Number(prov.rating_avg || 0).toFixed(1)} ({prov.rating_count})
+                    </span>
+                  </div>
+                  <h3 className="font-display mt-3 text-lg font-extrabold text-[#5B1A7E]">
+                    {prov.business_name}
+                  </h3>
+                  <p className="mt-1 line-clamp-2 text-xs text-[#6E6A78]">
+                    {prov.description || "Atendimento dedicado para o seu pet."}
+                  </p>
+                  <p className="mt-3 flex items-center gap-1 text-xs font-semibold text-[#6E6A78]">
+                    <MapPin className="h-3.5 w-3.5 text-[#FF7A00]" />
+                    {[prov.address_neighborhood, prov.address_city]
+                      .filter(Boolean)
+                      .join(", ") || "Brasil"}
+                  </p>
+                </div>
+
+                <Link
+                  href={`/profissional/${prov.slug}`}
+                  className="bg-brand-orange-gradient mt-4 inline-flex h-10 w-full items-center justify-center rounded-full text-sm font-bold text-white shadow-[0_6px_16px_-4px_rgba(255,122,0,0.4)]"
+                >
+                  Agendar
+                </Link>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="card-axpet flex flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center">
+            <p className="text-sm text-[#6E6A78]">
+              Ainda não há profissionais aprovados na sua região. Cadastre seu
+              negócio pet!
+            </p>
+            <Link
+              href="/cadastro"
+              className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-[#EFE6F7] px-5 text-sm font-bold text-[#5B1A7E] hover:bg-[#5B1A7E] hover:text-white"
+            >
+              Sou profissional ou empresa
+            </Link>
+          </div>
+        )}
       </section>
 
       {/* Faixa Caramelo IA */}

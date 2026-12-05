@@ -22,12 +22,12 @@
 - `[x]` **1.2** Banco de dados no Supabase (schema da Prévia, constraint anti-conflito, índices, RLS, buckets Storage e dados de teste reais) — *Aprovado e commitado*
 
 ### Etapa 2 — Autenticação e Perfis (3 tipos de conta)
-- `[~]` **2.1** Cadastro e login (e-mail/senha + Google) e recuperação de senha — *Em andamento*
-- `[~]` **2.2** Onboarding de Tutor, Profissional e Empresa + perfil híbrido e status de aprovação — *Em andamento*
+- `[x]` **2.1** Cadastro e login (e-mail/senha + Google) e recuperação de senha — *Aprovado e commitado*
+- `[x]` **2.2** Onboarding de Tutor, Profissional e Empresa + perfil híbrido e status de aprovação — *Aprovado e commitado*
 
 ### Etapa 3 — Perfil do Pet e Carteirinha
-- `[ ]` **3.1** Cadastro e edição de pets com upload comprimido de foto e capa
-- `[ ]` **3.2** Página pública do pet e Carteirinha privada de saúde (vacinas, peso, alergias)
+- `[~]` **3.1** Cadastro e edição de pets com upload comprimido de foto e capa — *Em andamento*
+- `[~]` **3.2** Página pública do pet e Carteirinha privada de saúde (vacinas, peso, alergias) — *Em andamento*
 
 ### Etapa 4 — Painel do Profissional / Empresa e Página Pública
 - `[ ]` **4.1** Painel (resumo, serviços, horários de atendimento, bloqueios e equipe/funcionários)

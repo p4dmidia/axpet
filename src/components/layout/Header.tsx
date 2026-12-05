@@ -3,11 +3,29 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { Bell, PawPrint, Search, ShoppingBag, User } from "lucide-react";
+import {
+  Bell,
+  Briefcase,
+  LogOut,
+  PawPrint,
+  Search,
+  ShieldCheck,
+  ShoppingBag,
+  User,
+} from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
 
-export function Header() {
+export interface HeaderUser {
+  fullName: string;
+  email: string;
+  isProvider: boolean;
+  isAdmin: boolean;
+}
+
+export function Header({ user }: { user: HeaderUser | null }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
 
   function handleSearch(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -18,6 +36,18 @@ export function Header() {
     }
     router.push(`/servicos?q=${encodeURIComponent(trimmed)}`);
   }
+
+  async function handleLogout() {
+    setMenuOpen(false);
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    router.push("/");
+    router.refresh();
+  }
+
+  const firstName = user
+    ? (user.fullName || user.email).split(" ")[0]
+    : "";
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#5B1A7E]/10 bg-white/95 backdrop-blur-md">
@@ -56,7 +86,7 @@ export function Header() {
           </div>
         </form>
 
-        <nav className="flex items-center gap-1.5 sm:gap-2">
+        <nav className="relative flex items-center gap-1.5 sm:gap-2">
           <Link
             href="/notificacoes"
             aria-label="Notificações"
@@ -71,13 +101,77 @@ export function Header() {
           >
             <ShoppingBag className="h-5 w-5" />
           </Link>
-          <Link
-            href="/entrar"
-            className="bg-brand-orange-gradient inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-bold text-white shadow-[0_6px_16px_-4px_rgba(255,122,0,0.45)] transition-transform hover:-translate-y-0.5"
-          >
-            <User className="h-4 w-4" />
-            <span className="hidden sm:inline">Entrar</span>
-          </Link>
+
+          {user ? (
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setMenuOpen((prev) => !prev)}
+                className="inline-flex h-10 items-center gap-2 rounded-full border border-[#5B1A7E]/20 bg-[#EFE6F7] px-3.5 text-sm font-bold text-[#5B1A7E] transition-colors hover:bg-[#5B1A7E] hover:text-white cursor-pointer"
+              >
+                <User className="h-4 w-4" />
+                <span className="max-w-[100px] truncate">{firstName}</span>
+              </button>
+
+              {menuOpen && (
+                <div className="card-axpet absolute right-0 mt-2 w-56 p-2 shadow-lg">
+                  <Link
+                    href="/perfil"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold text-[#3D0F57] hover:bg-[#EFE6F7]"
+                  >
+                    <User className="h-4 w-4 text-[#FF7A00]" />
+                    Meu Perfil
+                  </Link>
+                  <Link
+                    href="/perfil/pets"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold text-[#3D0F57] hover:bg-[#EFE6F7]"
+                  >
+                    <PawPrint className="h-4 w-4 text-[#FF7A00]" />
+                    Meus Pets
+                  </Link>
+                  {user.isProvider && (
+                    <Link
+                      href="/painel"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold text-[#3D0F57] hover:bg-[#EFE6F7]"
+                    >
+                      <Briefcase className="h-4 w-4 text-[#FF7A00]" />
+                      Painel Profissional
+                    </Link>
+                  )}
+                  {user.isAdmin && (
+                    <Link
+                      href="/admin"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold text-[#3D0F57] hover:bg-[#EFE6F7]"
+                    >
+                      <ShieldCheck className="h-4 w-4 text-[#5B1A7E]" />
+                      Painel Admin
+                    </Link>
+                  )}
+                  <hr className="my-1.5 border-[#5B1A7E]/10" />
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-bold text-[#E5484D] hover:bg-[#E5484D]/10 cursor-pointer"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    Sair
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <Link
+              href="/entrar"
+              className="bg-brand-orange-gradient inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-bold text-white shadow-[0_6px_16px_-4px_rgba(255,122,0,0.45)] transition-transform hover:-translate-y-0.5"
+            >
+              <User className="h-4 w-4" />
+              <span className="hidden sm:inline">Entrar</span>
+            </Link>
+          )}
         </nav>
       </div>
     </header>

@@ -4,6 +4,7 @@ import "./globals.css";
 import { Header } from "@/components/layout/Header";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { Footer } from "@/components/layout/Footer";
+import { getCurrentUserContext } from "@/lib/auth";
 
 const baloo2 = Baloo_2({
   subsets: ["latin"],
@@ -25,15 +26,25 @@ export const metadata: Metadata = {
     "Conectando tutores, pets, empresas e serviços em um só lugar! Rede social pet, serviços, agendamentos, loja e Caramelo IA.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const currentUser = await getCurrentUserContext();
+  const headerUser = currentUser
+    ? {
+        fullName: currentUser.profile.full_name,
+        email: currentUser.profile.email,
+        isProvider: currentUser.profile.is_provider || Boolean(currentUser.provider),
+        isAdmin: currentUser.profile.is_admin,
+      }
+    : null;
+
   return (
     <html lang="pt-BR" className={`${baloo2.variable} ${nunito.variable}`}>
       <body className="paw-pattern flex min-h-screen flex-col bg-[#FBF8FD] text-[#2B2B33]">
-        <Header />
+        <Header user={headerUser} />
         <main className="flex-1">{children}</main>
         <Footer />
         <MobileNav />
