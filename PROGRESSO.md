@@ -19,11 +19,11 @@
 
 ### Etapa 1 — Fundação, Banco de Dados e Identidade Visual
 - `[x]` **1.1** Setup do projeto (Git, Next.js 15, Tailwind, Lucide, fontes, paleta AXPET, layout base mobile-first) — *Aprovado e commitado*
-- `[~]` **1.2** Banco de dados no Supabase (schema da Prévia, constraint anti-conflito, índices, RLS, buckets Storage e dados de teste reais) — *Em andamento*
+- `[x]` **1.2** Banco de dados no Supabase (schema da Prévia, constraint anti-conflito, índices, RLS, buckets Storage e dados de teste reais) — *Aprovado e commitado*
 
 ### Etapa 2 — Autenticação e Perfis (3 tipos de conta)
-- `[ ]` **2.1** Cadastro e login (e-mail/senha + Google) e recuperação de senha
-- `[ ]` **2.2** Onboarding de Tutor, Profissional e Empresa + perfil híbrido e status de aprovação
+- `[~]` **2.1** Cadastro e login (e-mail/senha + Google) e recuperação de senha — *Em andamento*
+- `[~]` **2.2** Onboarding de Tutor, Profissional e Empresa + perfil híbrido e status de aprovação — *Em andamento*
 
 ### Etapa 3 — Perfil do Pet e Carteirinha
 - `[ ]` **3.1** Cadastro e edição de pets com upload comprimido de foto e capa
