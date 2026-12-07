@@ -43,7 +43,10 @@ export default async function RootLayout({
 
   return (
     <html lang="pt-BR" className={`${baloo2.variable} ${nunito.variable}`}>
-      <body className="paw-pattern flex min-h-screen flex-col bg-[#FBF8FD] text-[#2B2B33]">
+      <body
+        suppressHydrationWarning
+        className="paw-pattern flex min-h-screen flex-col bg-[#FBF8FD] text-[#2B2B33]"
+      >
         <Header user={headerUser} />
         <main className="flex-1">{children}</main>
         <Footer />

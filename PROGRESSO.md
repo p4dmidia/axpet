@@ -30,12 +30,12 @@
 - `[x]` **3.2** Página pública do pet e Carteirinha privada de saúde (vacinas, peso, alergias) — *Aprovado e commitado*
 
 ### Etapa 4 — Painel do Profissional / Empresa e Página Pública
-- `[~]` **4.1** Painel (resumo, serviços, horários de atendimento, bloqueios e equipe/funcionários) — *Em andamento*
-- `[~]` **4.2** Página pública do profissional/empresa (`/profissional/[slug]`) — *Em andamento*
+- `[x]` **4.1** Painel (resumo, serviços, horários de atendimento, bloqueios e equipe/funcionários) — *Aprovado e commitado*
+- `[x]` **4.2** Página pública do profissional/empresa (`/profissional/[slug]`) — *Aprovado e commitado*
 
 ### Etapa 5 — Busca com Filtros, Mapa e Home Final
-- `[ ]` **5.1** Busca de serviços com filtros completos + visualização Lista e Mapa
-- `[ ]` **5.2** Home AXPET com visual final, banners do admin, atalhos das 5 áreas e destaques reais
+- `[~]` **5.1** Busca de serviços com filtros completos + visualização Lista e Mapa — *Em andamento*
+- `[~]` **5.2** Home AXPET com visual final, banners do admin, atalhos das 5 áreas e destaques reais — *Em andamento*
 
 ### Etapa 6 — Agendamento Completo e Notificações
 - `[ ]` **6.1** Fluxo de agendamento (serviço → pet → funcionário → horário livre → confirmação)
