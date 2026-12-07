@@ -1,0 +1,134 @@
+export function isAsaasConfigured(): boolean {
+  return Boolean(process.env.ASAAS_API_KEY && process.env.ASAAS_API_KEY.trim().length > 10);
+}
+
+function getAsaasBaseUrl(): string {
+  return process.env.ASAAS_ENV === "production"
+    ? "https://api.asaas.com/v3"
+    : "https://sandbox.asaas.com/api/v3";
+}
+
+async function asaasFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const apiKey = process.env.ASAAS_API_KEY;
+  if (!apiKey) {
+    throw new Error("ASAAS_API_KEY não configurada.");
+  }
+
+  const res = await fetch(`${getAsaasBaseUrl()}${path}`, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      access_token: apiKey,
+      ...(init?.headers ?? {}),
+    },
+  });
+
+  const data = await res.json();
+  if (!res.ok) {
+    const msg =
+      data?.errors?.[0]?.description ||
+      data?.message ||
+      `Erro Asaas HTTP ${res.status}`;
+    throw new Error(msg);
+  }
+  return data as T;
+}
+
+export async function ensureAsaasCustomer({
+  name,
+  email,
+  cpfCnpj,
+}: {
+  name: string;
+  email: string;
+  cpfCnpj?: string;
+}): Promise<string> {
+  const search = await asaasFetch<{ data?: { id: string }[] }>(
+    `/customers?email=${encodeURIComponent(email)}`
+  );
+  if (search.data && search.data.length > 0) {
+    return search.data[0].id;
+  }
+
+  const created = await asaasFetch<{ id: string }>("/customers", {
+    method: "POST",
+    body: JSON.stringify({
+      name: name || "Cliente AXPET",
+      email,
+      ...(cpfCnpj ? { cpfCnpj } : {}),
+    }),
+  });
+  return created.id;
+}
+
+export async function createAsaasCharge({
+  customerId,
+  billingType,
+  value,
+  description,
+  externalReference,
+  providerWalletId,
+  providerNetValue,
+}: {
+  customerId: string;
+  billingType: "PIX" | "CREDIT_CARD";
+  value: number;
+  description: string;
+  externalReference: string;
+  providerWalletId?: string | null;
+  providerNetValue?: number;
+}) {
+  const dueDate = new Date(Date.now() + 24 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10);
+
+  const split =
+    providerWalletId && providerNetValue && providerNetValue > 0
+      ? [
+          {
+            walletId: providerWalletId,
+            fixedValue: Number(providerNetValue.toFixed(2)),
+          },
+        ]
+      : undefined;
+
+  const charge = await asaasFetch<{
+    id: string;
+    invoiceUrl?: string;
+    status: string;
+  }>("/payments", {
+    method: "POST",
+    body: JSON.stringify({
+      customer: customerId,
+      billingType,
+      value: Number(value.toFixed(2)),
+      dueDate,
+      description,
+      externalReference,
+      ...(split ? { split } : {}),
+    }),
+  });
+
+  let pixQrCode: string | null = null;
+  let pixCopyPaste: string | null = null;
+
+  if (billingType === "PIX") {
+    try {
+      const qr = await asaasFetch<{
+        encodedImage?: string;
+        payload?: string;
+      }>(`/payments/${charge.id}/pixQrCode`);
+      pixQrCode = qr.encodedImage ? `data:image/png;base64,${qr.encodedImage}` : null;
+      pixCopyPaste = qr.payload ?? null;
+    } catch {
+      // QR Code opcional se sandbox não retornar
+    }
+  }
+
+  return {
+    gatewayPaymentId: charge.id,
+    invoiceUrl: charge.invoiceUrl ?? null,
+    pixQrCode,
+    pixCopyPaste,
+  };
+}

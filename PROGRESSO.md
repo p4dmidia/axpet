@@ -50,12 +50,12 @@
 ## BLOCO B — MVP COMPLETO (Meta: até 20/12/2026)
 
 ### Etapa 8 — Pagamentos com Split (Asaas) e Financeiro
-- `[~]` **8.1** Integração Asaas (PIX, cartão, split automático pela comissão da Config e webhooks) — *Em andamento*
-- `[~]` **8.2** Pagamento no Agendamento + Painel Financeiro e dados de recebimento — *Em andamento*
+- `[x]` **8.1** Integração Asaas (PIX, cartão, split automático pela comissão da Config e webhooks) — *Aprovado e commitado*
+- `[x]` **8.2** Pagamento no Agendamento + Painel Financeiro e dados de recebimento — *Aprovado e commitado*
 
 ### Etapa 9 — E-commerce Pet (Loja, Carrinho e Pedidos)
-- `[ ]` **9.1** Cadastro de produtos (Empresa) + Vitrine geral, loja da empresa e página do produto
-- `[ ]` **9.2** Carrinho multi-loja, Checkout com split, baixa de estoque, Meus Pedidos e Painel de Pedidos
+- `[~]` **9.1** Cadastro de produtos (Empresa) + Vitrine geral, loja da empresa e página do produto — *Em andamento*
+- `[~]` **9.2** Carrinho multi-loja, Checkout com split, baixa de estoque, Meus Pedidos e Painel de Pedidos — *Em andamento*
 
 ### Etapa 10 — Rede Social (Feed, Stories e Reels)
 - `[ ]` **10.1** Feed completo (postar como pet/empresa, marcar serviços/produtos, curtir, comentar, salvar, seguir, denunciar)

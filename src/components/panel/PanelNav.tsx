@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   Store,
   Users,
+  Wallet,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -30,6 +31,7 @@ export function PanelNav({
     ...(providerType === "company"
       ? [{ href: "/painel/equipe", label: "Equipe", icon: Users }]
       : []),
+    { href: "/painel/financeiro", label: "Financeiro", icon: Wallet },
     { href: "/painel/perfil", label: "Minha Página", icon: Store },
   ];
 

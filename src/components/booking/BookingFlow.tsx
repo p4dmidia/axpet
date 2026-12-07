@@ -82,6 +82,9 @@ export function BookingFlow({
   const [selectedSlot, setSelectedSlot] = useState<SlotOption | null>(null);
   const [shareHealthCard, setShareHealthCard] = useState(false);
   const [notes, setNotes] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<"pix" | "credit_card">(
+    "pix"
+  );
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -164,7 +167,27 @@ export function BookingFlow({
         return;
       }
 
-      setSuccessId(payload.appointment.id);
+      const appointmentId = payload.appointment.id as string;
+
+      // Gera pagamento PIX ou Cartão com Split automático
+      const payRes = await fetch("/api/payments/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          reference_type: "appointment",
+          reference_id: appointmentId,
+          method: paymentMethod,
+        }),
+      });
+      const payData = await payRes.json();
+
+      if (payRes.ok && payData.payment?.id) {
+        router.push(`/pagamento/${payData.payment.id}`);
+        router.refresh();
+        return;
+      }
+
+      setSuccessId(appointmentId);
       router.refresh();
     } catch {
       setError("Erro de conexão ao confirmar agendamento.");
@@ -463,10 +486,37 @@ export function BookingFlow({
               : "Cancelamento gratuito a qualquer momento conforme política atual."}
           </div>
 
-          <p className="text-[11px] text-[#6E6A78]">
-            Na prévia, o agendamento é confirmado sem cobrança online (PIX e
-            cartão com split entram na Etapa 8).
-          </p>
+          <div className="space-y-2">
+            <p className="text-xs font-bold text-[#3D0F57]">
+              Forma de pagamento:
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setPaymentMethod("pix")}
+                className={cn(
+                  "h-10 rounded-full border-2 text-xs font-bold cursor-pointer",
+                  paymentMethod === "pix"
+                    ? "border-[#FF7A00] bg-[#FFF7EE] text-[#5B1A7E]"
+                    : "border-[#5B1A7E]/15 bg-white text-[#6E6A78]"
+                )}
+              >
+                PIX (instantâneo)
+              </button>
+              <button
+                type="button"
+                onClick={() => setPaymentMethod("credit_card")}
+                className={cn(
+                  "h-10 rounded-full border-2 text-xs font-bold cursor-pointer",
+                  paymentMethod === "credit_card"
+                    ? "border-[#FF7A00] bg-[#FFF7EE] text-[#5B1A7E]"
+                    : "border-[#5B1A7E]/15 bg-white text-[#6E6A78]"
+                )}
+              >
+                Cartão de Crédito
+              </button>
+            </div>
+          </div>
 
           <Button
             type="submit"
@@ -475,7 +525,7 @@ export function BookingFlow({
             loading={submitting}
             disabled={!selectedSlot}
           >
-            Confirmar agendamento
+            Confirmar e ir para pagamento
           </Button>
         </div>
       </aside>
