@@ -8,6 +8,8 @@ import {
   Clock,
   ExternalLink,
   LayoutDashboard,
+  Package,
+  ShoppingBag,
   Store,
   Users,
   Wallet,
@@ -29,7 +31,11 @@ export function PanelNav({
     { href: "/painel/servicos", label: "Serviços", icon: Briefcase },
     { href: "/painel/horarios", label: "Horários", icon: Clock },
     ...(providerType === "company"
-      ? [{ href: "/painel/equipe", label: "Equipe", icon: Users }]
+      ? [
+          { href: "/painel/produtos", label: "Produtos", icon: Package },
+          { href: "/painel/pedidos", label: "Pedidos", icon: ShoppingBag },
+          { href: "/painel/equipe", label: "Equipe", icon: Users },
+        ]
       : []),
     { href: "/painel/financeiro", label: "Financeiro", icon: Wallet },
     { href: "/painel/perfil", label: "Minha Página", icon: Store },

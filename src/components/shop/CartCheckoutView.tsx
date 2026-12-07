@@ -1,0 +1,439 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import {
+  AlertCircle,
+  Package,
+  ShoppingBag,
+  Store,
+  Trash2,
+} from "lucide-react";
+import { cn, formatCurrencyBRL } from "@/lib/utils";
+import { Button } from "@/components/ui/Button";
+
+interface HydratedCartItem {
+  productId: string;
+  name: string;
+  unitPrice: number;
+  originalPrice: number;
+  stockQty: number;
+  quantity: number;
+  imageUrl: string | null;
+  providerId: string;
+  providerName: string;
+  providerSlug: string;
+  offersPickup: boolean;
+  offersLocalDelivery: boolean;
+  localDeliveryFee: number;
+}
+
+export function CartCheckoutView({ isLoggedIn }: { isLoggedIn: boolean }) {
+  const router = useRouter();
+  const [items, setItems] = useState<HydratedCartItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [deliveryByProvider, setDeliveryByProvider] = useState<
+    Record<string, "pickup" | "local_delivery">
+  >({});
+  const [addressStreet, setAddressStreet] = useState("");
+  const [addressNumber, setAddressNumber] = useState("");
+  const [addressNeighborhood, setAddressNeighborhood] = useState("");
+  const [addressCity, setAddressCity] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<"pix" | "credit_card">(
+    "pix"
+  );
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/cart")
+      .then((r) => r.json())
+      .then((data) => {
+        const list = (data.items as HydratedCartItem[]) ?? [];
+        setItems(list);
+        const defaults: Record<string, "pickup" | "local_delivery"> = {};
+        for (const it of list) {
+          if (!defaults[it.providerId]) {
+            defaults[it.providerId] = it.offersPickup
+              ? "pickup"
+              : "local_delivery";
+          }
+        }
+        setDeliveryByProvider(defaults);
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  const grouped = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        providerId: string;
+        providerName: string;
+        providerSlug: string;
+        offersPickup: boolean;
+        offersLocalDelivery: boolean;
+        localDeliveryFee: number;
+        items: HydratedCartItem[];
+      }
+    >();
+    for (const item of items) {
+      let g = map.get(item.providerId);
+      if (!g) {
+        g = {
+          providerId: item.providerId,
+          providerName: item.providerName,
+          providerSlug: item.providerSlug,
+          offersPickup: item.offersPickup,
+          offersLocalDelivery: item.offersLocalDelivery,
+          localDeliveryFee: item.localDeliveryFee,
+          items: [],
+        };
+        map.set(item.providerId, g);
+      }
+      g.items.push(item);
+    }
+    return Array.from(map.values());
+  }, [items]);
+
+  const needsAddress = grouped.some(
+    (g) => deliveryByProvider[g.providerId] === "local_delivery"
+  );
+
+  const subtotalAll = items.reduce(
+    (acc, it) => acc + it.unitPrice * it.quantity,
+    0
+  );
+  const deliveryAll = grouped.reduce(
+    (acc, g) =>
+      acc +
+      (deliveryByProvider[g.providerId] === "local_delivery"
+        ? g.localDeliveryFee
+        : 0),
+    0
+  );
+  const grandTotal = subtotalAll + deliveryAll;
+
+  async function updateQty(productId: string, quantity: number) {
+    const res = await fetch("/api/cart", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ productId, quantity, mode: "set" }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setItems(data.items ?? []);
+    }
+  }
+
+  async function handleCheckout(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+
+    if (!isLoggedIn) {
+      router.push("/entrar?next=/carrinho");
+      return;
+    }
+
+    if (needsAddress && (!addressStreet.trim() || !addressNumber.trim())) {
+      setError("Informe rua e número para a entrega local.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/orders/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          deliveryByProvider,
+          deliveryAddress: needsAddress
+            ? {
+                street: addressStreet.trim(),
+                number: addressNumber.trim(),
+                neighborhood: addressNeighborhood.trim(),
+                city: addressCity.trim(),
+              }
+            : undefined,
+          paymentMethod,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Não foi possível finalizar o pedido.");
+        setSubmitting(false);
+        return;
+      }
+
+      router.push(`/pagamento/${data.paymentId}`);
+      router.refresh();
+    } catch {
+      setError("Erro de conexão ao finalizar compra.");
+      setSubmitting(false);
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="card-axpet p-10 text-center text-sm font-bold text-[#5B1A7E]">
+        Carregando seu carrinho...
+      </div>
+    );
+  }
+
+  if (items.length === 0) {
+    return (
+      <div className="card-axpet p-10 text-center">
+        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#EFE6F7] text-[#FF7A00]">
+          <ShoppingBag className="h-7 w-7" />
+        </span>
+        <h2 className="font-display mt-4 text-2xl font-extrabold text-[#5B1A7E]">
+          Seu carrinho está vazio
+        </h2>
+        <p className="mt-1 text-sm text-[#6E6A78]">
+          Explore rações, petiscos e brinquedos das empresas da AXPET.
+        </p>
+        <Link
+          href="/loja"
+          className="bg-brand-orange-gradient mt-5 inline-flex h-11 items-center rounded-full px-6 text-sm font-bold text-white"
+        >
+          Explorar Loja Pet
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={handleCheckout} className="grid gap-6 lg:grid-cols-3">
+      <div className="space-y-5 lg:col-span-2">
+        {error && (
+          <div className="flex items-start gap-2 rounded-2xl border border-[#E5484D]/30 bg-[#E5484D]/10 p-4 text-sm font-semibold text-[#E5484D]">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        {grouped.map((g) => (
+          <section key={g.providerId} className="card-axpet space-y-4 p-5">
+            <div className="flex items-center justify-between border-b border-[#5B1A7E]/10 pb-3">
+              <Link
+                href={`/profissional/${g.providerSlug}`}
+                className="font-display inline-flex items-center gap-2 text-lg font-extrabold text-[#5B1A7E] hover:text-[#FF7A00]"
+              >
+                <Store className="h-5 w-5 text-[#FF7A00]" />
+                {g.providerName}
+              </Link>
+            </div>
+
+            <div className="space-y-3">
+              {g.items.map((it) => (
+                <div
+                  key={it.productId}
+                  className="flex items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#EFE6F7]">
+                      {it.imageUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={it.imageUrl}
+                          alt={it.name}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <Package className="h-6 w-6 text-[#5B1A7E]/50" />
+                      )}
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold text-[#5B1A7E]">
+                        {it.name}
+                      </p>
+                      <p className="text-xs font-bold text-[#FF7A00]">
+                        {formatCurrencyBRL(it.unitPrice)} cada
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <div className="inline-flex items-center rounded-full border border-[#5B1A7E]/20 bg-white">
+                      <button
+                        type="button"
+                        onClick={() => updateQty(it.productId, it.quantity - 1)}
+                        className="h-8 w-8 font-bold text-[#5B1A7E] cursor-pointer"
+                      >
+                        -
+                      </button>
+                      <span className="w-7 text-center text-xs font-extrabold">
+                        {it.quantity}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateQty(
+                            it.productId,
+                            Math.min(it.stockQty, it.quantity + 1)
+                          )
+                        }
+                        className="h-8 w-8 font-bold text-[#5B1A7E] cursor-pointer"
+                      >
+                        +
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => updateQty(it.productId, 0)}
+                      aria-label="Remover item"
+                      className="text-[#E5484D] hover:opacity-75 cursor-pointer"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Opção de entrega da loja */}
+            <div className="flex flex-wrap gap-2 border-t border-[#5B1A7E]/10 pt-3">
+              {g.offersPickup && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDeliveryByProvider((prev) => ({
+                      ...prev,
+                      [g.providerId]: "pickup",
+                    }))
+                  }
+                  className={cn(
+                    "rounded-full border-2 px-4 py-1.5 text-xs font-bold cursor-pointer",
+                    deliveryByProvider[g.providerId] === "pickup"
+                      ? "border-[#FF7A00] bg-[#FFF7EE] text-[#5B1A7E]"
+                      : "border-[#5B1A7E]/15 bg-white text-[#6E6A78]"
+                  )}
+                >
+                  Retirada na loja (Grátis)
+                </button>
+              )}
+              {g.offersLocalDelivery && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDeliveryByProvider((prev) => ({
+                      ...prev,
+                      [g.providerId]: "local_delivery",
+                    }))
+                  }
+                  className={cn(
+                    "rounded-full border-2 px-4 py-1.5 text-xs font-bold cursor-pointer",
+                    deliveryByProvider[g.providerId] === "local_delivery"
+                      ? "border-[#FF7A00] bg-[#FFF7EE] text-[#5B1A7E]"
+                      : "border-[#5B1A7E]/15 bg-white text-[#6E6A78]"
+                  )}
+                >
+                  Entrega local ({formatCurrencyBRL(g.localDeliveryFee)})
+                </button>
+              )}
+            </div>
+          </section>
+        ))}
+
+        {needsAddress && (
+          <section className="card-axpet space-y-3 p-5">
+            <h2 className="font-display text-lg font-extrabold text-[#5B1A7E]">
+              Endereço para entrega local
+            </h2>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <input
+                type="text"
+                placeholder="Rua / Avenida *"
+                value={addressStreet}
+                onChange={(e) => setAddressStreet(e.target.value)}
+                className="h-10 rounded-xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-3 text-sm sm:col-span-2"
+              />
+              <input
+                type="text"
+                placeholder="Número *"
+                value={addressNumber}
+                onChange={(e) => setAddressNumber(e.target.value)}
+                className="h-10 rounded-xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-3 text-sm"
+              />
+              <input
+                type="text"
+                placeholder="Bairro"
+                value={addressNeighborhood}
+                onChange={(e) => setAddressNeighborhood(e.target.value)}
+                className="h-10 rounded-xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-3 text-sm"
+              />
+              <input
+                type="text"
+                placeholder="Cidade"
+                value={addressCity}
+                onChange={(e) => setAddressCity(e.target.value)}
+                className="h-10 rounded-xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-3 text-sm sm:col-span-2"
+              />
+            </div>
+          </section>
+        )}
+      </div>
+
+      {/* Resumo lateral */}
+      <aside>
+        <div className="card-axpet sticky top-20 space-y-4 p-6">
+          <h2 className="font-display text-xl font-extrabold text-[#5B1A7E]">
+            Resumo do pedido
+          </h2>
+          <div className="space-y-2 text-sm">
+            <div className="flex justify-between">
+              <span className="text-[#6E6A78]">Subtotal</span>
+              <span className="font-bold">{formatCurrencyBRL(subtotalAll)}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-[#6E6A78]">Entrega</span>
+              <span className="font-bold">
+                {deliveryAll > 0 ? formatCurrencyBRL(deliveryAll) : "Grátis"}
+              </span>
+            </div>
+            <hr className="border-[#5B1A7E]/10" />
+            <div className="flex items-center justify-between text-base">
+              <span className="font-bold text-[#5B1A7E]">Total</span>
+              <span className="font-display text-2xl font-extrabold text-[#FF7A00]">
+                {formatCurrencyBRL(grandTotal)}
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setPaymentMethod("pix")}
+              className={cn(
+                "h-10 rounded-full border-2 text-xs font-bold cursor-pointer",
+                paymentMethod === "pix"
+                  ? "border-[#FF7A00] bg-[#FFF7EE] text-[#5B1A7E]"
+                  : "border-[#5B1A7E]/15 bg-white text-[#6E6A78]"
+              )}
+            >
+              PIX
+            </button>
+            <button
+              type="button"
+              onClick={() => setPaymentMethod("credit_card")}
+              className={cn(
+                "h-10 rounded-full border-2 text-xs font-bold cursor-pointer",
+                paymentMethod === "credit_card"
+                  ? "border-[#FF7A00] bg-[#FFF7EE] text-[#5B1A7E]"
+                  : "border-[#5B1A7E]/15 bg-white text-[#6E6A78]"
+              )}
+            >
+              Cartão
+            </button>
+          </div>
+
+          <Button type="submit" size="lg" className="w-full" loading={submitting}>
+            {isLoggedIn ? "Finalizar compra" : "Entrar para finalizar"}
+          </Button>
+        </div>
+      </aside>
+    </form>
+  );
+}

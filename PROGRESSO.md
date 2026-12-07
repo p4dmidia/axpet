@@ -54,12 +54,12 @@
 - `[x]` **8.2** Pagamento no Agendamento + Painel Financeiro e dados de recebimento — *Aprovado e commitado*
 
 ### Etapa 9 — E-commerce Pet (Loja, Carrinho e Pedidos)
-- `[~]` **9.1** Cadastro de produtos (Empresa) + Vitrine geral, loja da empresa e página do produto — *Em andamento*
-- `[~]` **9.2** Carrinho multi-loja, Checkout com split, baixa de estoque, Meus Pedidos e Painel de Pedidos — *Em andamento*
+- `[x]` **9.1** Cadastro de produtos (Empresa) + Vitrine geral, loja da empresa e página do produto — *Aprovado e commitado*
+- `[x]` **9.2** Carrinho multi-loja, Checkout com split, baixa de estoque, Meus Pedidos e Painel de Pedidos — *Aprovado e commitado*
 
 ### Etapa 10 — Rede Social (Feed, Stories e Reels)
-- `[ ]` **10.1** Feed completo (postar como pet/empresa, marcar serviços/produtos, curtir, comentar, salvar, seguir, denunciar)
-- `[ ]` **10.2** Stories (duração pela Config) e Reels (vídeos verticais com rolagem infinita)
+- `[~]` **10.1** Feed completo (postar como pet/empresa, marcar serviços/produtos, curtir, comentar, salvar, seguir, denunciar) — *Em andamento*
+- `[~]` **10.2** Stories (duração pela Config) e Reels (vídeos verticais com rolagem infinita) — *Em andamento*
 
 ### Etapa 11 — Avaliações
 - `[ ]` **11.1** Avaliações 1–5 pós-serviço/pedido, resposta do profissional e atualização das médias
