@@ -38,12 +38,12 @@
 - `[x]` **5.2** Home AXPET com visual final, banners do admin, atalhos das 5 áreas e destaques reais — *Aprovado e commitado*
 
 ### Etapa 6 — Agendamento Completo e Notificações
-- `[~]` **6.1** Fluxo de agendamento (serviço → pet → funcionário → horário livre → confirmação) — *Em andamento*
-- `[~]` **6.2** Agenda do Tutor e Agenda do Profissional, cancelamento pela Config, notificações e e-mail — *Em andamento*
+- `[x]` **6.1** Fluxo de agendamento (serviço → pet → funcionário → horário livre → confirmação) — *Aprovado e commitado*
+- `[x]` **6.2** Agenda do Tutor e Agenda do Profissional, cancelamento pela Config, notificações e e-mail — *Aprovado e commitado*
 
 ### Etapa 7 — Admin Básico e Configurações (Entrega da Prévia 12/12)
-- `[ ]` **7.1** Admin: aprovações de cadastros, categorias (serviços/produtos + comissões) e banners da home
-- `[ ]` **7.2** Página Configurações do Admin + revisão geral e publicação da Prévia na Vercel
+- `[~]` **7.1** Admin: aprovações de cadastros, categorias (serviços/produtos + comissões) e banners da home — *Em andamento*
+- `[~]` **7.2** Página Configurações do Admin + revisão geral e publicação da Prévia na Vercel — *Em andamento*
 
 ---
 
