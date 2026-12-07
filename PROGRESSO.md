@@ -42,16 +42,16 @@
 - `[x]` **6.2** Agenda do Tutor e Agenda do Profissional, cancelamento pela Config, notificações e e-mail — *Aprovado e commitado*
 
 ### Etapa 7 — Admin Básico e Configurações (Entrega da Prévia 12/12)
-- `[~]` **7.1** Admin: aprovações de cadastros, categorias (serviços/produtos + comissões) e banners da home — *Em andamento*
-- `[~]` **7.2** Página Configurações do Admin + revisão geral e publicação da Prévia na Vercel — *Em andamento*
+- `[x]` **7.1** Admin: aprovações de cadastros, categorias (serviços/produtos + comissões) e banners da home — *Aprovado e commitado*
+- `[x]` **7.2** Página Configurações do Admin + revisão geral — *Aprovado e commitado (PRÉVIA 12/12 concluída!)*
 
 ---
 
 ## BLOCO B — MVP COMPLETO (Meta: até 20/12/2026)
 
 ### Etapa 8 — Pagamentos com Split (Asaas) e Financeiro
-- `[ ]` **8.1** Integração Asaas (PIX, cartão, split automático pela comissão da Config e webhooks)
-- `[ ]` **8.2** Pagamento no Agendamento + Painel Financeiro e dados de recebimento
+- `[~]` **8.1** Integração Asaas (PIX, cartão, split automático pela comissão da Config e webhooks) — *Em andamento*
+- `[~]` **8.2** Pagamento no Agendamento + Painel Financeiro e dados de recebimento — *Em andamento*
 
 ### Etapa 9 — E-commerce Pet (Loja, Carrinho e Pedidos)
 - `[ ]` **9.1** Cadastro de produtos (Empresa) + Vitrine geral, loja da empresa e página do produto

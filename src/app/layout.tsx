@@ -5,6 +5,7 @@ import { Header } from "@/components/layout/Header";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { Footer } from "@/components/layout/Footer";
 import { getCurrentUserContext } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
 
 const baloo2 = Baloo_2({
   subsets: ["latin"],
@@ -32,12 +33,29 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const currentUser = await getCurrentUserContext();
+  let unreadNotifications = 0;
+
+  if (currentUser) {
+    try {
+      const supabase = await createClient();
+      const { count } = await supabase
+        .from("notifications")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", currentUser.userId)
+        .eq("is_read", false);
+      unreadNotifications = count ?? 0;
+    } catch {
+      unreadNotifications = 0;
+    }
+  }
+
   const headerUser = currentUser
     ? {
         fullName: currentUser.profile.full_name,
         email: currentUser.profile.email,
         isProvider: currentUser.profile.is_provider || Boolean(currentUser.provider),
         isAdmin: currentUser.profile.is_admin,
+        unreadNotifications,
       }
     : null;
 

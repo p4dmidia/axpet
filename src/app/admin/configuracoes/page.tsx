@@ -1,0 +1,48 @@
+import { requireAdminContext } from "@/lib/admin-auth";
+import { createClient } from "@/lib/supabase/server";
+import {
+  SettingsForm,
+  type PlatformSettingsData,
+} from "@/components/admin/SettingsForm";
+
+export const dynamic = "force-dynamic";
+
+export const metadata = {
+  title: "Configurações — Admin AXPET",
+};
+
+export default async function AdminConfiguracoesPage() {
+  await requireAdminContext();
+  const supabase = await createClient();
+
+  const { data } = await supabase
+    .from("platform_settings")
+    .select("*")
+    .eq("id", 1)
+    .single();
+
+  const initial: PlatformSettingsData = {
+    platform_name: data?.platform_name ?? "AXPET — Rede Social Pet",
+    support_email: data?.support_email ?? "contato@axpet.com.br",
+    support_phone: data?.support_phone ?? "",
+    instagram_url: data?.instagram_url ?? "",
+    facebook_url: data?.facebook_url ?? "",
+    default_search_radius_km: Number(data?.default_search_radius_km ?? 15),
+    free_cancellation_hours: Number(data?.free_cancellation_hours ?? 24),
+    late_cancellation_refund_percent: Number(
+      data?.late_cancellation_refund_percent ?? 50
+    ),
+    provider_confirm_timeout_hours: Number(
+      data?.provider_confirm_timeout_hours ?? 12
+    ),
+    payout_release_days: Number(data?.payout_release_days ?? 2),
+    manual_provider_approval: Boolean(data?.manual_provider_approval ?? true),
+    story_duration_hours: Number(data?.story_duration_hours ?? 24),
+    caramelo_welcome_message: data?.caramelo_welcome_message ?? "",
+    caramelo_system_prompt: data?.caramelo_system_prompt ?? "",
+    terms_of_use: data?.terms_of_use ?? "",
+    privacy_policy: data?.privacy_policy ?? "",
+  };
+
+  return <SettingsForm initial={initial} />;
+}

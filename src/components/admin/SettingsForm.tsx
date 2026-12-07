@@ -1,0 +1,378 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { AlertCircle, CheckCircle2, Save } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import { Button } from "@/components/ui/Button";
+
+export interface PlatformSettingsData {
+  platform_name: string;
+  support_email: string;
+  support_phone: string;
+  instagram_url: string;
+  facebook_url: string;
+  default_search_radius_km: number;
+  free_cancellation_hours: number;
+  late_cancellation_refund_percent: number;
+  provider_confirm_timeout_hours: number;
+  payout_release_days: number;
+  manual_provider_approval: boolean;
+  story_duration_hours: number;
+  caramelo_welcome_message: string;
+  caramelo_system_prompt: string;
+  terms_of_use: string;
+  privacy_policy: string;
+}
+
+export function SettingsForm({
+  initial,
+}: {
+  initial: PlatformSettingsData;
+}) {
+  const router = useRouter();
+  const [form, setForm] = useState<PlatformSettingsData>(initial);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+
+  function setField<K extends keyof PlatformSettingsData>(
+    key: K,
+    value: PlatformSettingsData[K]
+  ) {
+    setForm((prev) => ({ ...prev, [key]: value }));
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setSuccess(null);
+
+    if (!form.platform_name.trim()) {
+      setError("O nome da plataforma é obrigatório.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const supabase = createClient();
+      const { error: updErr } = await supabase
+        .from("platform_settings")
+        .update({
+          ...form,
+          default_search_radius_km: Math.max(
+            0,
+            Number(form.default_search_radius_km) || 0
+          ),
+          free_cancellation_hours: Math.max(
+            0,
+            Number(form.free_cancellation_hours) || 0
+          ),
+          late_cancellation_refund_percent: Math.min(
+            100,
+            Math.max(0, Number(form.late_cancellation_refund_percent) || 0)
+          ),
+          provider_confirm_timeout_hours: Math.max(
+            0,
+            Number(form.provider_confirm_timeout_hours) || 0
+          ),
+          payout_release_days: Math.max(0, Number(form.payout_release_days) || 0),
+          story_duration_hours: Math.max(
+            0,
+            Number(form.story_duration_hours) || 0
+          ),
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", 1);
+
+      if (updErr) {
+        setError("Erro ao salvar configurações: " + updErr.message);
+        return;
+      }
+
+      setSuccess(
+        "Configurações salvas no banco! Todo o sistema já está obedecendo às novas regras."
+      );
+      router.refresh();
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="rounded-2xl border border-[#5B1A7E]/15 bg-[#EFE6F7]/70 p-4 text-xs font-bold text-[#5B1A7E]">
+        Regra global: toda regra numérica abaixo aceita <strong>0</strong> para
+        indicar que a regra não se aplica. Comissões por categoria de serviço e
+        produto ficam na aba <strong>Categorias</strong>.
+      </div>
+
+      {error && (
+        <div className="flex items-start gap-2 rounded-2xl border border-[#E5484D]/30 bg-[#E5484D]/10 p-3.5 text-sm font-semibold text-[#E5484D]">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+      {success && (
+        <div className="flex items-start gap-2 rounded-2xl border border-[#22A861]/30 bg-[#22A861]/10 p-3.5 text-sm font-semibold text-[#22A861]">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{success}</span>
+        </div>
+      )}
+
+      {/* Agendamento e Financeiro */}
+      <section className="card-axpet space-y-4 p-6">
+        <h2 className="font-display text-xl font-extrabold text-[#5B1A7E]">
+          Agendamentos, Cancelamento e Repasse
+        </h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Prazo de cancelamento gratuito (horas) — 0 = sempre gratuito
+            </label>
+            <input
+              type="number"
+              min={0}
+              value={form.free_cancellation_hours}
+              onChange={(e) =>
+                setField("free_cancellation_hours", Number(e.target.value))
+              }
+              className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Reembolso fora do prazo (%) — 0 a 100
+            </label>
+            <input
+              type="number"
+              min={0}
+              max={100}
+              value={form.late_cancellation_refund_percent}
+              onChange={(e) =>
+                setField(
+                  "late_cancellation_refund_percent",
+                  Number(e.target.value)
+                )
+              }
+              className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Tempo para profissional confirmar (horas) — 0 = sem limite
+            </label>
+            <input
+              type="number"
+              min={0}
+              value={form.provider_confirm_timeout_hours}
+              onChange={(e) =>
+                setField(
+                  "provider_confirm_timeout_hours",
+                  Number(e.target.value)
+                )
+              }
+              className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Prazo de liberação do repasse ao profissional (dias) — 0 = imediato
+            </label>
+            <input
+              type="number"
+              min={0}
+              value={form.payout_release_days}
+              onChange={(e) =>
+                setField("payout_release_days", Number(e.target.value))
+              }
+              className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Busca, Cadastro e Stories */}
+      <section className="card-axpet space-y-4 p-6">
+        <h2 className="font-display text-xl font-extrabold text-[#5B1A7E]">
+          Busca, Cadastros e Rede Social
+        </h2>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Raio padrão &ldquo;Perto de mim&rdquo; (km) — 0 = sem limite
+            </label>
+            <input
+              type="number"
+              min={0}
+              value={form.default_search_radius_km}
+              onChange={(e) =>
+                setField("default_search_radius_km", Number(e.target.value))
+              }
+              className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Duração dos Stories (horas) — padrão 24
+            </label>
+            <input
+              type="number"
+              min={0}
+              value={form.story_duration_hours}
+              onChange={(e) =>
+                setField("story_duration_hours", Number(e.target.value))
+              }
+              className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
+            />
+          </div>
+
+          <label className="flex cursor-pointer items-center gap-3 self-end rounded-2xl border border-[#5B1A7E]/15 bg-[#FBF8FD] px-4 py-3 text-sm font-bold text-[#3D0F57]">
+            <input
+              type="checkbox"
+              checked={form.manual_provider_approval}
+              onChange={(e) =>
+                setField("manual_provider_approval", e.target.checked)
+              }
+              className="h-4 w-4 accent-[#FF7A00]"
+            />
+            Exigir aprovação manual de novos profissionais
+          </label>
+        </div>
+      </section>
+
+      {/* Caramelo IA */}
+      <section className="card-axpet space-y-4 p-6">
+        <h2 className="font-display text-xl font-extrabold text-[#5B1A7E]">
+          Caramelo IA (Assistente Virtual)
+        </h2>
+        <div>
+          <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+            Mensagem de boas-vindas (aparece na Home e ao abrir o chat)
+          </label>
+          <input
+            type="text"
+            value={form.caramelo_welcome_message}
+            onChange={(e) =>
+              setField("caramelo_welcome_message", e.target.value)
+            }
+            className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+            Instruções do Caramelo IA (tom de voz, regras e aviso veterinário)
+          </label>
+          <textarea
+            rows={4}
+            value={form.caramelo_system_prompt}
+            onChange={(e) => setField("caramelo_system_prompt", e.target.value)}
+            className="w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] p-3.5 text-sm"
+          />
+        </div>
+      </section>
+
+      {/* Dados institucionais e textos legais */}
+      <section className="card-axpet space-y-4 p-6">
+        <h2 className="font-display text-xl font-extrabold text-[#5B1A7E]">
+          Dados da Plataforma e Textos Legais
+        </h2>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Nome da plataforma
+            </label>
+            <input
+              type="text"
+              value={form.platform_name}
+              onChange={(e) => setField("platform_name", e.target.value)}
+              className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              E-mail de suporte
+            </label>
+            <input
+              type="email"
+              value={form.support_email}
+              onChange={(e) => setField("support_email", e.target.value)}
+              className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Telefone / WhatsApp de suporte
+            </label>
+            <input
+              type="text"
+              value={form.support_phone}
+              onChange={(e) => setField("support_phone", e.target.value)}
+              className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
+            />
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Instagram URL
+            </label>
+            <input
+              type="url"
+              value={form.instagram_url}
+              onChange={(e) => setField("instagram_url", e.target.value)}
+              placeholder="https://instagram.com/axpet"
+              className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Facebook URL
+            </label>
+            <input
+              type="url"
+              value={form.facebook_url}
+              onChange={(e) => setField("facebook_url", e.target.value)}
+              placeholder="https://facebook.com/axpet"
+              className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+            Termos de Uso (exibido em /termos)
+          </label>
+          <textarea
+            rows={4}
+            value={form.terms_of_use}
+            onChange={(e) => setField("terms_of_use", e.target.value)}
+            className="w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] p-3.5 text-sm"
+          />
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+            Política de Privacidade (exibido em /privacidade)
+          </label>
+          <textarea
+            rows={4}
+            value={form.privacy_policy}
+            onChange={(e) => setField("privacy_policy", e.target.value)}
+            className="w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] p-3.5 text-sm"
+          />
+        </div>
+      </section>
+
+      <Button type="submit" size="lg" loading={saving}>
+        <Save className="h-4 w-4" />
+        Salvar todas as configurações
+      </Button>
+    </form>
+  );
+}

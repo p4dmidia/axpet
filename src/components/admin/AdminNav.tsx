@@ -1,0 +1,64 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  CheckSquare,
+  Image as ImageIcon,
+  LayoutDashboard,
+  Settings,
+  Tags,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+
+export function AdminNav({ pendingCount }: { pendingCount: number }) {
+  const pathname = usePathname();
+
+  const items = [
+    { href: "/admin", label: "Visão Geral", icon: LayoutDashboard, exact: true },
+    {
+      href: "/admin/aprovacoes",
+      label: "Aprovações",
+      icon: CheckSquare,
+      badge: pendingCount,
+    },
+    { href: "/admin/categorias", label: "Categorias", icon: Tags },
+    { href: "/admin/banners", label: "Banners Home", icon: ImageIcon },
+    { href: "/admin/configuracoes", label: "Configurações", icon: Settings },
+  ];
+
+  return (
+    <nav
+      aria-label="Menu administrativo"
+      className="flex flex-wrap items-center gap-2"
+    >
+      {items.map((item) => {
+        const Icon = item.icon;
+        const active = item.exact
+          ? pathname === item.href
+          : pathname?.startsWith(item.href);
+
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            className={cn(
+              "inline-flex h-10 items-center gap-2 rounded-full px-4 text-xs font-bold transition-colors",
+              active
+                ? "bg-[#5B1A7E] text-white shadow-sm"
+                : "bg-white text-[#5B1A7E] border border-[#5B1A7E]/15 hover:bg-[#EFE6F7]"
+            )}
+          >
+            <Icon className="h-4 w-4" />
+            {item.label}
+            {item.badge !== undefined && item.badge > 0 && (
+              <span className="rounded-full bg-[#FF7A00] px-2 py-0.5 text-[10px] font-extrabold text-white">
+                {item.badge}
+              </span>
+            )}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}

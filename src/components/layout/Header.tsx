@@ -20,6 +20,7 @@ export interface HeaderUser {
   email: string;
   isProvider: boolean;
   isAdmin: boolean;
+  unreadNotifications?: number;
 }
 
 export function Header({ user }: { user: HeaderUser | null }) {
@@ -89,10 +90,21 @@ export function Header({ user }: { user: HeaderUser | null }) {
         <nav className="relative flex items-center gap-1.5 sm:gap-2">
           <Link
             href="/notificacoes"
-            aria-label="Notificações"
-            className="flex h-10 w-10 items-center justify-center rounded-full text-[#5B1A7E] transition-colors hover:bg-[#EFE6F7]"
+            aria-label={
+              user?.unreadNotifications
+                ? `Notificações (${user.unreadNotifications} não lidas)`
+                : "Notificações"
+            }
+            className="relative flex h-10 w-10 items-center justify-center rounded-full text-[#5B1A7E] transition-colors hover:bg-[#EFE6F7]"
           >
             <Bell className="h-5 w-5" />
+            {user && (user.unreadNotifications ?? 0) > 0 && (
+              <span className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#FF7A00] px-1 text-[10px] leading-none font-extrabold text-white shadow-sm">
+                {(user.unreadNotifications ?? 0) > 9
+                  ? "9+"
+                  : user.unreadNotifications}
+              </span>
+            )}
           </Link>
           <Link
             href="/carrinho"
