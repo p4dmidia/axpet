@@ -34,12 +34,12 @@
 - `[x]` **4.2** Página pública do profissional/empresa (`/profissional/[slug]`) — *Aprovado e commitado*
 
 ### Etapa 5 — Busca com Filtros, Mapa e Home Final
-- `[~]` **5.1** Busca de serviços com filtros completos + visualização Lista e Mapa — *Em andamento*
-- `[~]` **5.2** Home AXPET com visual final, banners do admin, atalhos das 5 áreas e destaques reais — *Em andamento*
+- `[x]` **5.1** Busca de serviços com filtros completos + visualização Lista e Mapa — *Aprovado e commitado*
+- `[x]` **5.2** Home AXPET com visual final, banners do admin, atalhos das 5 áreas e destaques reais — *Aprovado e commitado*
 
 ### Etapa 6 — Agendamento Completo e Notificações
-- `[ ]` **6.1** Fluxo de agendamento (serviço → pet → funcionário → horário livre → confirmação)
-- `[ ]` **6.2** Agenda do Tutor e Agenda do Profissional, cancelamento pela Config, notificações e e-mail
+- `[~]` **6.1** Fluxo de agendamento (serviço → pet → funcionário → horário livre → confirmação) — *Em andamento*
+- `[~]` **6.2** Agenda do Tutor e Agenda do Profissional, cancelamento pela Config, notificações e e-mail — *Em andamento*
 
 ### Etapa 7 — Admin Básico e Configurações (Entrega da Prévia 12/12)
 - `[ ]` **7.1** Admin: aprovações de cadastros, categorias (serviços/produtos + comissões) e banners da home
