@@ -4,8 +4,9 @@ import "./globals.css";
 import { Header } from "@/components/layout/Header";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { Footer } from "@/components/layout/Footer";
+import { CarameloWidget } from "@/components/caramelo/CarameloWidget";
 import { getCurrentUserContext } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 
 const baloo2 = Baloo_2({
   subsets: ["latin"],
@@ -34,16 +35,30 @@ export default async function RootLayout({
 }>) {
   const currentUser = await getCurrentUserContext();
   let unreadNotifications = 0;
+  let carameloWelcome =
+    "Oi! Eu sou o Caramelo IA 🐾 Como posso ajudar você e seu pet hoje?";
 
-  if (currentUser) {
+  if (isSupabaseConfigured()) {
     try {
       const supabase = await createClient();
-      const { count } = await supabase
-        .from("notifications")
-        .select("id", { count: "exact", head: true })
-        .eq("user_id", currentUser.userId)
-        .eq("is_read", false);
-      unreadNotifications = count ?? 0;
+      const [settingsRes, notifRes] = await Promise.all([
+        supabase
+          .from("platform_settings")
+          .select("caramelo_welcome_message")
+          .eq("id", 1)
+          .maybeSingle(),
+        currentUser
+          ? supabase
+              .from("notifications")
+              .select("id", { count: "exact", head: true })
+              .eq("user_id", currentUser.userId)
+              .eq("is_read", false)
+          : Promise.resolve({ count: 0 }),
+      ]);
+      if (settingsRes.data?.caramelo_welcome_message) {
+        carameloWelcome = settingsRes.data.caramelo_welcome_message;
+      }
+      unreadNotifications = notifRes.count ?? 0;
     } catch {
       unreadNotifications = 0;
     }
@@ -69,6 +84,7 @@ export default async function RootLayout({
         <main className="flex-1">{children}</main>
         <Footer />
         <MobileNav />
+        <CarameloWidget welcomeMessage={carameloWelcome} />
       </body>
     </html>
   );

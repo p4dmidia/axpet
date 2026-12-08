@@ -65,8 +65,8 @@
 - `[x]` **11.1** Avaliações 1–5 pós-serviço/pedido, resposta do profissional e atualização das médias — *Aprovado e commitado*
 
 ### Etapa 12 — Caramelo IA
-- `[~]` **12.1** Chat flutuante global (Gemini 2.5 Flash), prompt das Configurações, busca real de serviços/produtos e regra de segurança veterinária — *Em andamento*
+- `[x]` **12.1** Chat flutuante global (Gemini 2.5 Flash), prompt das Configurações, busca real de serviços/produtos e regra de segurança veterinária — *Aprovado e commitado*
 
 ### Etapa 13 — Admin Completo, Relatórios e Entrega do MVP (20/12)
-- `[ ]` **13.1** Admin: usuários, moderação de denúncias, relatórios e páginas Termos/Privacidade
-- `[ ]` **13.2** Regressão completa (mobile + desktop), checagem final e publicação do MVP na Vercel
+- `[~]` **13.1** Admin: usuários, moderação de denúncias, relatórios e páginas Termos/Privacidade — *Em andamento*
+- `[~]` **13.2** Regressão completa (mobile + desktop), checagem final e publicação do MVP na Vercel — *Em andamento*
