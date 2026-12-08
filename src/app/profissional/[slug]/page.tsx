@@ -17,6 +17,10 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentUserContext } from "@/lib/auth";
 import { DAY_NAMES } from "@/lib/days";
 import { formatCurrencyBRL } from "@/lib/utils";
+import {
+  ProviderReviewsSection,
+  type PublicReviewItem,
+} from "@/components/reviews/ProviderReviewsSection";
 
 export const dynamic = "force-dynamic";
 
@@ -39,34 +43,56 @@ export default async function ProfissionalPublicPage({
 
   const isOwner = currentUser?.userId === provider.user_id;
 
-  const [servicesRes, availRes, staffRes, provCatsRes] = await Promise.all([
-    supabase
-      .from("services")
-      .select(
-        "id, name, description, price, duration_minutes, serves_at_home, category_id"
-      )
-      .eq("provider_id", provider.id)
-      .eq("is_active", true)
-      .order("price", { ascending: true }),
-    supabase
-      .from("provider_availability")
-      .select("day_of_week, start_time, end_time, is_active")
-      .eq("provider_id", provider.id)
-      .is("staff_id", null)
-      .eq("is_active", true)
-      .order("day_of_week", { ascending: true }),
-    provider.type === "company"
-      ? supabase
-          .from("provider_staff")
-          .select("id, name, role_title, avatar_url")
-          .eq("provider_id", provider.id)
-          .eq("is_active", true)
-      : Promise.resolve({ data: [] }),
-    supabase
-      .from("provider_categories")
-      .select("categories(id, name)")
-      .eq("provider_id", provider.id),
-  ]);
+  const [servicesRes, availRes, staffRes, provCatsRes, reviewsRes] =
+    await Promise.all([
+      supabase
+        .from("services")
+        .select(
+          "id, name, description, price, duration_minutes, serves_at_home, category_id"
+        )
+        .eq("provider_id", provider.id)
+        .eq("is_active", true)
+        .order("price", { ascending: true }),
+      supabase
+        .from("provider_availability")
+        .select("day_of_week, start_time, end_time, is_active")
+        .eq("provider_id", provider.id)
+        .is("staff_id", null)
+        .eq("is_active", true)
+        .order("day_of_week", { ascending: true }),
+      provider.type === "company"
+        ? supabase
+            .from("provider_staff")
+            .select("id, name, role_title, avatar_url")
+            .eq("provider_id", provider.id)
+            .eq("is_active", true)
+        : Promise.resolve({ data: [] }),
+      supabase
+        .from("provider_categories")
+        .select("categories(id, name)")
+        .eq("provider_id", provider.id),
+      supabase
+        .from("reviews")
+        .select(
+          "id, rating, comment, provider_reply, replied_at, created_at, profiles!reviews_author_id_fkey(full_name)"
+        )
+        .eq("provider_id", provider.id)
+        .order("created_at", { ascending: false })
+        .limit(20),
+    ]);
+
+  const reviews: PublicReviewItem[] = (reviewsRes.data ?? []).map((r) => {
+    const prof = r.profiles as unknown as { full_name: string } | null;
+    return {
+      id: r.id,
+      author_name: prof?.full_name || "Tutor AXPET",
+      rating: r.rating,
+      comment: r.comment,
+      provider_reply: r.provider_reply,
+      replied_at: r.replied_at,
+      created_at: r.created_at,
+    };
+  });
 
   const services = servicesRes.data ?? [];
   const availability = availRes.data ?? [];
@@ -301,6 +327,11 @@ export default async function ProfissionalPublicPage({
                 </div>
               </div>
             )}
+          {/* Avaliações reais de clientes */}
+          <ProviderReviewsSection
+            reviews={reviews}
+            isProviderOwner={isOwner}
+          />
         </section>
 
         {/* Barra lateral: Horários e Equipe */}

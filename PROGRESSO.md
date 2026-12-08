@@ -62,10 +62,10 @@
 - `[x]` **10.2** Stories (duração pela Config) e Reels (vídeos verticais com rolagem infinita) — *Aprovado e commitado*
 
 ### Etapa 11 — Avaliações
-- `[~]` **11.1** Avaliações 1–5 pós-serviço/pedido, resposta do profissional e atualização das médias — *Em andamento*
+- `[x]` **11.1** Avaliações 1–5 pós-serviço/pedido, resposta do profissional e atualização das médias — *Aprovado e commitado*
 
 ### Etapa 12 — Caramelo IA
-- `[ ]` **12.1** Chat flutuante global (Gemini 2.5 Flash), prompt das Configurações, busca real de serviços/produtos e regra de segurança veterinária
+- `[~]` **12.1** Chat flutuante global (Gemini 2.5 Flash), prompt das Configurações, busca real de serviços/produtos e regra de segurança veterinária — *Em andamento*
 
 ### Etapa 13 — Admin Completo, Relatórios e Entrega do MVP (20/12)
 - `[ ]` **13.1** Admin: usuários, moderação de denúncias, relatórios e páginas Termos/Privacidade

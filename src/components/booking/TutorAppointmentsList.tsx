@@ -8,6 +8,7 @@ import {
   Calendar,
   CheckCircle2,
   PawPrint,
+  Star,
   Store,
   XCircle,
 } from "lucide-react";
@@ -182,6 +183,16 @@ export function TutorAppointmentsList({
               <span className="font-display text-xl font-extrabold text-[#FF7A00]">
                 {formatCurrencyBRL(item.price_total)}
               </span>
+
+              {item.status === "completed" && (
+                <Link
+                  href={`/avaliar/servico/${item.id}`}
+                  className="bg-brand-orange-gradient inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-xs font-bold text-white shadow-sm"
+                >
+                  <Star className="h-3.5 w-3.5 fill-white" />
+                  Avaliar atendimento
+                </Link>
+              )}
 
               {canCancel && confirmCancelId !== item.id && (
                 <Button

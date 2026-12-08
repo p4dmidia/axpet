@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Package, Store } from "lucide-react";
+import { Package, Star, Store } from "lucide-react";
 import { getCurrentUserContext } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ORDER_STATUS_META } from "@/lib/order-labels";
@@ -110,16 +110,27 @@ export default async function MeusPedidosPage() {
                   ))}
                 </ul>
 
-                <p className="text-xs text-[#6E6A78]">
-                  Entrega:{" "}
-                  <strong>
-                    {ord.delivery_method === "pickup"
-                      ? "Retirada na loja"
-                      : "Entrega local"}
-                  </strong>{" "}
-                  • Pagamento:{" "}
-                  <strong className="uppercase">{ord.payment_status}</strong>
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs text-[#6E6A78]">
+                    Entrega:{" "}
+                    <strong>
+                      {ord.delivery_method === "pickup"
+                        ? "Retirada na loja"
+                        : "Entrega local"}
+                    </strong>{" "}
+                    • Pagamento:{" "}
+                    <strong className="uppercase">{ord.payment_status}</strong>
+                  </p>
+                  {ord.status === "delivered" && (
+                    <Link
+                      href={`/avaliar/pedido/${ord.id}`}
+                      className="bg-brand-orange-gradient inline-flex h-8 items-center gap-1 rounded-full px-3.5 text-xs font-bold text-white"
+                    >
+                      <Star className="h-3.5 w-3.5 fill-white" />
+                      Avaliar compra
+                    </Link>
+                  )}
+                </div>
               </div>
             );
           })}
