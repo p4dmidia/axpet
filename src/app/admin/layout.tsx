@@ -11,10 +11,17 @@ export default async function AdminLayout({
   await requireAdminContext();
   const supabase = await createClient();
 
-  const { count: pendingCount } = await supabase
-    .from("providers")
-    .select("id", { count: "exact", head: true })
-    .eq("approval_status", "pending");
+  const [{ count: pendingCount }, { count: openReportsCount }] =
+    await Promise.all([
+      supabase
+        .from("providers")
+        .select("id", { count: "exact", head: true })
+        .eq("approval_status", "pending"),
+      supabase
+        .from("reports")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "open"),
+    ]);
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:py-8">
@@ -31,7 +38,10 @@ export default async function AdminLayout({
           </div>
         </div>
 
-        <AdminNav pendingCount={pendingCount ?? 0} />
+        <AdminNav
+          pendingCount={pendingCount ?? 0}
+          openReportsCount={openReportsCount ?? 0}
+        />
       </div>
 
       {children}

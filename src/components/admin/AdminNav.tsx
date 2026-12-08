@@ -3,15 +3,24 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  BarChart3,
   CheckSquare,
+  Flag,
   Image as ImageIcon,
   LayoutDashboard,
   Settings,
   Tags,
+  Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export function AdminNav({ pendingCount }: { pendingCount: number }) {
+export function AdminNav({
+  pendingCount,
+  openReportsCount = 0,
+}: {
+  pendingCount: number;
+  openReportsCount?: number;
+}) {
   const pathname = usePathname();
 
   const items = [
@@ -22,7 +31,15 @@ export function AdminNav({ pendingCount }: { pendingCount: number }) {
       icon: CheckSquare,
       badge: pendingCount,
     },
+    { href: "/admin/usuarios", label: "Usuários", icon: Users },
     { href: "/admin/categorias", label: "Categorias", icon: Tags },
+    {
+      href: "/admin/denuncias",
+      label: "Denúncias",
+      icon: Flag,
+      badge: openReportsCount,
+    },
+    { href: "/admin/relatorios", label: "Relatórios", icon: BarChart3 },
     { href: "/admin/banners", label: "Banners Home", icon: ImageIcon },
     { href: "/admin/configuracoes", label: "Configurações", icon: Settings },
   ];

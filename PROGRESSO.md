@@ -1,6 +1,6 @@
 # PROGRESSO — AXPET (Rede Social Pet)
 
-> **Última atualização:** 05/12/2026
+> **Última atualização:** 08/12/2026 — **MVP 100% CONCLUÍDO!**
 > **Metas:** Prévia funcionando até **12/12/2026** | MVP completo até **20/12/2026**
 
 ## Legenda
@@ -68,5 +68,5 @@
 - `[x]` **12.1** Chat flutuante global (Gemini 2.5 Flash), prompt das Configurações, busca real de serviços/produtos e regra de segurança veterinária — *Aprovado e commitado*
 
 ### Etapa 13 — Admin Completo, Relatórios e Entrega do MVP (20/12)
-- `[~]` **13.1** Admin: usuários, moderação de denúncias, relatórios e páginas Termos/Privacidade — *Em andamento*
-- `[~]` **13.2** Regressão completa (mobile + desktop), checagem final e publicação do MVP na Vercel — *Em andamento*
+- `[x]` **13.1** Admin: usuários, moderação de denúncias, relatórios e páginas Termos/Privacidade — *Aprovado e commitado*
+- `[x]` **13.2** Regressão completa (mobile + desktop), checagem final e entrega do MVP — *Aprovado e publicado no GitHub (pronto para Deploy na Vercel)*
