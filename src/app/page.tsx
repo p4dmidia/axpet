@@ -21,6 +21,7 @@ import {
   HomeBannerCarousel,
   type HomeBannerItem,
 } from "@/components/home/HomeBannerCarousel";
+import { StoriesBar, type StoryItem } from "@/components/social/StoriesBar";
 
 export const dynamic = "force-dynamic";
 
@@ -85,13 +86,14 @@ export default async function HomePage() {
   let banners: HomeBannerItem[] = [];
   let featuredProviders: ProviderCard[] = [];
   let communityPets: PetCard[] = [];
+  let activeStories: StoryItem[] = [];
   let carameloWelcome =
     "Nosso mascote ajuda você a encontrar serviços perto de casa, escolher produtos e tirar dúvidas sobre cuidados básicos com seu pet.";
 
   if (isSupabaseConfigured()) {
     try {
       const supabase = await createClient();
-      const [bannersRes, provRes, servicesRes, petsRes, settingsRes] =
+      const [bannersRes, provRes, servicesRes, petsRes, settingsRes, storiesRes] =
         await Promise.all([
           supabase
             .from("home_banners")
@@ -120,7 +122,43 @@ export default async function HomePage() {
             .select("caramelo_welcome_message")
             .eq("id", 1)
             .maybeSingle(),
+          supabase
+            .from("stories")
+            .select(
+              "id, media_url, media_type, caption, created_at, pets(id, name, avatar_url), providers(id, business_name, slug, logo_url)"
+            )
+            .order("created_at", { ascending: false })
+            .limit(15),
         ]);
+
+      activeStories = (storiesRes.data ?? []).map((row) => {
+        const pet = row.pets as unknown as {
+          id: string;
+          name: string;
+          avatar_url: string | null;
+        } | null;
+        const prov = row.providers as unknown as {
+          id: string;
+          business_name: string;
+          slug: string;
+          logo_url: string | null;
+        } | null;
+        return {
+          id: row.id,
+          authorName: pet?.name ?? prov?.business_name ?? "AXPET",
+          authorHref: pet
+            ? `/pet/${pet.id}`
+            : prov
+            ? `/profissional/${prov.slug}`
+            : "/feed",
+          authorAvatar: pet?.avatar_url ?? prov?.logo_url ?? null,
+          authorKind: pet ? "pet" : "provider",
+          mediaUrl: row.media_url,
+          mediaType: (row.media_type as "image" | "video") || "image",
+          caption: row.caption,
+          createdAt: row.created_at,
+        };
+      });
 
       banners = (bannersRes.data as HomeBannerItem[] | null) ?? [];
 
@@ -167,39 +205,43 @@ export default async function HomePage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-5 sm:py-8">
-      {/* 1. Barra de Stories */}
-      {storyItems.length > 0 && (
-        <section aria-label="Perfis e destaques" className="overflow-x-auto pb-1">
-          <div className="flex items-center gap-4">
-            {storyItems.map((item) => (
-              <Link
-                key={item.id}
-                href={item.href}
-                className="group flex w-20 shrink-0 flex-col items-center gap-1.5 text-center"
-              >
-                <div className="story-ring rounded-full p-[3px] transition-transform group-hover:scale-105">
-                  <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-[#EFE6F7]">
-                    {item.imageUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={item.imageUrl}
-                        alt={item.name}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : item.kind === "pet" ? (
-                      <PawPrint className="h-7 w-7 text-[#FF7A00]" />
-                    ) : (
-                      <Store className="h-7 w-7 text-[#5B1A7E]" />
-                    )}
+      {/* 1. Barra de Stories (abre visualizador em tela cheia quando há stories ativos) */}
+      {activeStories.length > 0 ? (
+        <StoriesBar stories={activeStories} showAddButton />
+      ) : (
+        storyItems.length > 0 && (
+          <section aria-label="Perfis e destaques" className="overflow-x-auto pb-1">
+            <div className="flex items-center gap-4">
+              {storyItems.map((item) => (
+                <Link
+                  key={item.id}
+                  href={item.href}
+                  className="group flex w-20 shrink-0 flex-col items-center gap-1.5 text-center"
+                >
+                  <div className="story-ring rounded-full p-[3px] transition-transform group-hover:scale-105">
+                    <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-[#EFE6F7]">
+                      {item.imageUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={item.imageUrl}
+                          alt={item.name}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : item.kind === "pet" ? (
+                        <PawPrint className="h-7 w-7 text-[#FF7A00]" />
+                      ) : (
+                        <Store className="h-7 w-7 text-[#5B1A7E]" />
+                      )}
+                    </div>
                   </div>
-                </div>
-                <span className="w-full truncate text-xs font-bold text-[#3D0F57]">
-                  {item.name}
-                </span>
-              </Link>
-            ))}
-          </div>
-        </section>
+                  <span className="w-full truncate text-xs font-bold text-[#3D0F57]">
+                    {item.name}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )
       )}
 
       {/* 2. Banners dinâmicos do Admin ou Hero oficial */}

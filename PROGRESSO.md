@@ -58,11 +58,11 @@
 - `[x]` **9.2** Carrinho multi-loja, Checkout com split, baixa de estoque, Meus Pedidos e Painel de Pedidos — *Aprovado e commitado*
 
 ### Etapa 10 — Rede Social (Feed, Stories e Reels)
-- `[~]` **10.1** Feed completo (postar como pet/empresa, marcar serviços/produtos, curtir, comentar, salvar, seguir, denunciar) — *Em andamento*
-- `[~]` **10.2** Stories (duração pela Config) e Reels (vídeos verticais com rolagem infinita) — *Em andamento*
+- `[x]` **10.1** Feed completo (postar como pet/empresa, marcar serviços/produtos, curtir, comentar, salvar, seguir, denunciar) — *Aprovado e commitado*
+- `[x]` **10.2** Stories (duração pela Config) e Reels (vídeos verticais com rolagem infinita) — *Aprovado e commitado*
 
 ### Etapa 11 — Avaliações
-- `[ ]` **11.1** Avaliações 1–5 pós-serviço/pedido, resposta do profissional e atualização das médias
+- `[~]` **11.1** Avaliações 1–5 pós-serviço/pedido, resposta do profissional e atualização das médias — *Em andamento*
 
 ### Etapa 12 — Caramelo IA
 - `[ ]` **12.1** Chat flutuante global (Gemini 2.5 Flash), prompt das Configurações, busca real de serviços/produtos e regra de segurança veterinária
