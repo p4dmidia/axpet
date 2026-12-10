@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
-import { createClient as createAdminClient } from "@supabase/supabase-js";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 
 const reviewSchema = z.object({
   kind: z.enum(["servico", "pedido"]),
@@ -136,11 +135,7 @@ export async function POST(request: Request) {
     }
 
     // Recalcula média real do profissional/empresa no banco
-    const serviceClient = createAdminClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!,
-      { auth: { autoRefreshToken: false, persistSession: false } }
-    );
+    const serviceClient = createAdminClient();
 
     const { data: allReviews } = await serviceClient
       .from("reviews")

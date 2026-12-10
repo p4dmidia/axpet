@@ -17,6 +17,8 @@ import {
   SPECIES_LABELS,
 } from "@/lib/pet-labels";
 
+export const dynamic = "force-dynamic";
+
 export default async function PetPublicPage({
   params,
 }: {

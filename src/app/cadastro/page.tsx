@@ -3,6 +3,8 @@ import { getCurrentUserContext } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { RegisterFlow } from "@/components/auth/RegisterFlow";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "Criar conta — AXPET",
 };

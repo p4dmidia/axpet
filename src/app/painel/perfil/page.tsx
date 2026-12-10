@@ -1,6 +1,8 @@
 import { requireProviderContext } from "@/lib/provider-auth";
 import { ProviderProfileEditor } from "@/components/panel/ProviderProfileEditor";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "Minha Página — Painel AXPET",
 };

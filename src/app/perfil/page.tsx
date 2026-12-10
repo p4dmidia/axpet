@@ -13,6 +13,8 @@ import { getCurrentUserContext } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ProfileEditor } from "@/components/profile/ProfileEditor";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "Meu Perfil — AXPET",
 };

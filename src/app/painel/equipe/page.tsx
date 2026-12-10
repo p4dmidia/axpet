@@ -6,6 +6,8 @@ import {
   type StaffMember,
 } from "@/components/panel/StaffManager";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "Equipe — Painel AXPET",
 };

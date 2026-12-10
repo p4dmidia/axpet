@@ -1,13 +1,14 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { getRuntimeEnv } from "@/lib/env";
 
 type CookieToSet = { name: string; value: string; options?: CookieOptions };
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const url = getRuntimeEnv("NEXT_PUBLIC_SUPABASE_URL");
+  const key = getRuntimeEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY");
 
   if (!url || !key || key.includes("sua_chave")) {
     return supabaseResponse;

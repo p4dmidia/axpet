@@ -12,6 +12,8 @@ import { getCurrentUserContext } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { SEX_LABELS, SIZE_LABELS, SPECIES_LABELS } from "@/lib/pet-labels";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "Meus Pets — AXPET",
 };

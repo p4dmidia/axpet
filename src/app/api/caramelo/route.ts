@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { getRuntimeEnv } from "@/lib/env";
 
 const chatSchema = z.object({
   message: z.string().min(1).max(1000),
@@ -234,7 +235,7 @@ export async function POST(request: Request) {
     }
 
     // Se GEMINI_API_KEY estiver configurada, chama Google Gemini 2.5 Flash
-    const geminiKey = process.env.GEMINI_API_KEY?.trim();
+    const geminiKey = getRuntimeEnv("GEMINI_API_KEY")?.trim();
     if (geminiKey) {
       const catalogContext = [
         "PROFISSIONAIS E SERVIÇOS REAIS NA AXPET:",

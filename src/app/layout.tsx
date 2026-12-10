@@ -6,6 +6,7 @@ import { MobileNav } from "@/components/layout/MobileNav";
 import { Footer } from "@/components/layout/Footer";
 import { CarameloWidget } from "@/components/caramelo/CarameloWidget";
 import { getCurrentUserContext } from "@/lib/auth";
+import { getRuntimeEnv } from "@/lib/env";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 
 const baloo2 = Baloo_2({
@@ -74,8 +75,22 @@ export default async function RootLayout({
       }
     : null;
 
+  const publicRuntimeEnv = {
+    NEXT_PUBLIC_SUPABASE_URL: getRuntimeEnv("NEXT_PUBLIC_SUPABASE_URL") ?? "",
+    NEXT_PUBLIC_SUPABASE_ANON_KEY:
+      getRuntimeEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY") ?? "",
+    NEXT_PUBLIC_APP_URL: getRuntimeEnv("NEXT_PUBLIC_APP_URL") ?? "",
+  };
+
   return (
     <html lang="pt-BR" className={`${baloo2.variable} ${nunito.variable}`}>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `window.__AXPET_ENV__=${JSON.stringify(publicRuntimeEnv)};`,
+          }}
+        />
+      </head>
       <body
         suppressHydrationWarning
         className="paw-pattern flex min-h-screen flex-col bg-[#FBF8FD] text-[#2B2B33]"

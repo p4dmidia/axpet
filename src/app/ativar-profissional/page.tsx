@@ -3,6 +3,8 @@ import { getCurrentUserContext } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ActivateProviderForm } from "@/components/auth/ActivateProviderForm";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "Ativar Perfil Profissional — AXPET",
 };

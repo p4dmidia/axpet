@@ -1,14 +1,23 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { getRuntimeEnv } from "@/lib/env";
+import { createAdminClient } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
   try {
-    const expectedToken = process.env.ASAAS_WEBHOOK_TOKEN;
-    if (expectedToken) {
-      const received = request.headers.get("asaas-access-token");
-      if (received !== expectedToken) {
-        return NextResponse.json({ error: "Token inválido." }, { status: 401 });
-      }
+    const expectedToken = getRuntimeEnv("ASAAS_WEBHOOK_TOKEN");
+    if (!expectedToken) {
+      return NextResponse.json(
+        { error: "Webhook não configurado (ASAAS_WEBHOOK_TOKEN ausente)." },
+        { status: 503 }
+      );
+    }
+
+    const received = request.headers.get("asaas-access-token");
+    if (!received || received !== expectedToken) {
+      return NextResponse.json(
+        { error: "Token de webhook ausente ou inválido." },
+        { status: 401 }
+      );
     }
 
     const body = await request.json();
@@ -19,18 +28,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true });
     }
 
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (!url || !serviceKey) {
-      return NextResponse.json(
-        { error: "Supabase service key não configurada." },
-        { status: 500 }
-      );
-    }
-
-    const supabase = createClient(url, serviceKey, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    });
+    const supabase = createAdminClient();
 
     const { data: payment } = await supabase
       .from("payments")

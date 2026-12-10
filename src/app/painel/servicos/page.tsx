@@ -6,6 +6,8 @@ import {
   type ServiceItem,
 } from "@/components/panel/ServicesManager";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "Meus Serviços — Painel AXPET",
 };

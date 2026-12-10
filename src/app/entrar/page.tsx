@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { getCurrentUserContext } from "@/lib/auth";
 import { LoginForm } from "@/components/auth/LoginForm";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "Entrar — AXPET",
 };

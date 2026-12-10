@@ -1,15 +1,18 @@
+import { getRuntimeEnv } from "@/lib/env";
+
 export function isAsaasConfigured(): boolean {
-  return Boolean(process.env.ASAAS_API_KEY && process.env.ASAAS_API_KEY.trim().length > 10);
+  const apiKey = getRuntimeEnv("ASAAS_API_KEY");
+  return Boolean(apiKey && apiKey.trim().length > 10);
 }
 
 function getAsaasBaseUrl(): string {
-  return process.env.ASAAS_ENV === "production"
+  return getRuntimeEnv("ASAAS_ENV") === "production"
     ? "https://api.asaas.com/v3"
     : "https://sandbox.asaas.com/api/v3";
 }
 
 async function asaasFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const apiKey = process.env.ASAAS_API_KEY;
+  const apiKey = getRuntimeEnv("ASAAS_API_KEY");
   if (!apiKey) {
     throw new Error("ASAAS_API_KEY não configurada.");
   }
@@ -118,7 +121,9 @@ export async function createAsaasCharge({
         encodedImage?: string;
         payload?: string;
       }>(`/payments/${charge.id}/pixQrCode`);
-      pixQrCode = qr.encodedImage ? `data:image/png;base64,${qr.encodedImage}` : null;
+      pixQrCode = qr.encodedImage
+        ? `data:image/png;base64,${qr.encodedImage}`
+        : null;
       pixCopyPaste = qr.payload ?? null;
     } catch {
       // QR Code opcional se sandbox não retornar

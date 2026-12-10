@@ -6,6 +6,8 @@ import {
   type BlockItem,
 } from "@/components/panel/AvailabilityManager";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "Horários e Bloqueios — Painel AXPET",
 };

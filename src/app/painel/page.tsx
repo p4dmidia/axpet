@@ -10,6 +10,8 @@ import {
 import { requireProviderContext } from "@/lib/provider-auth";
 import { createClient } from "@/lib/supabase/server";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "Painel Profissional — AXPET",
 };
