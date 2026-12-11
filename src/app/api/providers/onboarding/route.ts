@@ -2,11 +2,19 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { onlyDigits, slugify } from "@/lib/formatters";
+import {
+  formatCnaeCode,
+  isValidCnpj,
+  isValidCpf,
+  parseAllowedCnaes,
+} from "@/lib/document-validation";
+import { lookupCnpjReceita } from "@/lib/cnpj-lookup";
 
 const onboardingSchema = z.object({
   type: z.enum(["professional", "company"]),
   business_name: z.string().min(2, "Informe o nome comercial ou profissional."),
   document_number: z.string().min(11, "Informe um CPF ou CNPJ válido."),
+  cnpj_card_path: z.string().nullable().optional(),
   phone: z.string().min(8, "Informe um telefone/WhatsApp válido."),
   description: z.string().max(800).optional().default(""),
   address_zip: z.string().min(8, "Informe um CEP válido."),
@@ -49,17 +57,82 @@ export async function POST(request: Request) {
     const digits = onlyDigits(data.document_number);
     const documentType = data.type === "company" ? "cnpj" : "cpf";
 
-    if (documentType === "cpf" && digits.length !== 11) {
-      return NextResponse.json(
-        { error: "Para Profissional Autônomo, informe um CPF com 11 dígitos." },
-        { status: 400 }
+    // Consulta regras configuráveis no banco (Regra de Ouro 2)
+    const { data: settings } = await supabase
+      .from("platform_settings")
+      .select("manual_provider_approval, allowed_pet_cnaes")
+      .eq("id", 1)
+      .maybeSingle();
+
+    let cnaePrimary: string | null = null;
+    let cnaePrimaryDesc: string | null = null;
+    let cnaeSecondary: { code: string; description: string }[] = [];
+    let cnaeVerified = false;
+    let cnpjStatus: string | null = null;
+
+    if (documentType === "cpf") {
+      if (!isValidCpf(digits)) {
+        return NextResponse.json(
+          { error: "CPF inválido. Confira os 11 dígitos informados." },
+          { status: 400 }
+        );
+      }
+    } else {
+      if (!isValidCnpj(digits)) {
+        return NextResponse.json(
+          { error: "CNPJ inválido. Confira os 14 dígitos informados." },
+          { status: 400 }
+        );
+      }
+
+      // Validação oficial em tempo real na Receita Federal (BrasilAPI + fallbacks)
+      const rf = await lookupCnpjReceita(digits);
+      if (rf.notFound || !rf.data) {
+        return NextResponse.json(
+          {
+            error: rf.notFound
+              ? "CNPJ não encontrado na Receita Federal."
+              : rf.error ||
+                "Não foi possível validar o CNPJ na Receita Federal agora. Tente novamente.",
+          },
+          { status: 422 }
+        );
+      }
+
+      cnpjStatus = rf.data.situacao;
+      if (cnpjStatus !== "ATIVA") {
+        return NextResponse.json(
+          {
+            error: `Este CNPJ está com situação "${
+              cnpjStatus || "IRREGULAR"
+            }" na Receita Federal. Apenas empresas ATIVAS podem se cadastrar.`,
+          },
+          { status: 422 }
+        );
+      }
+
+      cnaePrimary = rf.data.cnaePrimary;
+      cnaePrimaryDesc = rf.data.cnaePrimaryDesc;
+      cnaeSecondary = rf.data.cnaeSecondary;
+
+      const allowedList = parseAllowedCnaes(settings?.allowed_pet_cnaes);
+      const allCnaes = [cnaePrimary, ...cnaeSecondary.map((c) => c.code)].filter(
+        Boolean
       );
-    }
-    if (documentType === "cnpj" && digits.length !== 14) {
-      return NextResponse.json(
-        { error: "Para Empresa, informe um CNPJ com 14 dígitos." },
-        { status: 400 }
-      );
+      cnaeVerified =
+        allowedList === null ||
+        allCnaes.some((code) => allowedList.includes(code));
+
+      if (!cnaeVerified) {
+        return NextResponse.json(
+          {
+            error: `O CNAE deste CNPJ (${formatCnaeCode(
+              cnaePrimary
+            )} — ${cnaePrimaryDesc}) não corresponde às atividades pet permitidas na AXPET. Corrija o CNPJ informado.`,
+          },
+          { status: 422 }
+        );
+      }
     }
 
     // Verifica se o usuário já possui provider cadastrado
@@ -76,17 +149,9 @@ export async function POST(request: Request) {
       );
     }
 
-    // Consulta regra configurável no banco (Regra de Ouro 2)
-    const { data: settings } = await supabase
-      .from("platform_settings")
-      .select("manual_provider_approval")
-      .eq("id", 1)
-      .maybeSingle();
-
     const requiresManualApproval = settings?.manual_provider_approval ?? true;
     const approvalStatus = requiresManualApproval ? "pending" : "approved";
 
-    // Gera slug único
     const baseSlug = slugify(data.business_name) || `axpet-${user.id.slice(0, 6)}`;
     let finalSlug = baseSlug;
     const { data: slugTaken } = await supabase
@@ -108,6 +173,12 @@ export async function POST(request: Request) {
         slug: finalSlug,
         document_type: documentType,
         document_number: digits,
+        cnpj_card_path: documentType === "cnpj" ? data.cnpj_card_path : null,
+        cnae_primary: cnaePrimary,
+        cnae_primary_desc: cnaePrimaryDesc,
+        cnae_secondary: cnaeSecondary,
+        cnae_verified: cnaeVerified,
+        cnpj_status: cnpjStatus,
         description: data.description.trim(),
         phone: data.phone.trim(),
         whatsapp: onlyDigits(data.phone),
@@ -131,14 +202,12 @@ export async function POST(request: Request) {
       );
     }
 
-    // Vincula categorias
     const categoryRows = data.category_ids.map((category_id) => ({
       provider_id: createdProvider.id,
       category_id,
     }));
     await supabase.from("provider_categories").insert(categoryRows);
 
-    // Atualiza flag is_provider no profile
     await supabase
       .from("profiles")
       .update({
@@ -148,7 +217,6 @@ export async function POST(request: Request) {
       })
       .eq("id", user.id);
 
-    // Cria notificação real
     await supabase.from("notifications").insert({
       user_id: user.id,
       title:

@@ -2,14 +2,16 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   AlertCircle,
   Briefcase,
   Building2,
   CheckCircle2,
+  Loader2,
   MapPin,
   PawPrint,
+  ShieldCheck,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -17,6 +19,12 @@ import {
   onlyDigits,
   translateAuthError,
 } from "@/lib/formatters";
+import {
+  formatCnaeCode,
+  isValidCnpj,
+  isValidCpf,
+} from "@/lib/document-validation";
+import type { CnpjCheckResponse } from "@/app/api/cnpj/[cnpj]/route";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 
@@ -26,33 +34,8 @@ export interface ServiceCategoryOption {
   slug: string;
 }
 
-type AccountType = "tutor" | "professional" | "company";
-
-const ACCOUNT_OPTIONS: {
-  id: AccountType;
-  title: string;
-  subtitle: string;
-  icon: typeof PawPrint;
-}[] = [
-  {
-    id: "tutor",
-    title: "Tutor de Pet",
-    subtitle: "Cadastre seus pets, agende serviços e interaja",
-    icon: PawPrint,
-  },
-  {
-    id: "professional",
-    title: "Profissional",
-    subtitle: "Passeador, adestrador, cuidador ou vet autônomo",
-    icon: Briefcase,
-  },
-  {
-    id: "company",
-    title: "Empresa",
-    subtitle: "Petshop, clínica, hotel ou creche + loja própria",
-    icon: Building2,
-  },
-];
+type MainAccountType = "tutor" | "provider";
+type DocKind = "cpf" | "cnpj";
 
 export function RegisterFlow({
   categories,
@@ -60,11 +43,19 @@ export function RegisterFlow({
   categories: ServiceCategoryOption[];
 }) {
   const router = useRouter();
-  const [accountType, setAccountType] = useState<AccountType>("tutor");
+  const errorBoxRef = useRef<HTMLDivElement>(null);
+
+  const [accountType, setAccountType] = useState<MainAccountType>("tutor");
+  const [docKind, setDocKind] = useState<DocKind>("cpf");
   const [loading, setLoading] = useState(false);
   const [cepLoading, setCepLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [emailConfirmationNotice, setEmailConfirmationNotice] = useState(false);
+
+  // Validação CNPJ/CNAE
+  const [cnpjChecking, setCnpjChecking] = useState(false);
+  const [cnpjResult, setCnpjResult] = useState<CnpjCheckResponse | null>(null);
+  const [cnpjError, setCnpjError] = useState<string | null>(null);
 
   // Dados comuns
   const [fullName, setFullName] = useState("");
@@ -87,10 +78,66 @@ export function RegisterFlow({
   const [servesAtHome, setServesAtHome] = useState(false);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
 
+  function showError(msg: string) {
+    setError(msg);
+    setTimeout(() => {
+      errorBoxRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 50);
+  }
+
   function toggleCategory(id: string) {
     setSelectedCategories((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
+  }
+
+  async function validateCnpjLive(rawDoc: string): Promise<boolean> {
+    const digits = onlyDigits(rawDoc);
+    setCnpjError(null);
+    setCnpjResult(null);
+
+    if (!isValidCnpj(digits)) {
+      setCnpjError(
+        "CNPJ inválido. Confira os 14 números informados (dígitos verificadores não conferem)."
+      );
+      return false;
+    }
+
+    setCnpjChecking(true);
+    try {
+      const res = await fetch(`/api/cnpj/${digits}`);
+      const data = await res.json();
+
+      if (!res.ok || !data.valid) {
+        setCnpjError(
+          data.error ||
+            "CNPJ rejeitado na verificação de segurança (situação ou CNAE incompatível)."
+        );
+        return false;
+      }
+
+      const checked = data as CnpjCheckResponse;
+      setCnpjResult(checked);
+      const suggestedName = checked.nomeFantasia || checked.razaoSocial;
+      if (!businessName.trim() && suggestedName) {
+        setBusinessName(suggestedName);
+      }
+      if (!zip && checked.address?.zip) {
+        setZip(checked.address.zip);
+        setStreet(checked.address.street || "");
+        setNumber(checked.address.number || "");
+        setComplement(checked.address.complement || "");
+        setNeighborhood(checked.address.neighborhood || "");
+        setCity(checked.address.city || "");
+        setStateUf(checked.address.state || "");
+      }
+      return true;
+    } catch {
+      setCnpjError("Erro de conexão ao consultar CNPJ na Receita Federal.");
+      return false;
+    } finally {
+      setCnpjChecking(false);
+    }
   }
 
   async function handleZipBlur() {
@@ -118,46 +165,68 @@ export function RegisterFlow({
     setError(null);
 
     if (fullName.trim().length < 2) {
-      setError("Informe seu nome completo.");
+      showError("Informe seu nome completo.");
       return;
     }
     if (!email.includes("@")) {
-      setError("Informe um e-mail válido.");
+      showError("Informe um e-mail válido.");
       return;
     }
     if (password.length < 6) {
-      setError("A senha deve ter pelo menos 6 caracteres.");
+      showError("A senha deve ter pelo menos 6 caracteres.");
       return;
     }
     if (password !== confirmPassword) {
-      setError("As senhas não coincidem.");
+      showError("As senhas não coincidem.");
       return;
     }
 
-    if (accountType !== "tutor") {
+    if (accountType === "provider") {
       if (businessName.trim().length < 2) {
-        setError("Informe o nome comercial ou profissional.");
+        showError("Informe o nome comercial ou profissional.");
         return;
       }
+
       const docDigits = onlyDigits(documentNumber);
-      if (accountType === "professional" && docDigits.length !== 11) {
-        setError("Informe um CPF válido com 11 dígitos.");
-        return;
+      if (docKind === "cpf") {
+        if (!isValidCpf(docDigits)) {
+          showError("CPF inválido. Confira os 11 dígitos informados.");
+          return;
+        }
+      } else {
+        // Garante verificação de CNPJ + CNAE ANTES de criar qualquer conta no sistema!
+        const ok =
+          cnpjResult?.valid && cnpjResult.cnpj === docDigits
+            ? true
+            : await validateCnpjLive(docDigits);
+
+        if (!ok) {
+          showError(
+            cnpjError ||
+              "O CNPJ informado não passou na validação de segurança/CNAE. Corrija o CNPJ antes de prosseguir."
+          );
+          return;
+        }
       }
-      if (accountType === "company" && docDigits.length !== 14) {
-        setError("Informe um CNPJ válido com 14 dígitos.");
-        return;
-      }
+
       if (onlyDigits(phone).length < 10) {
-        setError("Informe um telefone/WhatsApp com DDD.");
+        showError("Informe um telefone/WhatsApp com DDD.");
         return;
       }
-      if (onlyDigits(zip).length !== 8 || !street.trim() || !number.trim() || !city.trim() || stateUf.trim().length !== 2) {
-        setError("Preencha o endereço completo (CEP, rua, número, bairro, cidade e UF).");
+      if (
+        onlyDigits(zip).length !== 8 ||
+        !street.trim() ||
+        !number.trim() ||
+        !city.trim() ||
+        stateUf.trim().length !== 2
+      ) {
+        showError(
+          "Preencha o endereço completo (CEP, rua, número, bairro, cidade e UF)."
+        );
         return;
       }
       if (selectedCategories.length === 0) {
-        setError("Selecione pelo menos uma categoria de atendimento.");
+        showError("Selecione pelo menos uma categoria de atendimento.");
         return;
       }
     }
@@ -169,21 +238,20 @@ export function RegisterFlow({
         email: email.trim(),
         password,
         options: {
-          data: {
-            full_name: fullName.trim(),
-          },
+          data: { full_name: fullName.trim() },
           emailRedirectTo: `${window.location.origin}/auth/callback?next=/perfil`,
         },
       });
 
       if (signUpError) {
-        setError(translateAuthError(signUpError.message));
+        showError(translateAuthError(signUpError.message));
         setLoading(false);
         return;
       }
 
-      // Se sessão já ficou ativa (sem confirmação obrigatória de e-mail)
-      if (signUpData.session) {
+      if (signUpData.session && signUpData.user) {
+        const userId = signUpData.user.id;
+
         await supabase
           .from("profiles")
           .update({
@@ -191,14 +259,14 @@ export function RegisterFlow({
             phone: phone.trim() || null,
             updated_at: new Date().toISOString(),
           })
-          .eq("id", signUpData.user!.id);
+          .eq("id", userId);
 
-        if (accountType !== "tutor") {
+        if (accountType === "provider") {
           const res = await fetch("/api/providers/onboarding", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              type: accountType,
+              type: docKind === "cnpj" ? "company" : "professional",
               business_name: businessName.trim(),
               document_number: documentNumber,
               phone: phone.trim(),
@@ -217,7 +285,10 @@ export function RegisterFlow({
 
           const payload = await res.json();
           if (!res.ok) {
-            setError(payload.error || "Conta criada, mas houve erro ao salvar os dados profissionais.");
+            showError(
+              payload.error ||
+                "Conta criada, mas houve erro na validação dos dados profissionais."
+            );
             setLoading(false);
             return;
           }
@@ -228,11 +299,10 @@ export function RegisterFlow({
         return;
       }
 
-      // Caso o projeto Supabase exija confirmação de e-mail antes de abrir sessão
       setEmailConfirmationNotice(true);
       setLoading(false);
     } catch {
-      setError("Erro de conexão ao criar conta. Tente novamente.");
+      showError("Erro de conexão ao criar conta. Tente novamente.");
       setLoading(false);
     }
   }
@@ -248,10 +318,7 @@ export function RegisterFlow({
         </h1>
         <p className="mt-2 text-sm text-[#6E6A78]">
           Enviamos um link de confirmação para <strong>{email}</strong>. Assim
-          que confirmar, faça login para acessar sua conta{" "}
-          {accountType !== "tutor"
-            ? "e finalizar seu perfil profissional em /ativar-profissional."
-            : "e cadastrar seu pet."}
+          que confirmar, faça login para acessar sua conta.
         </p>
         <div className="mt-6">
           <Link
@@ -272,55 +339,81 @@ export function RegisterFlow({
           Criar conta na AXPET
         </h1>
         <p className="mt-1 text-sm text-[#6E6A78]">
-          Escolha como você quer começar — tutores também podem ativar perfil
+          Escolha como você quer entrar — tutores também podem ativar perfil
           profissional depois
         </p>
       </div>
 
-      {/* Seletor dos 3 perfis */}
-      <div className="mt-6 grid gap-3 sm:grid-cols-3">
-        {ACCOUNT_OPTIONS.map((opt) => {
-          const Icon = opt.icon;
-          const active = accountType === opt.id;
-          return (
-            <button
-              key={opt.id}
-              type="button"
-              onClick={() => setAccountType(opt.id)}
-              className={cn(
-                "flex flex-col items-start gap-2 rounded-2xl border-2 p-4 text-left transition-all cursor-pointer",
-                active
-                  ? "border-[#FF7A00] bg-[#FFF7EE] shadow-[0_6px_18px_-6px_rgba(255,122,0,0.3)]"
-                  : "border-[#5B1A7E]/15 bg-white hover:border-[#5B1A7E]/40"
-              )}
-            >
-              <span
-                className={cn(
-                  "flex h-10 w-10 items-center justify-center rounded-xl",
-                  active
-                    ? "bg-brand-orange-gradient text-white"
-                    : "bg-[#EFE6F7] text-[#5B1A7E]"
-                )}
-              >
-                <Icon className="h-5 w-5" />
-              </span>
-              <div>
-                <p className="font-display text-base font-bold text-[#5B1A7E]">
-                  {opt.title}
-                </p>
-                <p className="text-xs text-[#6E6A78]">{opt.subtitle}</p>
-              </div>
-            </button>
-          );
-        })}
+      {/* Seletor unificado (2 perfis: Tutor ou Profissional/Empresa) */}
+      <div className="mt-6 grid gap-3 sm:grid-cols-2">
+        <button
+          type="button"
+          onClick={() => setAccountType("tutor")}
+          className={cn(
+            "flex items-start gap-3 rounded-2xl border-2 p-4 text-left transition-all cursor-pointer",
+            accountType === "tutor"
+              ? "border-[#FF7A00] bg-[#FFF7EE] shadow-[0_6px_18px_-6px_rgba(255,122,0,0.3)]"
+              : "border-[#5B1A7E]/15 bg-white hover:border-[#5B1A7E]/40"
+          )}
+        >
+          <span
+            className={cn(
+              "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl",
+              accountType === "tutor"
+                ? "bg-brand-orange-gradient text-white"
+                : "bg-[#EFE6F7] text-[#5B1A7E]"
+            )}
+          >
+            <PawPrint className="h-5 w-5" />
+          </span>
+          <div>
+            <p className="font-display text-base font-bold text-[#5B1A7E]">
+              Tutor de Pet
+            </p>
+            <p className="text-xs text-[#6E6A78]">
+              Cadastre seus pets, carteirinha, agende serviços e compre na loja
+            </p>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setAccountType("provider")}
+          className={cn(
+            "flex items-start gap-3 rounded-2xl border-2 p-4 text-left transition-all cursor-pointer",
+            accountType === "provider"
+              ? "border-[#FF7A00] bg-[#FFF7EE] shadow-[0_6px_18px_-6px_rgba(255,122,0,0.3)]"
+              : "border-[#5B1A7E]/15 bg-white hover:border-[#5B1A7E]/40"
+          )}
+        >
+          <span
+            className={cn(
+              "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl",
+              accountType === "provider"
+                ? "bg-brand-orange-gradient text-white"
+                : "bg-[#EFE6F7] text-[#5B1A7E]"
+            )}
+          >
+            <Building2 className="h-5 w-5" />
+          </span>
+          <div>
+            <p className="font-display text-base font-bold text-[#5B1A7E]">
+              Profissional / Empresa
+            </p>
+            <p className="text-xs text-[#6E6A78]">
+              Autônomos (CPF) e Petshops/Clínicas (CNPJ com loja e equipe)
+            </p>
+          </div>
+        </button>
       </div>
 
       {error && (
         <div
+          ref={errorBoxRef}
           role="alert"
-          className="mt-5 flex items-start gap-2.5 rounded-2xl border border-[#E5484D]/30 bg-[#E5484D]/10 p-3.5 text-sm font-semibold text-[#E5484D]"
+          className="mt-5 flex items-start gap-2.5 rounded-2xl border border-[#E5484D]/40 bg-[#E5484D]/10 p-4 text-sm font-semibold text-[#E5484D]"
         >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
           <span>{error}</span>
         </div>
       )}
@@ -342,7 +435,8 @@ export function RegisterFlow({
 
           <div>
             <label className="mb-1 block text-sm font-bold text-[#3D0F57]">
-              Telefone / WhatsApp {accountType !== "tutor" ? "*" : "(opcional)"}
+              Telefone / WhatsApp{" "}
+              {accountType === "provider" ? "*" : "(opcional)"}
             </label>
             <input
               type="tel"
@@ -394,18 +488,109 @@ export function RegisterFlow({
           </div>
         </div>
 
-        {/* Campos extras para Profissional ou Empresa */}
-        {accountType !== "tutor" && (
+        {/* Bloco Profissional / Empresa */}
+        {accountType === "provider" && (
           <div className="space-y-4 rounded-2xl border border-[#5B1A7E]/15 bg-[#FBF8FD] p-5">
-            <h2 className="font-display flex items-center gap-2 text-lg font-bold text-[#5B1A7E]">
-              <MapPin className="h-5 w-5 text-[#FF7A00]" />
-              Dados {accountType === "company" ? "da Empresa" : "do Profissional"}
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display flex items-center gap-2 text-lg font-bold text-[#5B1A7E]">
+                <MapPin className="h-5 w-5 text-[#FF7A00]" />
+                Dados Profissionais / Empresa
+              </h2>
+
+              <div className="inline-flex rounded-full border border-[#5B1A7E]/20 bg-white p-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDocKind("cpf");
+                    setDocumentNumber("");
+                    setCnpjError(null);
+                    setCnpjResult(null);
+                  }}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-full px-3.5 py-1 text-xs font-bold cursor-pointer",
+                    docKind === "cpf"
+                      ? "bg-[#5B1A7E] text-white"
+                      : "text-[#5B1A7E]"
+                  )}
+                >
+                  <Briefcase className="h-3.5 w-3.5" />
+                  CPF (Autônomo)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDocKind("cnpj");
+                    setDocumentNumber("");
+                    setCnpjError(null);
+                    setCnpjResult(null);
+                  }}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-full px-3.5 py-1 text-xs font-bold cursor-pointer",
+                    docKind === "cnpj"
+                      ? "bg-[#5B1A7E] text-white"
+                      : "text-[#5B1A7E]"
+                  )}
+                >
+                  <Building2 className="h-3.5 w-3.5" />
+                  CNPJ (Empresa + Loja)
+                </button>
+              </div>
+            </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-sm font-bold text-[#3D0F57]">
-                  {accountType === "company"
+                  {docKind === "cnpj" ? "CNPJ *" : "CPF *"}
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={documentNumber}
+                    onChange={(e) => {
+                      const formatted = formatCpfCnpj(e.target.value);
+                      setDocumentNumber(formatted);
+                      setCnpjError(null);
+                      setCnpjResult(null);
+                    }}
+                    onBlur={() => {
+                      if (
+                        docKind === "cnpj" &&
+                        onlyDigits(documentNumber).length === 14
+                      ) {
+                        validateCnpjLive(documentNumber);
+                      }
+                    }}
+                    placeholder={
+                      docKind === "cnpj"
+                        ? "00.000.000/0001-00"
+                        : "000.000.000-00"
+                    }
+                    className={cn(
+                      "h-11 flex-1 rounded-2xl border bg-white px-4 text-sm focus:outline-none",
+                      cnpjError
+                        ? "border-2 border-[#E5484D] bg-[#E5484D]/5 text-[#E5484D]"
+                        : cnpjResult?.valid
+                        ? "border-2 border-[#22A861]"
+                        : "border-[#5B1A7E]/20 focus:border-[#FF7A00]"
+                    )}
+                  />
+                  {docKind === "cnpj" && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      loading={cnpjChecking}
+                      onClick={() => validateCnpjLive(documentNumber)}
+                    >
+                      Validar
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-sm font-bold text-[#3D0F57]">
+                  {docKind === "cnpj"
                     ? "Nome Fantasia *"
                     : "Nome Profissional *"}
                 </label>
@@ -414,33 +599,49 @@ export function RegisterFlow({
                   value={businessName}
                   onChange={(e) => setBusinessName(e.target.value)}
                   placeholder={
-                    accountType === "company"
+                    docKind === "cnpj"
                       ? "Ex.: Petshop Patinhas Felizes"
                       : "Ex.: Rafael Passeador"
                   }
                   className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-white px-4 text-sm focus:border-[#FF7A00] focus:outline-none"
                 />
               </div>
-
-              <div>
-                <label className="mb-1 block text-sm font-bold text-[#3D0F57]">
-                  {accountType === "company" ? "CNPJ *" : "CPF *"}
-                </label>
-                <input
-                  type="text"
-                  value={documentNumber}
-                  onChange={(e) =>
-                    setDocumentNumber(formatCpfCnpj(e.target.value))
-                  }
-                  placeholder={
-                    accountType === "company"
-                      ? "00.000.000/0001-00"
-                      : "000.000.000-00"
-                  }
-                  className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-white px-4 text-sm focus:border-[#FF7A00] focus:outline-none"
-                />
-              </div>
             </div>
+
+            {/* Retorno da verificação de CNPJ / CNAE */}
+            {docKind === "cnpj" && cnpjChecking && (
+              <div className="flex items-center gap-2 rounded-2xl bg-[#EFE6F7] px-4 py-3 text-xs font-bold text-[#5B1A7E]">
+                <Loader2 className="h-4 w-4 animate-spin text-[#FF7A00]" />
+                Consultando situação e CNAE na Receita Federal...
+              </div>
+            )}
+
+            {docKind === "cnpj" && cnpjError && (
+              <div
+                role="alert"
+                className="flex items-start gap-2.5 rounded-2xl border-2 border-[#E5484D] bg-[#E5484D]/10 p-3.5 text-xs font-bold text-[#E5484D]"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{cnpjError}</span>
+              </div>
+            )}
+
+            {docKind === "cnpj" && cnpjResult?.valid && (
+              <div className="space-y-1 rounded-2xl border border-[#22A861]/40 bg-[#22A861]/10 p-3.5 text-xs text-[#197A46]">
+                <p className="flex items-center gap-1.5 font-extrabold">
+                  <ShieldCheck className="h-4 w-4" />
+                  CNPJ verificado na Receita Federal ({cnpjResult.situacao})
+                </p>
+                <p>
+                  <strong>Razão Social:</strong> {cnpjResult.razaoSocial}
+                </p>
+                <p>
+                  <strong>CNAE Principal:</strong>{" "}
+                  {formatCnaeCode(cnpjResult.cnaePrimary)} —{" "}
+                  {cnpjResult.cnaePrimaryDesc}
+                </p>
+              </div>
+            )}
 
             <div>
               <label className="mb-2 block text-sm font-bold text-[#3D0F57]">
@@ -471,7 +672,10 @@ export function RegisterFlow({
             <div className="grid gap-3 sm:grid-cols-3">
               <div>
                 <label className="mb-1 block text-sm font-bold text-[#3D0F57]">
-                  CEP * {cepLoading && <span className="text-xs text-[#FF7A00]">(buscando...)</span>}
+                  CEP *{" "}
+                  {cepLoading && (
+                    <span className="text-xs text-[#FF7A00]">(buscando...)</span>
+                  )}
                 </label>
                 <input
                   type="text"
@@ -584,12 +788,18 @@ export function RegisterFlow({
           </div>
         )}
 
-        <Button type="submit" className="w-full" size="lg" loading={loading}>
+        <Button
+          type="submit"
+          className="w-full"
+          size="lg"
+          loading={loading}
+          disabled={cnpjChecking}
+        >
           {accountType === "tutor"
             ? "Criar minha conta de Tutor"
-            : accountType === "professional"
-            ? "Cadastrar como Profissional"
-            : "Cadastrar minha Empresa"}
+            : docKind === "cnpj"
+            ? "Cadastrar Empresa (CNPJ)"
+            : "Cadastrar Profissional (CPF)"}
         </Button>
       </form>
 

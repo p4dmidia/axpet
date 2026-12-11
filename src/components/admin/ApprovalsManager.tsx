@@ -11,10 +11,13 @@ import {
   CheckCircle2,
   Clock,
   ExternalLink,
+  FileText,
   MapPin,
+  ShieldCheck,
   XCircle,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { formatCnaeCode } from "@/lib/document-validation";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 
@@ -26,6 +29,11 @@ export interface AdminProviderRow {
   slug: string;
   document_type: string;
   document_number: string;
+  cnpj_card_path?: string | null;
+  cnae_primary?: string | null;
+  cnae_primary_desc?: string | null;
+  cnae_verified?: boolean;
+  cnpj_status?: string | null;
   description: string | null;
   phone: string | null;
   address_city: string | null;
@@ -245,8 +253,40 @@ export function ApprovalsManager({
 
                   <p className="text-xs font-semibold text-[#6E6A78]">
                     {prov.document_type.toUpperCase()}: {prov.document_number}
+                    {prov.cnpj_status ? ` (${prov.cnpj_status})` : ""}
                     {prov.phone ? ` • Tel: ${prov.phone}` : ""}
                   </p>
+                  {prov.document_type === "cnpj" && (
+                    <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                      {prov.cnae_primary && (
+                        <span
+                          className={cn(
+                            "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold",
+                            prov.cnae_verified
+                              ? "bg-[#22A861]/15 text-[#22A861]"
+                              : "bg-[#FFB800]/20 text-[#9A6B00]"
+                          )}
+                        >
+                          <ShieldCheck className="h-3.5 w-3.5" />
+                          CNAE {formatCnaeCode(prov.cnae_primary)}
+                          {prov.cnae_primary_desc
+                            ? ` — ${prov.cnae_primary_desc}`
+                            : ""}
+                        </span>
+                      )}
+                      {prov.cnpj_card_path && (
+                        <a
+                          href={`/api/providers/${prov.id}/cnpj-card`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded-full bg-[#EFE6F7] px-3 py-0.5 text-[11px] font-bold text-[#5B1A7E] hover:bg-[#5B1A7E] hover:text-white"
+                        >
+                          <FileText className="h-3.5 w-3.5" />
+                          Ver Cartão CNPJ
+                        </a>
+                      )}
+                    </div>
+                  )}
                   {(prov.address_city || prov.address_state) && (
                     <p className="inline-flex items-center gap-1 text-xs font-semibold text-[#6E6A78]">
                       <MapPin className="h-3.5 w-3.5 text-[#FF7A00]" />

@@ -37,6 +37,9 @@ export default async function AdminConfiguracoesPage() {
     ),
     payout_release_days: Number(data?.payout_release_days ?? 2),
     manual_provider_approval: Boolean(data?.manual_provider_approval ?? true),
+    allowed_pet_cnaes:
+      data?.allowed_pet_cnaes ??
+      "7500100,9609208,9609207,4789004,4618499,4649499,4771704,1066000,8599699",
     story_duration_hours: Number(data?.story_duration_hours ?? 24),
     caramelo_welcome_message: data?.caramelo_welcome_message ?? "",
     caramelo_system_prompt: data?.caramelo_system_prompt ?? "",

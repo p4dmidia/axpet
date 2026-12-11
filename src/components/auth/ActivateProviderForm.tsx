@@ -2,8 +2,20 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { AlertCircle, Briefcase, Building2 } from "lucide-react";
+import {
+  AlertCircle,
+  Briefcase,
+  Building2,
+  Loader2,
+  ShieldCheck,
+} from "lucide-react";
 import { formatCpfCnpj, onlyDigits } from "@/lib/formatters";
+import {
+  formatCnaeCode,
+  isValidCnpj,
+  isValidCpf,
+} from "@/lib/document-validation";
+import type { CnpjCheckResponse } from "@/app/api/cnpj/[cnpj]/route";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 import type { ServiceCategoryOption } from "@/components/auth/RegisterFlow";
@@ -16,7 +28,7 @@ export function ActivateProviderForm({
   defaultPhone: string;
 }) {
   const router = useRouter();
-  const [type, setType] = useState<"professional" | "company">("professional");
+  const [docKind, setDocKind] = useState<"cpf" | "cnpj">("cpf");
   const [businessName, setBusinessName] = useState("");
   const [documentNumber, setDocumentNumber] = useState("");
   const [phone, setPhone] = useState(defaultPhone);
@@ -30,6 +42,11 @@ export function ActivateProviderForm({
   const [stateUf, setStateUf] = useState("");
   const [servesAtHome, setServesAtHome] = useState(false);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+
+  const [cnpjChecking, setCnpjChecking] = useState(false);
+  const [cnpjResult, setCnpjResult] = useState<CnpjCheckResponse | null>(null);
+  const [cnpjError, setCnpjError] = useState<string | null>(null);
+
   const [loading, setLoading] = useState(false);
   const [cepLoading, setCepLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -38,6 +55,48 @@ export function ActivateProviderForm({
     setSelectedCategories((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
+  }
+
+  async function validateCnpjLive(rawDoc: string): Promise<boolean> {
+    const digits = onlyDigits(rawDoc);
+    setCnpjError(null);
+    setCnpjResult(null);
+
+    if (!isValidCnpj(digits)) {
+      setCnpjError("CNPJ inválido. Confira os 14 números informados.");
+      return false;
+    }
+
+    setCnpjChecking(true);
+    try {
+      const res = await fetch(`/api/cnpj/${digits}`);
+      const data = await res.json();
+      if (!res.ok || !data.valid) {
+        setCnpjError(data.error || "CNPJ ou CNAE incompatível com a AXPET.");
+        return false;
+      }
+      const checked = data as CnpjCheckResponse;
+      setCnpjResult(checked);
+      const suggestedName = checked.nomeFantasia || checked.razaoSocial;
+      if (!businessName.trim() && suggestedName) {
+        setBusinessName(suggestedName);
+      }
+      if (!zip && checked.address?.zip) {
+        setZip(checked.address.zip);
+        setStreet(checked.address.street || "");
+        setNumber(checked.address.number || "");
+        setComplement(checked.address.complement || "");
+        setNeighborhood(checked.address.neighborhood || "");
+        setCity(checked.address.city || "");
+        setStateUf(checked.address.state || "");
+      }
+      return true;
+    } catch {
+      setCnpjError("Erro ao consultar CNPJ na Receita Federal.");
+      return false;
+    } finally {
+      setCnpjChecking(false);
+    }
   }
 
   async function handleZipBlur() {
@@ -63,14 +122,31 @@ export function ActivateProviderForm({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    setLoading(true);
 
+    const digits = onlyDigits(documentNumber);
+    if (docKind === "cpf") {
+      if (!isValidCpf(digits)) {
+        setError("CPF inválido. Confira os 11 dígitos informados.");
+        return;
+      }
+    } else {
+      const ok =
+        cnpjResult?.valid && cnpjResult.cnpj === digits
+          ? true
+          : await validateCnpjLive(digits);
+      if (!ok) {
+        setError(cnpjError || "CNPJ inválido ou CNAE incompatível.");
+        return;
+      }
+    }
+
+    setLoading(true);
     try {
       const res = await fetch("/api/providers/onboarding", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          type,
+          type: docKind === "cnpj" ? "company" : "professional",
           business_name: businessName.trim(),
           document_number: documentNumber,
           phone: phone.trim(),
@@ -104,20 +180,25 @@ export function ActivateProviderForm({
   return (
     <div className="card-axpet mx-auto max-w-2xl p-6 sm:p-8">
       <h1 className="font-display text-3xl font-extrabold text-[#5B1A7E]">
-        Ativar Perfil Profissional ou Empresa
+        Ativar Perfil Profissional / Empresa
       </h1>
       <p className="mt-1 text-sm text-[#6E6A78]">
-        Você continua sendo Tutor dos seus pets e passa a oferecer serviços (e
-        produtos, se for Empresa) na mesma conta.
+        Escolha se vai atuar com CPF (Autônomo) ou CNPJ (Empresa com loja e
+        equipe).
       </p>
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
         <button
           type="button"
-          onClick={() => setType("professional")}
+          onClick={() => {
+            setDocKind("cpf");
+            setDocumentNumber("");
+            setCnpjError(null);
+            setCnpjResult(null);
+          }}
           className={cn(
             "flex items-center gap-3 rounded-2xl border-2 p-4 text-left cursor-pointer",
-            type === "professional"
+            docKind === "cpf"
               ? "border-[#FF7A00] bg-[#FFF7EE]"
               : "border-[#5B1A7E]/15 bg-white"
           )}
@@ -125,27 +206,34 @@ export function ActivateProviderForm({
           <Briefcase className="h-6 w-6 text-[#FF7A00]" />
           <div>
             <p className="font-display font-bold text-[#5B1A7E]">
-              Profissional Autônomo
+              Atuar com CPF
             </p>
-            <p className="text-xs text-[#6E6A78]">Atendimento com CPF</p>
+            <p className="text-xs text-[#6E6A78]">Profissional autônomo</p>
           </div>
         </button>
 
         <button
           type="button"
-          onClick={() => setType("company")}
+          onClick={() => {
+            setDocKind("cnpj");
+            setDocumentNumber("");
+            setCnpjError(null);
+            setCnpjResult(null);
+          }}
           className={cn(
             "flex items-center gap-3 rounded-2xl border-2 p-4 text-left cursor-pointer",
-            type === "company"
+            docKind === "cnpj"
               ? "border-[#FF7A00] bg-[#FFF7EE]"
               : "border-[#5B1A7E]/15 bg-white"
           )}
         >
           <Building2 className="h-6 w-6 text-[#FF7A00]" />
           <div>
-            <p className="font-display font-bold text-[#5B1A7E]">Empresa</p>
+            <p className="font-display font-bold text-[#5B1A7E]">
+              Atuar com CNPJ
+            </p>
             <p className="text-xs text-[#6E6A78]">
-              CNPJ + equipe e loja própria
+              Empresa + equipe e loja própria
             </p>
           </div>
         </button>
@@ -165,7 +253,51 @@ export function ActivateProviderForm({
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-sm font-bold text-[#3D0F57]">
-              {type === "company" ? "Nome Fantasia *" : "Nome Profissional *"}
+              {docKind === "cnpj" ? "CNPJ *" : "CPF *"}
+            </label>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={documentNumber}
+                onChange={(e) => {
+                  setDocumentNumber(formatCpfCnpj(e.target.value));
+                  setCnpjError(null);
+                  setCnpjResult(null);
+                }}
+                onBlur={() => {
+                  if (
+                    docKind === "cnpj" &&
+                    onlyDigits(documentNumber).length === 14
+                  ) {
+                    validateCnpjLive(documentNumber);
+                  }
+                }}
+                className={cn(
+                  "h-11 flex-1 rounded-2xl border bg-[#FBF8FD] px-4 text-sm focus:bg-white focus:outline-none",
+                  cnpjError
+                    ? "border-2 border-[#E5484D] bg-[#E5484D]/5 text-[#E5484D]"
+                    : cnpjResult?.valid
+                    ? "border-2 border-[#22A861]"
+                    : "border-[#5B1A7E]/20 focus:border-[#FF7A00]"
+                )}
+              />
+              {docKind === "cnpj" && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  loading={cnpjChecking}
+                  onClick={() => validateCnpjLive(documentNumber)}
+                >
+                  Validar
+                </Button>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-sm font-bold text-[#3D0F57]">
+              {docKind === "cnpj" ? "Nome Fantasia *" : "Nome Profissional *"}
             </label>
             <input
               type="text"
@@ -174,18 +306,30 @@ export function ActivateProviderForm({
               className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm focus:border-[#FF7A00] focus:bg-white focus:outline-none"
             />
           </div>
-          <div>
-            <label className="mb-1 block text-sm font-bold text-[#3D0F57]">
-              {type === "company" ? "CNPJ *" : "CPF *"}
-            </label>
-            <input
-              type="text"
-              value={documentNumber}
-              onChange={(e) => setDocumentNumber(formatCpfCnpj(e.target.value))}
-              className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm focus:border-[#FF7A00] focus:bg-white focus:outline-none"
-            />
-          </div>
         </div>
+
+        {docKind === "cnpj" && cnpjChecking && (
+          <div className="flex items-center gap-2 rounded-2xl bg-[#EFE6F7] px-4 py-3 text-xs font-bold text-[#5B1A7E]">
+            <Loader2 className="h-4 w-4 animate-spin text-[#FF7A00]" />
+            Consultando Receita Federal...
+          </div>
+        )}
+        {docKind === "cnpj" && cnpjError && (
+          <div className="flex items-start gap-2 rounded-2xl border-2 border-[#E5484D] bg-[#E5484D]/10 p-3 text-xs font-bold text-[#E5484D]">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{cnpjError}</span>
+          </div>
+        )}
+        {docKind === "cnpj" && cnpjResult?.valid && (
+          <div className="space-y-1 rounded-2xl border border-[#22A861]/40 bg-[#22A861]/10 p-3 text-xs text-[#197A46]">
+            <p className="flex items-center gap-1.5 font-extrabold">
+              <ShieldCheck className="h-4 w-4" />
+              CNPJ verificado ({cnpjResult.situacao}) —{" "}
+              {formatCnaeCode(cnpjResult.cnaePrimary)} (
+              {cnpjResult.cnaePrimaryDesc})
+            </p>
+          </div>
+        )}
 
         <div>
           <label className="mb-1 block text-sm font-bold text-[#3D0F57]">
@@ -229,7 +373,10 @@ export function ActivateProviderForm({
         <div className="grid gap-3 sm:grid-cols-3">
           <div>
             <label className="mb-1 block text-sm font-bold text-[#3D0F57]">
-              CEP * {cepLoading && <span className="text-xs text-[#FF7A00]">(...)</span>}
+              CEP *{" "}
+              {cepLoading && (
+                <span className="text-xs text-[#FF7A00]">(...)</span>
+              )}
             </label>
             <input
               type="text"
@@ -336,7 +483,13 @@ export function ActivateProviderForm({
           />
         </div>
 
-        <Button type="submit" size="lg" className="w-full" loading={loading}>
+        <Button
+          type="submit"
+          size="lg"
+          className="w-full"
+          loading={loading}
+          disabled={cnpjChecking}
+        >
           Enviar cadastro profissional
         </Button>
       </form>

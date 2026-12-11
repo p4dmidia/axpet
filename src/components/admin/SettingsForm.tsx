@@ -18,6 +18,7 @@ export interface PlatformSettingsData {
   provider_confirm_timeout_hours: number;
   payout_release_days: number;
   manual_provider_approval: boolean;
+  allowed_pet_cnaes: string;
   story_duration_hours: number;
   caramelo_welcome_message: string;
   caramelo_system_prompt: string;
@@ -242,6 +243,25 @@ export function SettingsForm({
             />
             Exigir aprovação manual de novos profissionais
           </label>
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+            CNAEs Pet permitidos no cadastro CNPJ (códigos de 7 dígitos
+            separados por vírgula — 0 = liberar qualquer CNAE ativo)
+          </label>
+          <input
+            type="text"
+            value={form.allowed_pet_cnaes}
+            onChange={(e) => setField("allowed_pet_cnaes", e.target.value)}
+            placeholder="7500100,9609208,9609207,4789004,4771704"
+            className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
+          />
+          <p className="mt-1 text-[11px] text-[#6E6A78]">
+            Exemplos: 7500100 (Veterinária), 9609208 (Banho e Tosa), 9609207
+            (Hotel/Creche Pet), 4789004 (Petshop/Ração), 4771704 (Farmácia
+            Veterinária).
+          </p>
         </div>
       </section>
 

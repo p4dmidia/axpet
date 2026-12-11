@@ -70,3 +70,21 @@
 ### Etapa 13 — Admin Completo, Relatórios e Entrega do MVP (20/12)
 - `[x]` **13.1** Admin: usuários, moderação de denúncias, relatórios e páginas Termos/Privacidade — *Aprovado e commitado*
 - `[x]` **13.2** Regressão completa (mobile + desktop), checagem final e entrega do MVP — *Aprovado e publicado no GitHub (pronto para Deploy na Vercel)*
+
+---
+
+## AJUSTES PÓS-REUNIÃO (Ver `PLANO_AJUSTES.md`)
+
+### Etapa 14 — Ajuste 1: Cadastro Unificado + Validação CNPJ/CNAE (Receita Federal)
+- `[x]` **14.1** SQL de evolução do banco (`SETUP_AJUSTES_FASE2.sql`) — *Executado no Supabase*
+- `[x]` **14.2** Cadastro unificado (Tutor vs Profissional/Empresa CPF/CNPJ), consulta CNPJ/CNAE em tempo real com autopreenchimento e conferência no Admin — *Aprovado e commitado*
+
+### Etapa 15 — Ajuste 2: Filtros Internos no Painel (Serviços e Produtos)
+- `[ ]` **15.1** Busca e filtros por categoria/status em `/painel/servicos` e `/painel/produtos`
+
+### Etapa 16 — Ajuste 3: Intervalo de Almoço (2 Turnos) em Horários
+- `[ ]` **16.1** Checkbox "Fecha para almoço" (1 ou 2 turnos/dia) em `/painel/horarios` e exibição na página pública
+
+### Etapa 17 — Ajuste 4: Prontuário Completo do Pet (Tutor + Profissional)
+- `[ ]` **17.1** Data de nascimento obrigatória + informações relevantes para especialistas no cadastro do pet
+- `[ ]` **17.2** Vermífugo, remédios, procedimentos, anexo de exames (PDF/imagem) e lançamento pelo profissional em `/painel/agenda`

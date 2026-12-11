@@ -18,7 +18,7 @@ export default async function AdminAprovacoesPage() {
   const { data } = await supabase
     .from("providers")
     .select(
-      "id, user_id, type, business_name, slug, document_type, document_number, description, phone, address_city, address_state, approval_status, rejection_reason, created_at"
+      "id, user_id, type, business_name, slug, document_type, document_number, cnpj_card_path, cnae_primary, cnae_primary_desc, cnae_verified, cnpj_status, description, phone, address_city, address_state, approval_status, rejection_reason, created_at"
     )
     .order("created_at", { ascending: false });
 
