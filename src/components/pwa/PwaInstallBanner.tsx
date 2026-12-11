@@ -264,7 +264,7 @@ export function PwaInstallBanner() {
       {showStrip && (
         <aside
           aria-label="Instalar aplicativo AXPET"
-          className="fixed right-3 bottom-[72px] left-3 z-40 mx-auto max-w-lg rounded-2xl border border-[#FFB800]/50 bg-[#3D0F57]/95 px-3.5 py-2.5 text-white shadow-[0_12px_30px_-6px_rgba(61,15,87,0.55)] backdrop-blur-md md:right-auto md:bottom-5 md:left-5 md:max-w-sm"
+          className="fixed right-3 bottom-[76px] left-3 z-[60] mx-auto max-w-lg rounded-2xl border border-[#FFB800]/50 bg-[#3D0F57] px-3.5 py-2.5 text-white shadow-[0_14px_34px_-6px_rgba(61,15,87,0.65)] md:right-auto md:bottom-5 md:left-5 md:max-w-sm"
         >
           <div className="flex items-center gap-3">
             <div className="h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-[#FFB800] bg-white p-0.5">
@@ -323,7 +323,7 @@ export function PwaInstallBanner() {
           role="dialog"
           aria-modal="true"
           aria-label="Como instalar o app AXPET"
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-4 sm:items-center"
+          className="fixed inset-0 z-[70] flex items-end justify-center bg-black/55 p-4 sm:items-center"
           onClick={() => setShowModalGuide(false)}
         >
           <div
