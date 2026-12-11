@@ -106,7 +106,7 @@ export default async function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `window.__AXPET_ENV__=${JSON.stringify(publicRuntimeEnv)};`,
+            __html: `window.__AXPET_ENV__=${JSON.stringify(publicRuntimeEnv)};window.__AXPET_PWA_PROMPT__=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__AXPET_PWA_PROMPT__=e;window.dispatchEvent(new Event("axpet:pwa-prompt-ready"));});`,
           }}
         />
       </head>

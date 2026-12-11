@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Download, Share, Smartphone, X } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -10,7 +11,13 @@ interface BeforeInstallPromptEvent extends Event {
 
 interface NavigatorWithPwa extends Navigator {
   standalone?: boolean;
-  getInstalledRelatedApps?: () => Promise<Array<{ id?: string; platform?: string }>>;
+  getInstalledRelatedApps?: () => Promise<
+    Array<{ id?: string; platform?: string }>
+  >;
+}
+
+interface WindowWithPwa extends Window {
+  __AXPET_PWA_PROMPT__?: BeforeInstallPromptEvent | null;
 }
 
 function isMobileOrTabletDevice(): boolean {
@@ -18,15 +25,26 @@ function isMobileOrTabletDevice(): boolean {
     return false;
   }
   const ua = navigator.userAgent || "";
-  const isUaMobileOrTablet =
-    /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Tablet|Mobile/i.test(
+  // Celulares e tablets Android, iOS, iPadOS, navegadores mobile
+  if (
+    /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Tablet|Mobile|CriOS|FxiOS|SamsungBrowser/i.test(
       ua
-    );
-  // iPadOS 13+ reporta MacIntel mas tem tela sensível ao toque
-  const isModernIpad =
-    navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
-  const isSmallOrTabletScreen = window.innerWidth <= 1024;
-  return (isUaMobileOrTablet || isModernIpad) && isSmallOrTabletScreen;
+    )
+  ) {
+    return true;
+  }
+  // iPadOS 13+ se identifica como MacIntel mas tem tela touch
+  if (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) {
+    return true;
+  }
+  // Dispositivos touch primários (pointer: coarse) que não sejam notebooks Windows/Mac/Linux
+  if (
+    window.matchMedia("(pointer: coarse)").matches &&
+    !/Windows|Macintosh|Linux x86_64/i.test(ua)
+  ) {
+    return true;
+  }
+  return false;
 }
 
 function isIosDevice(): boolean {
@@ -49,6 +67,7 @@ function isRunningStandalone(): boolean {
 }
 
 export function PwaInstallBanner({ isLoggedIn }: { isLoggedIn: boolean }) {
+  const [loggedIn, setLoggedIn] = useState(isLoggedIn);
   const [eligible, setEligible] = useState(false);
   const [ios, setIos] = useState(false);
   const [deferredPrompt, setDeferredPrompt] =
@@ -57,13 +76,43 @@ export function PwaInstallBanner({ isLoggedIn }: { isLoggedIn: boolean }) {
   const [dismissedThisVisit, setDismissedThisVisit] = useState(false);
   const [installing, setInstalling] = useState(false);
 
+  // Sincroniza login em tempo real no cliente (resolve cache de navegação após /entrar)
   useEffect(() => {
-    if (!isLoggedIn) return;
+    setLoggedIn(isLoggedIn);
+    try {
+      const supabase = createClient();
+      supabase.auth.getSession().then(({ data }) => {
+        if (data.session?.user) {
+          setLoggedIn(true);
+        }
+      });
+      const {
+        data: { subscription },
+      } = supabase.auth.onAuthStateChange((_event, session) => {
+        setLoggedIn(Boolean(session?.user));
+      });
+      return () => subscription.unsubscribe();
+    } catch {
+      return undefined;
+    }
+  }, [isLoggedIn]);
+
+  useEffect(() => {
+    if (!loggedIn) {
+      setEligible(false);
+      return;
+    }
     if (!isMobileOrTabletDevice()) return;
     if (isRunningStandalone()) return;
 
     let cancelled = false;
     setIos(isIosDevice());
+
+    // Recupera o prompt nativo capturado no <head> antes mesmo do React montar
+    const win = window as WindowWithPwa;
+    if (win.__AXPET_PWA_PROMPT__) {
+      setDeferredPrompt(win.__AXPET_PWA_PROMPT__);
+    }
 
     async function checkInstalled() {
       const nav = navigator as NavigatorWithPwa;
@@ -86,38 +135,54 @@ export function PwaInstallBanner({ isLoggedIn }: { isLoggedIn: boolean }) {
 
     const handleBeforeInstall = (e: Event) => {
       e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
+      const promptEvent = e as BeforeInstallPromptEvent;
+      win.__AXPET_PWA_PROMPT__ = promptEvent;
+      setDeferredPrompt(promptEvent);
       setEligible(true);
     };
 
+    const handlePromptReady = () => {
+      if (win.__AXPET_PWA_PROMPT__) {
+        setDeferredPrompt(win.__AXPET_PWA_PROMPT__);
+        setEligible(true);
+      }
+    };
+
     const handleInstalled = () => {
+      win.__AXPET_PWA_PROMPT__ = null;
       setDeferredPrompt(null);
       setEligible(false);
     };
 
     window.addEventListener("beforeinstallprompt", handleBeforeInstall);
+    window.addEventListener("axpet:pwa-prompt-ready", handlePromptReady);
     window.addEventListener("appinstalled", handleInstalled);
 
     return () => {
       cancelled = true;
       window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
+      window.removeEventListener("axpet:pwa-prompt-ready", handlePromptReady);
       window.removeEventListener("appinstalled", handleInstalled);
     };
-  }, [isLoggedIn]);
+  }, [loggedIn]);
 
-  if (!isLoggedIn || !eligible || dismissedThisVisit) {
+  if (!loggedIn || !eligible || dismissedThisVisit) {
     return null;
   }
 
   async function handleInstallClick() {
-    if (deferredPrompt) {
+    const win = window as WindowWithPwa;
+    const promptToUse = deferredPrompt || win.__AXPET_PWA_PROMPT__ || null;
+
+    if (promptToUse) {
       setInstalling(true);
       try {
-        await deferredPrompt.prompt();
-        const choice = await deferredPrompt.userChoice;
+        await promptToUse.prompt();
+        const choice = await promptToUse.userChoice;
         if (choice.outcome === "accepted") {
           setEligible(false);
         }
+        win.__AXPET_PWA_PROMPT__ = null;
         setDeferredPrompt(null);
       } finally {
         setInstalling(false);
