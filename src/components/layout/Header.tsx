@@ -14,6 +14,7 @@ import {
   User,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { PwaHeaderInstallButton } from "@/components/pwa/PwaHeaderInstallButton";
 
 export interface HeaderUser {
   fullName: string;
@@ -83,6 +84,7 @@ export function Header({ user }: { user: HeaderUser | null }) {
         </form>
 
         <nav className="relative flex items-center gap-1.5 sm:gap-2">
+          <PwaHeaderInstallButton variant="pill" />
           <Link
             href="/notificacoes"
             aria-label={
@@ -166,6 +168,10 @@ export function Header({ user }: { user: HeaderUser | null }) {
                       Painel Admin
                     </Link>
                   )}
+                  <PwaHeaderInstallButton
+                    variant="menu"
+                    onAfterClick={() => setMenuOpen(false)}
+                  />
                   <hr className="my-1.5 border-[#5B1A7E]/10" />
                   <button
                     type="button"

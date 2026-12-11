@@ -7,6 +7,7 @@ import { Footer } from "@/components/layout/Footer";
 import { CarameloWidget } from "@/components/caramelo/CarameloWidget";
 import { CookieConsentBanner } from "@/components/legal/CookieConsentBanner";
 import { PwaServiceWorkerRegister } from "@/components/pwa/PwaServiceWorkerRegister";
+import { PwaInstallBanner } from "@/components/pwa/PwaInstallBanner";
 import { getCurrentUserContext } from "@/lib/auth";
 import { getRuntimeEnv } from "@/lib/env";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
@@ -119,6 +120,7 @@ export default async function RootLayout({
         <Footer />
         <MobileNav />
         <PwaServiceWorkerRegister />
+        <PwaInstallBanner />
         <CookieConsentBanner />
         <CarameloWidget welcomeMessage={carameloWelcome} />
       </body>

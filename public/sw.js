@@ -1,5 +1,5 @@
 // AXPET PWA Service Worker — leve e compatível com dados dinâmicos em tempo real
-const SW_VERSION = "axpet-pwa-v2";
+const SW_VERSION = "axpet-pwa-v3";
 
 self.addEventListener("install", () => {
   self.skipWaiting();
