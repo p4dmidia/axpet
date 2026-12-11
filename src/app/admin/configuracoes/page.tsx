@@ -1,5 +1,6 @@
 import { requireAdminContext } from "@/lib/admin-auth";
 import { createClient } from "@/lib/supabase/server";
+import { DEFAULT_COMMUNITY_RULES } from "@/lib/community-labels";
 import {
   SettingsForm,
   type PlatformSettingsData,
@@ -41,6 +42,10 @@ export default async function AdminConfiguracoesPage() {
       data?.allowed_pet_cnaes ??
       "7500100,9609208,9609207,4789004,4618499,4649499,4771704,1066000,8599699",
     story_duration_hours: Number(data?.story_duration_hours ?? 24),
+    community_require_approval: Boolean(
+      data?.community_require_approval ?? true
+    ),
+    community_rules: data?.community_rules || DEFAULT_COMMUNITY_RULES,
     caramelo_welcome_message: data?.caramelo_welcome_message ?? "",
     caramelo_system_prompt: data?.caramelo_system_prompt ?? "",
     terms_of_use: data?.terms_of_use ?? "",

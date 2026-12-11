@@ -1,0 +1,181 @@
+import { getCurrentUserContext } from "@/lib/auth";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import {
+  DEFAULT_COMMUNITY_RULES,
+  type CommunityTopic,
+} from "@/lib/community-labels";
+import {
+  CommunityFeed,
+  type CommunityCommentItem,
+  type CommunityPostItem,
+} from "@/components/community/CommunityFeed";
+
+export const dynamic = "force-dynamic";
+
+export const metadata = {
+  title: "Comunidade Pet — AXPET",
+  description:
+    "Espaço da comunidade AXPET para tutores, profissionais e empresas: doações, pedidos de ajuda, achados e perdidos, anúncios e dicas pet.",
+};
+
+export default async function ComunidadePage() {
+  const currentUser = await getCurrentUserContext();
+
+  let requireApproval = true;
+  let rulesText = DEFAULT_COMMUNITY_RULES;
+  let approvedMembersCount = 0;
+  let membershipStatus: "none" | "pending" | "approved" | "rejected" | "banned" =
+    "none";
+  let posts: CommunityPostItem[] = [];
+
+  if (isSupabaseConfigured()) {
+    try {
+      const supabase = await createClient();
+
+      const [settingsRes, countRes, memberRes, postsRes] = await Promise.all([
+        supabase
+          .from("platform_settings")
+          .select("community_require_approval, community_rules")
+          .eq("id", 1)
+          .maybeSingle(),
+        supabase
+          .from("community_members")
+          .select("id", { count: "exact", head: true })
+          .eq("status", "approved"),
+        currentUser
+          ? supabase
+              .from("community_members")
+              .select("status")
+              .eq("user_id", currentUser.userId)
+              .maybeSingle()
+          : Promise.resolve({ data: null }),
+        supabase
+          .from("community_posts")
+          .select(
+            "id, author_id, author_provider_id, topic, title, content, image_url, city, contact_info, is_pinned, status, likes_count, comments_count, created_at, profiles!community_posts_author_id_fkey(full_name), providers(business_name, slug, type)"
+          )
+          .eq("status", "published")
+          .order("is_pinned", { ascending: false })
+          .order("created_at", { ascending: false })
+          .limit(50),
+      ]);
+
+      if (settingsRes.data) {
+        if (typeof settingsRes.data.community_require_approval === "boolean") {
+          requireApproval = settingsRes.data.community_require_approval;
+        }
+        if (settingsRes.data.community_rules?.trim()) {
+          rulesText = settingsRes.data.community_rules;
+        }
+      }
+
+      approvedMembersCount = countRes.count ?? 0;
+
+      if (currentUser?.profile.is_admin) {
+        membershipStatus = "approved";
+      } else if (memberRes.data?.status) {
+        membershipStatus = memberRes.data.status as typeof membershipStatus;
+      }
+
+      const rawPosts = postsRes.data ?? [];
+      const postIds = rawPosts.map((p) => p.id as string);
+
+      const likedSet = new Set<string>();
+      const commentsByPost = new Map<string, CommunityCommentItem[]>();
+
+      if (postIds.length > 0) {
+        const [likesRes, commentsRes] = await Promise.all([
+          currentUser
+            ? supabase
+                .from("community_post_likes")
+                .select("post_id")
+                .eq("user_id", currentUser.userId)
+                .in("post_id", postIds)
+            : Promise.resolve({ data: [] }),
+          supabase
+            .from("community_comments")
+            .select(
+              "id, post_id, author_id, content, created_at, profiles!community_comments_author_id_fkey(full_name)"
+            )
+            .in("post_id", postIds)
+            .order("created_at", { ascending: true }),
+        ]);
+
+        for (const l of likesRes.data ?? []) {
+          likedSet.add(l.post_id as string);
+        }
+
+        for (const c of commentsRes.data ?? []) {
+          const prof = c.profiles as unknown as { full_name: string } | null;
+          const list = commentsByPost.get(c.post_id) ?? [];
+          list.push({
+            id: c.id,
+            post_id: c.post_id,
+            author_id: c.author_id,
+            author_name: prof?.full_name || "Membro AXPET",
+            content: c.content,
+            created_at: c.created_at,
+          });
+          commentsByPost.set(c.post_id, list);
+        }
+      }
+
+      posts = rawPosts.map((row) => {
+        const prof = row.profiles as unknown as { full_name: string } | null;
+        const prov = row.providers as unknown as {
+          business_name: string;
+          slug: string;
+          type: string;
+        } | null;
+
+        return {
+          id: row.id,
+          author_id: row.author_id,
+          author_name: prof?.full_name || "Membro AXPET",
+          provider_name: prov?.business_name ?? null,
+          provider_slug: prov?.slug ?? null,
+          provider_type: prov?.type ?? null,
+          topic: row.topic as CommunityTopic,
+          title: row.title,
+          content: row.content,
+          image_url: row.image_url,
+          city: row.city || "",
+          contact_info: row.contact_info || "",
+          is_pinned: Boolean(row.is_pinned),
+          likes_count: row.likes_count ?? 0,
+          comments_count: row.comments_count ?? 0,
+          liked_by_me: likedSet.has(row.id),
+          created_at: row.created_at,
+          comments: commentsByPost.get(row.id) ?? [],
+        };
+      });
+    } catch {
+      // mantém estado seguro em caso de erro temporário
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-4xl px-4 py-6 sm:py-8">
+      <CommunityFeed
+        currentUser={
+          currentUser
+            ? {
+                userId: currentUser.userId,
+                fullName: currentUser.profile.full_name,
+                isAdmin: currentUser.profile.is_admin,
+                providerId: currentUser.provider?.id ?? null,
+                providerName: currentUser.provider?.business_name ?? null,
+                providerSlug: currentUser.provider?.slug ?? null,
+                providerType: currentUser.provider?.type ?? null,
+              }
+            : null
+        }
+        initialMembershipStatus={membershipStatus}
+        requireApproval={requireApproval}
+        rulesText={rulesText}
+        initialMembersCount={approvedMembersCount}
+        initialPosts={posts}
+      />
+    </div>
+  );
+}

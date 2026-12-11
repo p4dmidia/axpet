@@ -8,6 +8,7 @@ import {
   Flag,
   Image as ImageIcon,
   LayoutDashboard,
+  MessageSquareHeart,
   Settings,
   Tags,
   Users,
@@ -17,9 +18,11 @@ import { cn } from "@/lib/utils";
 export function AdminNav({
   pendingCount,
   openReportsCount = 0,
+  pendingCommunityCount = 0,
 }: {
   pendingCount: number;
   openReportsCount?: number;
+  pendingCommunityCount?: number;
 }) {
   const pathname = usePathname();
 
@@ -33,6 +36,12 @@ export function AdminNav({
     },
     { href: "/admin/usuarios", label: "Usuários", icon: Users },
     { href: "/admin/categorias", label: "Categorias", icon: Tags },
+    {
+      href: "/admin/comunidade",
+      label: "Comunidade",
+      icon: MessageSquareHeart,
+      badge: pendingCommunityCount,
+    },
     {
       href: "/admin/denuncias",
       label: "Denúncias",

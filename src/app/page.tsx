@@ -52,8 +52,8 @@ const AREAS = [
   },
   {
     title: "Comunidade Pet",
-    description: "Conexão real entre tutores e pets",
-    href: "/servicos",
+    description: "Doações, achados e perdidos, anúncios e dicas",
+    href: "/comunidade",
     icon: Users,
   },
 ];

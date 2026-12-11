@@ -20,6 +20,8 @@ export interface PlatformSettingsData {
   manual_provider_approval: boolean;
   allowed_pet_cnaes: string;
   story_duration_hours: number;
+  community_require_approval: boolean;
+  community_rules: string;
   caramelo_welcome_message: string;
   caramelo_system_prompt: string;
   terms_of_use: string;
@@ -262,6 +264,36 @@ export function SettingsForm({
             (Hotel/Creche Pet), 4789004 (Petshop/Ração), 4771704 (Farmácia
             Veterinária).
           </p>
+        </div>
+
+        <div className="space-y-3 border-t border-[#5B1A7E]/10 pt-4">
+          <h3 className="font-display text-base font-extrabold text-[#5B1A7E]">
+            Comunidade Pet (/comunidade)
+          </h3>
+          <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-[#5B1A7E]/15 bg-[#FBF8FD] px-4 py-3 text-sm font-bold text-[#3D0F57]">
+            <input
+              type="checkbox"
+              checked={form.community_require_approval}
+              onChange={(e) =>
+                setField("community_require_approval", e.target.checked)
+              }
+              className="h-4 w-4 accent-[#FF7A00]"
+            />
+            Exigir aprovação manual do Admin para novos membros entrarem na
+            Comunidade Pet
+          </label>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Regras de Boa Conduta da Comunidade Pet (exibidas ao pedir
+              participação)
+            </label>
+            <textarea
+              rows={5}
+              value={form.community_rules}
+              onChange={(e) => setField("community_rules", e.target.value)}
+              className="w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] p-3.5 text-sm"
+            />
+          </div>
         </div>
       </section>
 

@@ -88,3 +88,13 @@
 ### Etapa 17 — Ajuste 4: Prontuário Completo do Pet (Tutor + Profissional)
 - `[x]` **17.1** Data de nascimento obrigatória + informações relevantes para especialistas no cadastro do pet — *Aprovado e commitado*
 - `[x]` **17.2** Vermífugo, remédios, procedimentos, anexo de exames (PDF/imagem) e lançamento pelo profissional em `/painel/agenda` — *Aprovado e commitado*
+
+### Etapa 18 — Comunidade Pet (`/comunidade` + Moderação Admin)
+- `[x]` **18.1** SQL da Comunidade Pet (`SETUP_COMUNIDADE.sql`) — *Executado no Supabase*
+- `[x]` **18.2** Página `/comunidade` (entrada com aceite de regras, postagens por tema, foto, curtir, comentar, denunciar) + link na Home — *Concluído*
+- `[x]` **18.3** Painel de Moderação no Admin (`/admin/comunidade`) e Regras de Boa Conduta em `/admin/configuracoes` — *Aprovado e commitado*
+
+### Etapa 19 — Co-tutores do Pet (Ver `PLANO_COTUTORES.md`)
+- `[ ]` **19.1** SQL de Co-tutores (`SETUP_COTUTORES.sql`)
+- `[ ]` **19.2** Convite, aceite e gestão de co-tutores em `/perfil/pets` e `/perfil/pets/[id]/editar`
+- `[ ]` **19.3** Permissões do co-tutor na rede social, página pública, carteirinha e agendamentos

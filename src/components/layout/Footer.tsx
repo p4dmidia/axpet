@@ -43,6 +43,11 @@ export function Footer() {
               </Link>
             </li>
             <li>
+              <Link href="/comunidade" className="hover:text-white">
+                Comunidade Pet
+              </Link>
+            </li>
+            <li>
               <Link href="/cadastro" className="hover:text-white">
                 Cadastrar Empresa ou Profissional
               </Link>
