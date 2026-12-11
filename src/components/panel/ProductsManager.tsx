@@ -48,6 +48,7 @@ export function ProductsManager({
 }) {
   const router = useRouter();
   const [products, setProducts] = useState(initialProducts);
+  const [showCreateForm, setShowCreateForm] = useState(false);
   const [name, setName] = useState("");
   const [categoryId, setCategoryId] = useState(categories[0]?.id ?? "");
   const [price, setPrice] = useState("");
@@ -181,6 +182,7 @@ export function ProductsManager({
       setStockQty("10");
       setDescription("");
       setImageUrls([]);
+      setShowCreateForm(false);
       setSuccess("Produto cadastrado na loja!");
       router.refresh();
     } finally {
@@ -233,154 +235,202 @@ export function ProductsManager({
 
   return (
     <div className="space-y-6">
-      <section className="card-axpet p-6">
-        <h2 className="font-display flex items-center gap-2 text-xl font-extrabold text-[#5B1A7E]">
-          <Plus className="h-5 w-5 text-[#FF7A00]" />
-          Cadastrar produto na loja
-        </h2>
+      {error && (
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-2xl border border-[#E5484D]/30 bg-[#E5484D]/10 p-3.5 text-sm font-semibold text-[#E5484D]"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+      {success && (
+        <div className="flex items-start gap-2 rounded-2xl border border-[#22A861]/30 bg-[#22A861]/10 p-3.5 text-sm font-semibold text-[#22A861]">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{success}</span>
+        </div>
+      )}
 
-        {error && (
-          <div className="mt-4 flex items-start gap-2 rounded-2xl border border-[#E5484D]/30 bg-[#E5484D]/10 p-3.5 text-sm font-semibold text-[#E5484D]">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
-        {success && (
-          <div className="mt-4 flex items-start gap-2 rounded-2xl border border-[#22A861]/30 bg-[#22A861]/10 p-3.5 text-sm font-semibold text-[#22A861]">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{success}</span>
-          </div>
-        )}
-
-        <form onSubmit={handleCreate} className="mt-4 space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
-                Nome do produto *
-              </label>
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Ex.: Ração Super Premium 15kg"
-                className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
-                Categoria *
-              </label>
-              <select
-                value={categoryId}
-                onChange={(e) => setCategoryId(e.target.value)}
-                className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
-              >
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+      {showCreateForm && (
+        <section className="card-axpet p-6">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display flex items-center gap-2 text-xl font-extrabold text-[#5B1A7E]">
+              <Plus className="h-5 w-5 text-[#FF7A00]" />
+              Cadastrar produto na loja
+            </h2>
+            <button
+              type="button"
+              onClick={() => setShowCreateForm(false)}
+              className="inline-flex items-center gap-1 rounded-full bg-[#EFE6F7] px-3 py-1.5 text-xs font-bold text-[#5B1A7E] hover:bg-[#5B1A7E] hover:text-white cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+              Fechar
+            </button>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div>
-              <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
-                Preço (R$) *
-              </label>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
-                placeholder="149.90"
-                className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
-                Preço promocional (opcional)
-              </label>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                value={promoPrice}
-                onChange={(e) => setPromoPrice(e.target.value)}
-                placeholder="129.90"
-                className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
-                Estoque *
-              </label>
-              <input
-                type="number"
-                min="0"
-                value={stockQty}
-                onChange={(e) => setStockQty(e.target.value)}
-                className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
-              Descrição
-            </label>
-            <textarea
-              rows={2}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Detalhes do produto, indicação de porte/idade..."
-              className="w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] p-3.5 text-sm"
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#EFE6F7] px-4 py-2 text-xs font-bold text-[#5B1A7E] hover:bg-[#5B1A7E] hover:text-white">
-              <Camera className="h-4 w-4" />
-              {uploading ? "Enviando foto..." : "Adicionar foto do produto"}
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                className="hidden"
-                disabled={uploading}
-                onChange={handleUpload}
-              />
-            </label>
-            {imageUrls.map((url) => (
-              <div
-                key={url}
-                className="h-12 w-12 overflow-hidden rounded-xl border border-[#5B1A7E]/15"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={url} alt="" className="h-full w-full object-cover" />
+          <form onSubmit={handleCreate} className="mt-4 space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+                  Nome do produto *
+                </label>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Ex.: Ração Super Premium 15kg"
+                  className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
+                />
               </div>
-            ))}
-          </div>
 
-          <Button type="submit" loading={saving} disabled={uploading}>
-            <Plus className="h-4 w-4" />
-            Cadastrar produto
-          </Button>
-        </form>
-      </section>
+              <div>
+                <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+                  Categoria *
+                </label>
+                <select
+                  value={categoryId}
+                  onChange={(e) => setCategoryId(e.target.value)}
+                  className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
+                >
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div>
+                <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+                  Preço (R$) *
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value)}
+                  placeholder="149.90"
+                  className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+                  Preço promocional (opcional)
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={promoPrice}
+                  onChange={(e) => setPromoPrice(e.target.value)}
+                  placeholder="129.90"
+                  className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+                  Estoque *
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  value={stockQty}
+                  onChange={(e) => setStockQty(e.target.value)}
+                  className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+                Descrição
+              </label>
+              <textarea
+                rows={2}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Detalhes do produto, indicação de porte/idade..."
+                className="w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] p-3.5 text-sm"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#EFE6F7] px-4 py-2 text-xs font-bold text-[#5B1A7E] hover:bg-[#5B1A7E] hover:text-white">
+                <Camera className="h-4 w-4" />
+                {uploading ? "Enviando foto..." : "Adicionar foto do produto"}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  disabled={uploading}
+                  onChange={handleUpload}
+                />
+              </label>
+              {imageUrls.map((url) => (
+                <div
+                  key={url}
+                  className="h-12 w-12 overflow-hidden rounded-xl border border-[#5B1A7E]/15"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={url} alt="" className="h-full w-full object-cover" />
+                </div>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="submit" loading={saving} disabled={uploading}>
+                <Plus className="h-4 w-4" />
+                Cadastrar produto
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setShowCreateForm(false)}
+              >
+                Cancelar
+              </Button>
+            </div>
+          </form>
+        </section>
+      )}
 
       <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-xl font-extrabold text-[#5B1A7E]">
-            Produtos cadastrados ({products.length})
-          </h2>
-          {hasActiveFilters && (
-            <span className="text-xs font-bold text-[#6E6A78]">
-              Mostrando {filteredProducts.length} de {products.length}
-            </span>
-          )}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="font-display text-xl font-extrabold text-[#5B1A7E]">
+              Produtos cadastrados ({products.length})
+            </h2>
+            {hasActiveFilters && (
+              <span className="text-xs font-bold text-[#6E6A78]">
+                • Mostrando {filteredProducts.length} de {products.length}
+              </span>
+            )}
+          </div>
+
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => {
+              setError(null);
+              setSuccess(null);
+              setShowCreateForm((prev) => !prev);
+            }}
+          >
+            {showCreateForm ? (
+              <>
+                <X className="h-4 w-4" />
+                Fechar formulário
+              </>
+            ) : (
+              <>
+                <Plus className="h-4 w-4" />
+                Cadastrar produto
+              </>
+            )}
+          </Button>
         </div>
 
         {products.length > 0 && (

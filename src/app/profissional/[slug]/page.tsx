@@ -59,7 +59,8 @@ export default async function ProfissionalPublicPage({
         .eq("provider_id", provider.id)
         .is("staff_id", null)
         .eq("is_active", true)
-        .order("day_of_week", { ascending: true }),
+        .order("day_of_week", { ascending: true })
+        .order("start_time", { ascending: true }),
       provider.type === "company"
         ? supabase
             .from("provider_staff")
@@ -95,7 +96,22 @@ export default async function ProfissionalPublicPage({
   });
 
   const services = servicesRes.data ?? [];
-  const availability = availRes.data ?? [];
+  const availabilityRaw = availRes.data ?? [];
+  const availabilityByDay = new Map<
+    number,
+    { start_time: string; end_time: string }[]
+  >();
+  for (const row of availabilityRaw) {
+    const list = availabilityByDay.get(row.day_of_week) ?? [];
+    list.push({
+      start_time: String(row.start_time).slice(0, 5),
+      end_time: String(row.end_time).slice(0, 5),
+    });
+    availabilityByDay.set(row.day_of_week, list);
+  }
+  const availability = Array.from(availabilityByDay.entries()).sort(
+    (a, b) => a[0] - b[0]
+  );
   const staff = staffRes.data ?? [];
   const categories = (provCatsRes.data ?? [])
     .map((row) => {
@@ -347,17 +363,18 @@ export default async function ProfissionalPublicPage({
               </p>
             ) : (
               <ul className="mt-3 space-y-2 text-xs">
-                {availability.map((row) => (
+                {availability.map(([dow, shifts]) => (
                   <li
-                    key={row.day_of_week}
-                    className="flex items-center justify-between border-b border-[#5B1A7E]/10 pb-1.5 last:border-0"
+                    key={dow}
+                    className="flex items-start justify-between gap-2 border-b border-[#5B1A7E]/10 pb-1.5 last:border-0"
                   >
                     <span className="font-bold text-[#3D0F57]">
-                      {DAY_NAMES[row.day_of_week]}
+                      {DAY_NAMES[dow]}
                     </span>
-                    <span className="font-semibold text-[#6E6A78]">
-                      {String(row.start_time).slice(0, 5)} –{" "}
-                      {String(row.end_time).slice(0, 5)}
+                    <span className="text-right font-semibold text-[#6E6A78]">
+                      {shifts
+                        .map((s) => `${s.start_time} – ${s.end_time}`)
+                        .join(" e ")}
                     </span>
                   </li>
                 ))}

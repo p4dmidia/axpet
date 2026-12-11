@@ -83,7 +83,7 @@
 - `[x]` **15.1** Busca e filtros por categoria/status em `/painel/servicos` e `/painel/produtos` — *Aprovado e commitado*
 
 ### Etapa 16 — Ajuste 3: Intervalo de Almoço (2 Turnos) em Horários
-- `[ ]` **16.1** Checkbox "Fecha para almoço" (1 ou 2 turnos/dia) em `/painel/horarios` e exibição na página pública
+- `[x]` **16.1** Checkbox "Fecha para almoço" (1 ou 2 turnos/dia) em `/painel/horarios` e exibição na página pública — *Aprovado e commitado*
 
 ### Etapa 17 — Ajuste 4: Prontuário Completo do Pet (Tutor + Profissional)
 - `[ ]` **17.1** Data de nascimento obrigatória + informações relevantes para especialistas no cadastro do pet

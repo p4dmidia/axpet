@@ -44,6 +44,7 @@ export function ServicesManager({
 }) {
   const router = useRouter();
   const [services, setServices] = useState<ServiceItem[]>(initialServices);
+  const [showCreateForm, setShowCreateForm] = useState(false);
   const [name, setName] = useState("");
   const [categoryId, setCategoryId] = useState(categories[0]?.id ?? "");
   const [price, setPrice] = useState("");
@@ -153,6 +154,7 @@ export function ServicesManager({
       setName("");
       setPrice("");
       setDescription("");
+      setShowCreateForm(false);
       setSuccess("Serviço cadastrado com sucesso!");
       router.refresh();
     } catch {
@@ -213,137 +215,182 @@ export function ServicesManager({
 
   return (
     <div className="space-y-6">
-      <section className="card-axpet p-6">
-        <h2 className="font-display flex items-center gap-2 text-xl font-extrabold text-[#5B1A7E]">
-          <Plus className="h-5 w-5 text-[#FF7A00]" />
-          Cadastrar novo serviço
-        </h2>
+      {error && (
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-2xl border border-[#E5484D]/30 bg-[#E5484D]/10 p-3.5 text-sm font-semibold text-[#E5484D]"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+      {success && (
+        <div className="flex items-start gap-2 rounded-2xl border border-[#22A861]/30 bg-[#22A861]/10 p-3.5 text-sm font-semibold text-[#22A861]">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{success}</span>
+        </div>
+      )}
 
-        {error && (
-          <div
-            role="alert"
-            className="mt-4 flex items-start gap-2 rounded-2xl border border-[#E5484D]/30 bg-[#E5484D]/10 p-3.5 text-sm font-semibold text-[#E5484D]"
-          >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{error}</span>
+      {showCreateForm && (
+        <section className="card-axpet p-6">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display flex items-center gap-2 text-xl font-extrabold text-[#5B1A7E]">
+              <Plus className="h-5 w-5 text-[#FF7A00]" />
+              Cadastrar novo serviço
+            </h2>
+            <button
+              type="button"
+              onClick={() => setShowCreateForm(false)}
+              className="inline-flex items-center gap-1 rounded-full bg-[#EFE6F7] px-3 py-1.5 text-xs font-bold text-[#5B1A7E] hover:bg-[#5B1A7E] hover:text-white cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+              Fechar
+            </button>
           </div>
-        )}
-        {success && (
-          <div className="mt-4 flex items-start gap-2 rounded-2xl border border-[#22A861]/30 bg-[#22A861]/10 p-3.5 text-sm font-semibold text-[#22A861]">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{success}</span>
-          </div>
-        )}
 
-        <form onSubmit={handleAdd} className="mt-4 space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-sm font-bold text-[#3D0F57]">
-                Nome do serviço *
+          <form onSubmit={handleAdd} className="mt-4 space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-sm font-bold text-[#3D0F57]">
+                  Nome do serviço *
+                </label>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Ex.: Banho e Tosa Completa (Porte Pequeno)"
+                  className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm focus:border-[#FF7A00] focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-sm font-bold text-[#3D0F57]">
+                  Categoria *
+                </label>
+                <select
+                  value={categoryId}
+                  onChange={(e) => setCategoryId(e.target.value)}
+                  className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm focus:border-[#FF7A00] focus:bg-white focus:outline-none"
+                >
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div>
+                <label className="mb-1 block text-sm font-bold text-[#3D0F57]">
+                  Preço (R$) *
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value)}
+                  placeholder="89.90"
+                  className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm focus:border-[#FF7A00] focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-sm font-bold text-[#3D0F57]">
+                  Duração (minutos) *
+                </label>
+                <select
+                  value={duration}
+                  onChange={(e) => setDuration(e.target.value)}
+                  className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm focus:border-[#FF7A00] focus:bg-white focus:outline-none"
+                >
+                  <option value="30">30 minutos</option>
+                  <option value="45">45 minutos</option>
+                  <option value="60">1 hora</option>
+                  <option value="90">1h 30min</option>
+                  <option value="120">2 horas</option>
+                  <option value="180">3 horas</option>
+                </select>
+              </div>
+
+              <label className="flex cursor-pointer items-center gap-2.5 self-end rounded-2xl border border-[#5B1A7E]/15 bg-[#FBF8FD] px-4 py-3 text-sm font-bold text-[#3D0F57]">
+                <input
+                  type="checkbox"
+                  checked={servesAtHome}
+                  onChange={(e) => setServesAtHome(e.target.checked)}
+                  className="h-4 w-4 accent-[#FF7A00]"
+                />
+                Atende em domicílio
               </label>
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Ex.: Banho e Tosa Completa (Porte Pequeno)"
-                className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm focus:border-[#FF7A00] focus:bg-white focus:outline-none"
-              />
             </div>
 
             <div>
               <label className="mb-1 block text-sm font-bold text-[#3D0F57]">
-                Categoria *
+                Descrição (opcional)
               </label>
-              <select
-                value={categoryId}
-                onChange={(e) => setCategoryId(e.target.value)}
-                className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm focus:border-[#FF7A00] focus:bg-white focus:outline-none"
+              <textarea
+                rows={2}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="O que está incluso neste serviço..."
+                className="w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] p-3.5 text-sm focus:border-[#FF7A00] focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="submit" loading={saving}>
+                <Plus className="h-4 w-4" />
+                Adicionar serviço
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setShowCreateForm(false)}
               >
-                {categories.map((cat) => (
-                  <option key={cat.id} value={cat.id}>
-                    {cat.name}
-                  </option>
-                ))}
-              </select>
+                Cancelar
+              </Button>
             </div>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div>
-              <label className="mb-1 block text-sm font-bold text-[#3D0F57]">
-                Preço (R$) *
-              </label>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
-                placeholder="89.90"
-                className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm focus:border-[#FF7A00] focus:bg-white focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-sm font-bold text-[#3D0F57]">
-                Duração (minutos) *
-              </label>
-              <select
-                value={duration}
-                onChange={(e) => setDuration(e.target.value)}
-                className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm focus:border-[#FF7A00] focus:bg-white focus:outline-none"
-              >
-                <option value="30">30 minutos</option>
-                <option value="45">45 minutos</option>
-                <option value="60">1 hora</option>
-                <option value="90">1h 30min</option>
-                <option value="120">2 horas</option>
-                <option value="180">3 horas</option>
-              </select>
-            </div>
-
-            <label className="flex cursor-pointer items-center gap-2.5 self-end rounded-2xl border border-[#5B1A7E]/15 bg-[#FBF8FD] px-4 py-3 text-sm font-bold text-[#3D0F57]">
-              <input
-                type="checkbox"
-                checked={servesAtHome}
-                onChange={(e) => setServesAtHome(e.target.checked)}
-                className="h-4 w-4 accent-[#FF7A00]"
-              />
-              Atende em domicílio
-            </label>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-sm font-bold text-[#3D0F57]">
-              Descrição (opcional)
-            </label>
-            <textarea
-              rows={2}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="O que está incluso neste serviço..."
-              className="w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] p-3.5 text-sm focus:border-[#FF7A00] focus:bg-white focus:outline-none"
-            />
-          </div>
-
-          <Button type="submit" loading={saving}>
-            <Plus className="h-4 w-4" />
-            Adicionar serviço
-          </Button>
-        </form>
-      </section>
+          </form>
+        </section>
+      )}
 
       {/* Lista de serviços */}
       <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-xl font-extrabold text-[#5B1A7E]">
-            Serviços cadastrados ({services.length})
-          </h2>
-          {hasActiveFilters && (
-            <span className="text-xs font-bold text-[#6E6A78]">
-              Mostrando {filteredServices.length} de {services.length}
-            </span>
-          )}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="font-display text-xl font-extrabold text-[#5B1A7E]">
+              Serviços cadastrados ({services.length})
+            </h2>
+            {hasActiveFilters && (
+              <span className="text-xs font-bold text-[#6E6A78]">
+                • Mostrando {filteredServices.length} de {services.length}
+              </span>
+            )}
+          </div>
+
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => {
+              setError(null);
+              setSuccess(null);
+              setShowCreateForm((prev) => !prev);
+            }}
+          >
+            {showCreateForm ? (
+              <>
+                <X className="h-4 w-4" />
+                Fechar formulário
+              </>
+            ) : (
+              <>
+                <Plus className="h-4 w-4" />
+                Cadastrar serviço
+              </>
+            )}
+          </Button>
         </div>
 
         {services.length > 0 && (

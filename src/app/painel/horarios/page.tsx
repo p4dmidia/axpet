@@ -22,7 +22,8 @@ export default async function PainelHorariosPage() {
       .select("day_of_week, start_time, end_time, is_active")
       .eq("provider_id", provider.id)
       .is("staff_id", null)
-      .order("day_of_week", { ascending: true }),
+      .order("day_of_week", { ascending: true })
+      .order("start_time", { ascending: true }),
     supabase
       .from("provider_blocks")
       .select("id, starts_at, ends_at, reason")

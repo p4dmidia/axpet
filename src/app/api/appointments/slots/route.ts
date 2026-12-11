@@ -52,7 +52,8 @@ export async function GET(request: Request) {
           .eq("provider_id", providerId)
           .eq("day_of_week", dow)
           .eq("is_active", true)
-          .is("staff_id", null),
+          .is("staff_id", null)
+          .order("start_time", { ascending: true }),
         supabase
           .from("provider_blocks")
           .select("starts_at, ends_at, staff_id")
