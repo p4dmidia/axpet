@@ -77,6 +77,7 @@ export function RegisterFlow({
   const [stateUf, setStateUf] = useState("");
   const [servesAtHome, setServesAtHome] = useState(false);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [acceptedLegal, setAcceptedLegal] = useState(false);
 
   function showError(msg: string) {
     setError(msg);
@@ -178,6 +179,12 @@ export function RegisterFlow({
     }
     if (password !== confirmPassword) {
       showError("As senhas não coincidem.");
+      return;
+    }
+    if (!acceptedLegal) {
+      showError(
+        "Você precisa concordar com os Termos de Uso, Política de Privacidade e LGPD para criar sua conta."
+      );
       return;
     }
 
@@ -787,6 +794,42 @@ export function RegisterFlow({
             </div>
           </div>
         )}
+
+        <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-[#5B1A7E]/15 bg-[#FBF8FD] p-3.5 text-xs leading-relaxed text-[#2B2B33]">
+          <input
+            type="checkbox"
+            checked={acceptedLegal}
+            onChange={(e) => setAcceptedLegal(e.target.checked)}
+            className="mt-0.5 h-4 w-4 shrink-0 accent-[#FF7A00]"
+          />
+          <span>
+            Li e concordo com os{" "}
+            <Link
+              href="/termos"
+              target="_blank"
+              className="font-bold text-[#5B1A7E] underline hover:text-[#FF7A00]"
+            >
+              Termos de Uso
+            </Link>
+            , a{" "}
+            <Link
+              href="/privacidade"
+              target="_blank"
+              className="font-bold text-[#5B1A7E] underline hover:text-[#FF7A00]"
+            >
+              Política de Privacidade
+            </Link>{" "}
+            e o tratamento dos meus dados conforme a{" "}
+            <Link
+              href="/lgpd"
+              target="_blank"
+              className="font-bold text-[#5B1A7E] underline hover:text-[#FF7A00]"
+            >
+              LGPD
+            </Link>
+            . *
+          </span>
+        </label>
 
         <Button
           type="submit"

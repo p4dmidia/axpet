@@ -5,6 +5,7 @@ import { Header } from "@/components/layout/Header";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { Footer } from "@/components/layout/Footer";
 import { CarameloWidget } from "@/components/caramelo/CarameloWidget";
+import { CookieConsentBanner } from "@/components/legal/CookieConsentBanner";
 import { getCurrentUserContext } from "@/lib/auth";
 import { getRuntimeEnv } from "@/lib/env";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
@@ -103,6 +104,7 @@ export default async function RootLayout({
         <main className="flex-1">{children}</main>
         <Footer />
         <MobileNav />
+        <CookieConsentBanner />
         <CarameloWidget welcomeMessage={carameloWelcome} />
       </body>
     </html>

@@ -66,6 +66,11 @@ export function Footer() {
               </Link>
             </li>
             <li>
+              <Link href="/lgpd" className="hover:text-white">
+                LGPD e Direitos do Titular
+              </Link>
+            </li>
+            <li>
               <Link href="/admin" className="hover:text-white">
                 Área Administrativa
               </Link>
