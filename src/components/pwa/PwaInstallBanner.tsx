@@ -25,26 +25,18 @@ function isMobileOrTabletDevice(): boolean {
     return false;
   }
   const ua = navigator.userAgent || "";
-  // Celulares e tablets Android, iOS, iPadOS, navegadores mobile
-  if (
+  const isUaMobileOrTablet =
     /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Tablet|Mobile|CriOS|FxiOS|SamsungBrowser/i.test(
       ua
-    )
-  ) {
-    return true;
-  }
-  // iPadOS 13+ se identifica como MacIntel mas tem tela touch
-  if (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) {
-    return true;
-  }
-  // Dispositivos touch primários (pointer: coarse) que não sejam notebooks Windows/Mac/Linux
-  if (
-    window.matchMedia("(pointer: coarse)").matches &&
-    !/Windows|Macintosh|Linux x86_64/i.test(ua)
-  ) {
-    return true;
-  }
-  return false;
+    );
+  const isModernIpad =
+    navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+  const isCoarsePointer = window.matchMedia("(pointer: coarse)").matches;
+  const isCompactViewport = window.innerWidth <= 1024;
+
+  return (
+    isUaMobileOrTablet || isModernIpad || isCoarsePointer || isCompactViewport
+  );
 }
 
 function isIosDevice(): boolean {
@@ -76,9 +68,9 @@ export function PwaInstallBanner({ isLoggedIn }: { isLoggedIn: boolean }) {
   const [dismissedThisVisit, setDismissedThisVisit] = useState(false);
   const [installing, setInstalling] = useState(false);
 
-  // Sincroniza login em tempo real no cliente (resolve cache de navegação após /entrar)
+  // Sincroniza login sem nunca derrubar o isLoggedIn=true vindo do servidor
   useEffect(() => {
-    setLoggedIn(isLoggedIn);
+    if (isLoggedIn) setLoggedIn(true);
     try {
       const supabase = createClient();
       supabase.auth.getSession().then(({ data }) => {
@@ -88,8 +80,12 @@ export function PwaInstallBanner({ isLoggedIn }: { isLoggedIn: boolean }) {
       });
       const {
         data: { subscription },
-      } = supabase.auth.onAuthStateChange((_event, session) => {
-        setLoggedIn(Boolean(session?.user));
+      } = supabase.auth.onAuthStateChange((event, session) => {
+        if (event === "SIGNED_OUT") {
+          setLoggedIn(false);
+        } else if (session?.user) {
+          setLoggedIn(true);
+        }
       });
       return () => subscription.unsubscribe();
     } catch {
@@ -102,49 +98,66 @@ export function PwaInstallBanner({ isLoggedIn }: { isLoggedIn: boolean }) {
       setEligible(false);
       return;
     }
-    if (!isMobileOrTabletDevice()) return;
-    if (isRunningStandalone()) return;
 
     let cancelled = false;
-    setIos(isIosDevice());
-
-    // Recupera o prompt nativo capturado no <head> antes mesmo do React montar
     const win = window as WindowWithPwa;
-    if (win.__AXPET_PWA_PROMPT__) {
-      setDeferredPrompt(win.__AXPET_PWA_PROMPT__);
-    }
 
-    async function checkInstalled() {
+    async function evaluateEligibility() {
+      if (cancelled) return;
+      if (isRunningStandalone()) {
+        setEligible(false);
+        return;
+      }
+      if (!isMobileOrTabletDevice()) {
+        setEligible(false);
+        return;
+      }
+
+      setIos(isIosDevice());
+
+      // Se o navegador disparou beforeinstallprompt, é garantia de que o app NÃO está instalado
+      if (win.__AXPET_PWA_PROMPT__) {
+        setDeferredPrompt(win.__AXPET_PWA_PROMPT__);
+        setEligible(true);
+        return;
+      }
+
       const nav = navigator as NavigatorWithPwa;
       if (typeof nav.getInstalledRelatedApps === "function") {
         try {
           const apps = await nav.getInstalledRelatedApps();
           if (apps && apps.length > 0) {
-            return; // Atalho/app já instalado
+            setEligible(false);
+            return;
           }
         } catch {
-          // Segue exibindo se não puder verificar
+          // Segue exibindo
         }
       }
+
       if (!cancelled) {
         setEligible(true);
       }
     }
 
-    checkInstalled();
+    evaluateEligibility();
 
     const handleBeforeInstall = (e: Event) => {
       e.preventDefault();
       const promptEvent = e as BeforeInstallPromptEvent;
       win.__AXPET_PWA_PROMPT__ = promptEvent;
       setDeferredPrompt(promptEvent);
-      setEligible(true);
+      if (isMobileOrTabletDevice() && !isRunningStandalone()) {
+        setEligible(true);
+      }
     };
 
     const handlePromptReady = () => {
       if (win.__AXPET_PWA_PROMPT__) {
         setDeferredPrompt(win.__AXPET_PWA_PROMPT__);
-        setEligible(true);
+        if (isMobileOrTabletDevice() && !isRunningStandalone()) {
+          setEligible(true);
+        }
       }
     };
 
@@ -154,15 +167,21 @@ export function PwaInstallBanner({ isLoggedIn }: { isLoggedIn: boolean }) {
       setEligible(false);
     };
 
+    const handleResize = () => {
+      evaluateEligibility();
+    };
+
     window.addEventListener("beforeinstallprompt", handleBeforeInstall);
     window.addEventListener("axpet:pwa-prompt-ready", handlePromptReady);
     window.addEventListener("appinstalled", handleInstalled);
+    window.addEventListener("resize", handleResize);
 
     return () => {
       cancelled = true;
       window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
       window.removeEventListener("axpet:pwa-prompt-ready", handlePromptReady);
       window.removeEventListener("appinstalled", handleInstalled);
+      window.removeEventListener("resize", handleResize);
     };
   }, [loggedIn]);
 
