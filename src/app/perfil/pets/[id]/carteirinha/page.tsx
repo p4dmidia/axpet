@@ -26,7 +26,7 @@ export default async function CarteirinhaPetPage({
   const supabase = await createClient();
   const { data: pet } = await supabase
     .from("pets")
-    .select("id, name, tutor_id")
+    .select("id, name, tutor_id, health_notes")
     .eq("id", id)
     .eq("tutor_id", currentUser.userId)
     .maybeSingle();
@@ -38,10 +38,26 @@ export default async function CarteirinhaPetPage({
   const { data: records } = await supabase
     .from("pet_health_records")
     .select(
-      "id, record_type, title, details, value_numeric, record_date, next_due_date"
+      "id, record_type, title, details, value_numeric, record_date, next_due_date, attachment_url, added_by_provider_id, providers(business_name)"
     )
     .eq("pet_id", pet.id)
     .order("record_date", { ascending: false });
+
+  const mappedRecords: HealthRecordItem[] = (records ?? []).map((r) => {
+    const prov = r.providers as unknown as { business_name: string } | null;
+    return {
+      id: r.id,
+      record_type: r.record_type as HealthRecordItem["record_type"],
+      title: r.title,
+      details: r.details,
+      value_numeric: r.value_numeric,
+      record_date: r.record_date,
+      next_due_date: r.next_due_date,
+      attachment_url: r.attachment_url,
+      added_by_provider_id: r.added_by_provider_id,
+      provider_name: prov?.business_name ?? null,
+    };
+  });
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-8">
@@ -73,9 +89,11 @@ export default async function CarteirinhaPetPage({
       </div>
 
       <HealthCardManager
+        userId={currentUser.userId}
         petId={pet.id}
         petName={pet.name}
-        initialRecords={(records as HealthRecordItem[] | null) ?? []}
+        healthNotes={pet.health_notes ?? ""}
+        initialRecords={mappedRecords}
       />
     </div>
   );

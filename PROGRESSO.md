@@ -1,6 +1,6 @@
 # PROGRESSO — AXPET (Rede Social Pet)
 
-> **Última atualização:** 08/12/2026 — **MVP 100% CONCLUÍDO!**
+> **Última atualização:** 11/12/2026 — **MVP + 4 AJUSTES PÓS-REUNIÃO 100% CONCLUÍDOS!**
 > **Metas:** Prévia funcionando até **12/12/2026** | MVP completo até **20/12/2026**
 
 ## Legenda
@@ -86,5 +86,5 @@
 - `[x]` **16.1** Checkbox "Fecha para almoço" (1 ou 2 turnos/dia) em `/painel/horarios` e exibição na página pública — *Aprovado e commitado*
 
 ### Etapa 17 — Ajuste 4: Prontuário Completo do Pet (Tutor + Profissional)
-- `[ ]` **17.1** Data de nascimento obrigatória + informações relevantes para especialistas no cadastro do pet
-- `[ ]` **17.2** Vermífugo, remédios, procedimentos, anexo de exames (PDF/imagem) e lançamento pelo profissional em `/painel/agenda`
+- `[x]` **17.1** Data de nascimento obrigatória + informações relevantes para especialistas no cadastro do pet — *Aprovado e commitado*
+- `[x]` **17.2** Vermífugo, remédios, procedimentos, anexo de exames (PDF/imagem) e lançamento pelo profissional em `/painel/agenda` — *Aprovado e commitado*

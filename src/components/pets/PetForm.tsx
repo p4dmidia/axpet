@@ -5,6 +5,7 @@ import { useState } from "react";
 import { AlertCircle, Camera, Move, PawPrint, Save, Trash2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { uploadProcessedBlob } from "@/lib/image-upload";
+import { computeAgeLabel } from "@/lib/pet-labels";
 import { Button } from "@/components/ui/Button";
 import { ImagePositionModal } from "@/components/ui/ImagePositionModal";
 
@@ -18,6 +19,7 @@ export interface PetFormData {
   size: "small" | "medium" | "large" | "giant";
   sex: "male" | "female";
   bio: string;
+  health_notes?: string;
   avatar_url: string | null;
   cover_url: string | null;
 }
@@ -44,6 +46,9 @@ export function PetForm({
   );
   const [sex, setSex] = useState<"male" | "female">(initialData?.sex ?? "male");
   const [bio, setBio] = useState(initialData?.bio ?? "");
+  const [healthNotes, setHealthNotes] = useState(
+    initialData?.health_notes ?? ""
+  );
   const [avatarUrl, setAvatarUrl] = useState<string | null>(
     initialData?.avatar_url ?? null
   );
@@ -125,20 +130,31 @@ export function PetForm({
       setError("Informe o nome do pet (mínimo 2 letras).");
       return;
     }
+    if (!birthDate) {
+      setError("Informe a data de nascimento do pet (campo obrigatório).");
+      return;
+    }
+    const todayStr = new Date().toISOString().slice(0, 10);
+    if (birthDate > todayStr) {
+      setError("A data de nascimento não pode ser uma data futura.");
+      return;
+    }
 
     setSaving(true);
     try {
       const supabase = createClient();
+      const computedAge = ageLabel.trim() || computeAgeLabel(birthDate);
       const payload = {
         tutor_id: userId,
         name: name.trim(),
         species,
         breed: breed.trim(),
-        birth_date: birthDate || null,
-        age_label: ageLabel.trim(),
+        birth_date: birthDate,
+        age_label: computedAge,
         size,
         sex,
         bio: bio.trim(),
+        health_notes: healthNotes.trim(),
         avatar_url: avatarUrl,
         cover_url: coverUrl,
         updated_at: new Date().toISOString(),
@@ -415,14 +431,25 @@ export function PetForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className="mb-1 block text-sm font-bold text-[#3D0F57]">
-            Data de nascimento (opcional)
+            Data de nascimento *
           </label>
           <input
             type="date"
+            required
+            max={new Date().toISOString().slice(0, 10)}
             value={birthDate}
-            onChange={(e) => setBirthDate(e.target.value)}
+            onChange={(e) => {
+              const nextDate = e.target.value;
+              setBirthDate(nextDate);
+              if (!ageLabel.trim() && nextDate) {
+                setAgeLabel(computeAgeLabel(nextDate));
+              }
+            }}
             className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm focus:border-[#FF7A00] focus:bg-white focus:outline-none"
           />
+          <p className="mt-1 text-[11px] text-[#6E6A78]">
+            Obrigatória para ajudar veterinários e especialistas no atendimento.
+          </p>
         </div>
 
         <div>
@@ -433,7 +460,7 @@ export function PetForm({
             type="text"
             value={ageLabel}
             onChange={(e) => setAgeLabel(e.target.value)}
-            placeholder="Ex.: 3 anos, 8 meses"
+            placeholder="Calculada automaticamente pela data"
             className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm focus:border-[#FF7A00] focus:bg-white focus:outline-none"
           />
         </div>
@@ -441,7 +468,7 @@ export function PetForm({
 
       <div>
         <label className="mb-1 block text-sm font-bold text-[#3D0F57]">
-          Bio do pet
+          Bio do pet (pública)
         </label>
         <textarea
           rows={3}
@@ -449,6 +476,24 @@ export function PetForm({
           onChange={(e) => setBio(e.target.value)}
           placeholder="Conte o que ele ama fazer, personalidade, brincadeiras favoritas..."
           className="w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] p-3.5 text-sm focus:border-[#FF7A00] focus:bg-white focus:outline-none"
+        />
+      </div>
+
+      <div className="rounded-2xl border border-[#5B1A7E]/15 bg-[#FBF8FD] p-4">
+        <label className="mb-1 block text-sm font-bold text-[#5B1A7E]">
+          Informações relevantes para especialistas (privado)
+        </label>
+        <p className="mb-2 text-xs text-[#6E6A78]">
+          Visível apenas para você e para os profissionais/clínicas durante o
+          atendimento (ex.: doenças crônicas, alergias graves, medo de secador,
+          temperamento com outros pets, restrições alimentares).
+        </p>
+        <textarea
+          rows={3}
+          value={healthNotes}
+          onChange={(e) => setHealthNotes(e.target.value)}
+          placeholder="Ex.: Alérgico a frango; fica agitado com barulho de secador; toma medicação contínua para o coração..."
+          className="w-full rounded-2xl border border-[#5B1A7E]/20 bg-white p-3.5 text-sm focus:border-[#FF7A00] focus:outline-none"
         />
       </div>
 

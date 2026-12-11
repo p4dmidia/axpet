@@ -12,13 +12,13 @@ export const metadata = {
 };
 
 export default async function PainelAgendaPage() {
-  const { provider } = await requireProviderContext();
+  const { user, provider } = await requireProviderContext();
   const supabase = await createClient();
 
   const { data: appts } = await supabase
     .from("appointments")
     .select(
-      "id, starts_at, ends_at, status, price_total, provider_amount, commission_percent, notes, share_health_card, pet_id, profiles!appointments_tutor_id_fkey(full_name, phone), pets(name, breed), services(name), provider_staff(name)"
+      "id, starts_at, ends_at, status, price_total, provider_amount, commission_percent, notes, share_health_card, pet_id, profiles!appointments_tutor_id_fkey(full_name, phone), pets(name, breed, birth_date, health_notes), services(name), provider_staff(name)"
     )
     .eq("provider_id", provider.id)
     .order("starts_at", { ascending: false });
@@ -34,22 +34,37 @@ export default async function PainelAgendaPage() {
 
   const healthByPet = new Map<
     string,
-    { title: string; record_type: string; details: string | null }[]
+    {
+      id: string;
+      title: string;
+      record_type: string;
+      details: string | null;
+      record_date: string;
+      attachment_url: string | null;
+      provider_name: string | null;
+    }[]
   >();
 
   if (sharedPetIds.length > 0) {
     const { data: healthRows } = await supabase
       .from("pet_health_records")
-      .select("pet_id, title, record_type, details")
+      .select(
+        "id, pet_id, title, record_type, details, record_date, attachment_url, providers(business_name)"
+      )
       .in("pet_id", sharedPetIds)
       .order("record_date", { ascending: false });
 
     for (const r of healthRows ?? []) {
+      const prov = r.providers as unknown as { business_name: string } | null;
       const list = healthByPet.get(r.pet_id) ?? [];
       list.push({
+        id: r.id,
         title: r.title,
         record_type: r.record_type,
         details: r.details,
+        record_date: r.record_date,
+        attachment_url: r.attachment_url,
+        provider_name: prov?.business_name ?? null,
       });
       healthByPet.set(r.pet_id, list);
     }
@@ -63,6 +78,8 @@ export default async function PainelAgendaPage() {
     const pet = row.pets as unknown as {
       name: string;
       breed: string | null;
+      birth_date: string | null;
+      health_notes: string | null;
     } | null;
     const srv = row.services as unknown as { name: string } | null;
     const staff = row.provider_staff as unknown as { name: string } | null;
@@ -82,6 +99,8 @@ export default async function PainelAgendaPage() {
       pet_id: row.pet_id,
       pet_name: pet?.name ?? "Pet",
       pet_breed: pet?.breed ?? null,
+      pet_birth_date: pet?.birth_date ?? null,
+      pet_health_notes: pet?.health_notes ?? null,
       service_name: srv?.name ?? "Serviço",
       staff_name: staff?.name ?? null,
       health_records: row.share_health_card
@@ -90,5 +109,12 @@ export default async function PainelAgendaPage() {
     };
   });
 
-  return <ProviderAgendaManager initialItems={items} />;
+  return (
+    <ProviderAgendaManager
+      userId={user.userId}
+      providerId={provider.id}
+      providerName={provider.business_name}
+      initialItems={items}
+    />
+  );
 }

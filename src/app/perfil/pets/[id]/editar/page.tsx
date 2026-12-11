@@ -24,7 +24,7 @@ export default async function EditarPetPage({
   const { data: pet } = await supabase
     .from("pets")
     .select(
-      "id, tutor_id, name, species, breed, birth_date, age_label, size, sex, bio, avatar_url, cover_url"
+      "id, tutor_id, name, species, breed, birth_date, age_label, size, sex, bio, health_notes, avatar_url, cover_url"
     )
     .eq("id", id)
     .eq("tutor_id", currentUser.userId)
@@ -64,6 +64,7 @@ export default async function EditarPetPage({
             size: pet.size as "small" | "medium" | "large" | "giant",
             sex: pet.sex as "male" | "female",
             bio: pet.bio ?? "",
+            health_notes: pet.health_notes ?? "",
             avatar_url: pet.avatar_url,
             cover_url: pet.cover_url,
           }}
