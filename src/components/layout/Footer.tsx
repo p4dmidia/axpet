@@ -1,19 +1,22 @@
 import Link from "next/link";
-import { PawPrint } from "lucide-react";
 
 export function Footer() {
   return (
     <footer className="mt-16 bg-[#3D0F57] pb-24 text-white md:pb-10">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 md:grid-cols-4">
         <div className="sm:col-span-2">
-          <div className="flex items-center gap-2">
-            <span className="bg-brand-orange-gradient flex h-9 w-9 items-center justify-center rounded-xl text-white">
-              <PawPrint className="h-5 w-5" />
-            </span>
-            <span className="font-display text-2xl font-extrabold tracking-tight">
-              AX<span className="text-[#FFB800]">PET</span>
-            </span>
-          </div>
+          <Link
+            href="/"
+            className="inline-flex items-center rounded-2xl bg-white px-4 py-2 shadow-sm transition-transform hover:scale-[1.02]"
+            aria-label="AXPET Início"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/brand/logo-axpet.jpg"
+              alt="AXPET — Rede Social Pet"
+              className="h-12 w-auto object-contain"
+            />
+          </Link>
           <p className="mt-3 max-w-md text-sm text-white/80">
             Conectando tutores, pets, empresas e serviços em um só lugar!
           </p>

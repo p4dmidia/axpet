@@ -6,7 +6,6 @@ import {
   HeartHandshake,
   Home,
   MapPin,
-  MessageCircleHeart,
   PawPrint,
   ShoppingBag,
   Sparkles,
@@ -22,6 +21,7 @@ import {
   type HomeBannerItem,
 } from "@/components/home/HomeBannerCarousel";
 import { StoriesBar, type StoryItem } from "@/components/social/StoriesBar";
+import { OpenCarameloButton } from "@/components/caramelo/OpenCarameloButton";
 
 export const dynamic = "force-dynamic";
 
@@ -480,22 +480,45 @@ export default async function HomePage() {
       )}
 
       {/* 6. Faixa Caramelo IA */}
-      <section className="card-axpet flex flex-col items-start justify-between gap-6 border-2 border-[#FFB800]/30 bg-gradient-to-r from-[#EFE6F7]/70 via-white to-[#FFF7E6] p-6 sm:flex-row sm:items-center sm:p-8">
-        <div className="flex items-start gap-4">
-          <span className="bg-brand-orange-gradient flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-white shadow-[0_8px_20px_-4px_rgba(255,122,0,0.45)]">
-            <MessageCircleHeart className="h-7 w-7" />
-          </span>
+      <section className="card-axpet flex flex-col items-center justify-between gap-6 border-2 border-[#FFB800]/40 bg-gradient-to-r from-[#EFE6F7]/80 via-white to-[#FFF7E6] p-6 sm:flex-row sm:p-8">
+        <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:items-center sm:text-left">
+          <div className="story-ring shrink-0 rounded-3xl p-1 shadow-[0_12px_28px_-6px_rgba(91,26,126,0.28)]">
+            <div className="h-32 w-32 overflow-hidden rounded-[20px] bg-white sm:h-40 sm:w-40">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/brand/caramelo-ia.jpg"
+                alt="Caramelo IA — Mascote e Assistente Virtual da AxPet"
+                className="h-full w-full object-cover"
+              />
+            </div>
+          </div>
           <div>
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#FFB800]/20 px-3 py-0.5 text-xs font-bold text-[#5B1A7E]">
-              <HeartHandshake className="h-3.5 w-3.5 text-[#FF7A00]" />
-              Assistente Virtual
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#5B1A7E] px-3.5 py-1 text-xs font-bold text-white">
+              <HeartHandshake className="h-3.5 w-3.5 text-[#FFB800]" />
+              Assistente Virtual da AxPet
             </span>
-            <h2 className="font-display mt-1 text-2xl font-extrabold text-[#5B1A7E]">
-              Conheça o Caramelo IA
+            <h2 className="font-display mt-2 text-2xl font-extrabold text-[#5B1A7E] sm:text-3xl">
+              Conheça o <span className="text-[#FF7A00]">Caramelo IA</span>
             </h2>
             <p className="mt-1 max-w-xl text-sm text-[#6E6A78]">
               {carameloWelcome}
             </p>
+            <div className="mt-3 flex flex-wrap justify-center gap-2 sm:justify-start">
+              {[
+                "Tira dúvidas",
+                "Ajuda nos agendamentos",
+                "Serviços perto de você",
+                "Indica produtos pet",
+              ].map((perk) => (
+                <span
+                  key={perk}
+                  className="rounded-full border border-[#FF7A00]/25 bg-white px-3 py-1 text-xs font-bold text-[#5B1A7E]"
+                >
+                  {perk}
+                </span>
+              ))}
+            </div>
+            <OpenCarameloButton />
           </div>
         </div>
       </section>

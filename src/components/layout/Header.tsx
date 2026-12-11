@@ -55,20 +55,15 @@ export function Header({ user }: { user: HeaderUser | null }) {
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
         <Link
           href="/"
-          className="flex shrink-0 items-center gap-2 transition-transform hover:scale-[1.02]"
+          className="flex shrink-0 items-center transition-transform hover:scale-[1.02]"
           aria-label="AXPET Início"
         >
-          <span className="bg-brand-orange-gradient flex h-10 w-10 items-center justify-center rounded-2xl text-white shadow-[0_6px_16px_-4px_rgba(255,122,0,0.45)]">
-            <PawPrint className="h-6 w-6" />
-          </span>
-          <div className="leading-none">
-            <span className="font-display text-2xl font-extrabold tracking-tight text-[#5B1A7E]">
-              AX<span className="text-[#FF7A00]">PET</span>
-            </span>
-            <span className="block text-[10px] font-bold tracking-wide text-[#6E6A78]">
-              REDE SOCIAL PET
-            </span>
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/brand/logo-axpet.jpg"
+            alt="AXPET — Rede Social Pet"
+            className="h-12 w-auto object-contain mix-blend-multiply sm:h-14"
+          />
         </Link>
 
         <form

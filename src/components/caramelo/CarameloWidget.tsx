@@ -5,8 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
-  MessageCircleHeart,
-  PawPrint,
   Send,
   Sparkles,
   X,
@@ -48,6 +46,12 @@ export function CarameloWidget({
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, open, loading]);
+
+  useEffect(() => {
+    const handleOpen = () => setOpen(true);
+    window.addEventListener("axpet:open-caramelo", handleOpen);
+    return () => window.removeEventListener("axpet:open-caramelo", handleOpen);
+  }, []);
 
   async function sendMessage(text: string) {
     const trimmed = text.trim();
@@ -118,10 +122,15 @@ export function CarameloWidget({
           className="flex h-[520px] max-h-[75vh] w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-[24px] border border-[#5B1A7E]/15 bg-white shadow-[0_20px_50px_-10px_rgba(61,15,87,0.35)]"
         >
           {/* Cabeçalho */}
-          <div className="bg-brand-purple-gradient flex items-center justify-between px-4 py-3.5 text-white">
+          <div className="bg-brand-purple-gradient flex items-center justify-between px-4 py-3 text-white">
             <div className="flex items-center gap-2.5">
-              <span className="bg-brand-orange-gradient flex h-10 w-10 items-center justify-center rounded-full border-2 border-white text-white shadow-sm">
-                <PawPrint className="h-5 w-5" />
+              <span className="h-11 w-11 shrink-0 overflow-hidden rounded-full border-2 border-[#FFB800] bg-white shadow-sm">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/brand/caramelo-ia.jpg"
+                  alt="Caramelo IA"
+                  className="h-full w-full object-cover"
+                />
               </span>
               <div>
                 <p className="font-display flex items-center gap-1 text-base leading-none font-extrabold">
@@ -250,10 +259,15 @@ export function CarameloWidget({
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Abrir chat com Caramelo IA"
-          className="bg-brand-orange-gradient group flex h-14 items-center gap-2.5 rounded-full pr-5 pl-3 text-white shadow-[0_10px_28px_-4px_rgba(255,122,0,0.65)] transition-transform hover:scale-105 cursor-pointer"
+          className="bg-brand-orange-gradient group flex h-14 items-center gap-2.5 rounded-full pr-5 pl-2 text-white shadow-[0_10px_28px_-4px_rgba(255,122,0,0.65)] transition-transform hover:scale-105 cursor-pointer"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/20">
-            <MessageCircleHeart className="h-5 w-5" />
+          <span className="h-11 w-11 shrink-0 overflow-hidden rounded-full border-2 border-white bg-white shadow-sm">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/brand/caramelo-ia.jpg"
+              alt="Caramelo IA"
+              className="h-full w-full object-cover"
+            />
           </span>
           <span className="font-display text-sm font-extrabold">
             Caramelo IA

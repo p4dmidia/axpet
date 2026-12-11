@@ -27,6 +27,10 @@ export const metadata: Metadata = {
   title: "AXPET — Rede Social Pet",
   description:
     "Conectando tutores, pets, empresas e serviços em um só lugar! Rede social pet, serviços, agendamentos, loja e Caramelo IA.",
+  icons: {
+    icon: [{ url: "/brand/favicon-axpet.jpg", type: "image/jpeg" }],
+    apple: [{ url: "/brand/favicon-axpet.jpg", type: "image/jpeg" }],
+  },
 };
 
 export default async function RootLayout({
