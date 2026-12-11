@@ -42,13 +42,37 @@ export default async function PetPublicPage({
     notFound();
   }
 
-  const { data: tutor } = await supabase
-    .from("profiles")
-    .select("full_name")
-    .eq("id", pet.tutor_id)
-    .maybeSingle();
+  const [{ data: tutor }, { data: coTutorRows }] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("full_name")
+      .eq("id", pet.tutor_id)
+      .maybeSingle(),
+    supabase
+      .from("pet_tutors")
+      .select("tutor_id, profiles!pet_tutors_tutor_id_fkey(full_name)")
+      .eq("pet_id", pet.id)
+      .eq("status", "accepted"),
+  ]);
 
-  const isOwner = currentUser?.userId === pet.tutor_id;
+  const coTutorIds = new Set(
+    (coTutorRows ?? []).map((r) => r.tutor_id as string)
+  );
+  const coTutorNames = (coTutorRows ?? [])
+    .map((r) => {
+      const p = r.profiles as unknown as { full_name: string } | null;
+      return p?.full_name;
+    })
+    .filter((n): n is string => Boolean(n));
+
+  const allTutorNames = [
+    tutor?.full_name || "Tutor AXPET",
+    ...coTutorNames,
+  ];
+  const isOwner =
+    Boolean(currentUser) &&
+    (currentUser?.userId === pet.tutor_id ||
+      coTutorIds.has(currentUser?.userId ?? ""));
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:py-8">
@@ -171,7 +195,8 @@ export default async function PetPublicPage({
             </div>
             <div className="flex items-center gap-1.5 text-xs font-bold text-[#6E6A78]">
               <User className="h-4 w-4 text-[#FF7A00]" />
-              Tutor: {tutor?.full_name || "Tutor AXPET"}
+              {allTutorNames.length > 1 ? "Tutores: " : "Tutor: "}
+              {allTutorNames.join(" e ")}
             </div>
           </div>
         </div>

@@ -50,6 +50,19 @@ export async function GET(
       pet.tutor_id === user.id || record.added_by_user_id === user.id;
 
     if (!allowed) {
+      const { data: coTutor } = await admin
+        .from("pet_tutors")
+        .select("id")
+        .eq("pet_id", petId)
+        .eq("tutor_id", user.id)
+        .eq("status", "accepted")
+        .maybeSingle();
+      if (coTutor) {
+        allowed = true;
+      }
+    }
+
+    if (!allowed) {
       const { data: prof } = await admin
         .from("profiles")
         .select("is_admin")

@@ -95,6 +95,6 @@
 - `[x]` **18.3** Painel de Moderação no Admin (`/admin/comunidade`) e Regras de Boa Conduta em `/admin/configuracoes` — *Aprovado e commitado*
 
 ### Etapa 19 — Co-tutores do Pet (Ver `PLANO_COTUTORES.md`)
-- `[ ]` **19.1** SQL de Co-tutores (`SETUP_COTUTORES.sql`)
-- `[ ]` **19.2** Convite, aceite e gestão de co-tutores em `/perfil/pets` e `/perfil/pets/[id]/editar`
-- `[ ]` **19.3** Permissões do co-tutor na rede social, página pública, carteirinha e agendamentos
+- `[x]` **19.1** SQL de Co-tutores (`SETUP_COTUTORES.sql`) — *Executado no Supabase*
+- `[x]` **19.2** Convite, aceite e gestão de co-tutores em `/perfil/pets` e `/perfil/pets/[id]/editar` — *Aprovado e commitado*
+- `[x]` **19.3** Permissões do co-tutor na rede social, página pública, carteirinha e agendamentos — *Aprovado e commitado*

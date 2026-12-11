@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentUserContext } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { getUserGuardianPetIds } from "@/lib/pet-guardians";
 import {
   CreatePostForm,
   type AuthorPetOption,
@@ -25,18 +26,23 @@ export default async function PostarPage({
   }
 
   const supabase = await createClient();
-  const [petsRes, settingsRes] = await Promise.all([
-    supabase
-      .from("pets")
-      .select("id, name")
-      .eq("tutor_id", user.userId)
-      .order("created_at", { ascending: false }),
+  const [{ allIds }, settingsRes] = await Promise.all([
+    getUserGuardianPetIds(user.userId),
     supabase
       .from("platform_settings")
       .select("story_duration_hours")
       .eq("id", 1)
       .maybeSingle(),
   ]);
+
+  const petsRes =
+    allIds.length > 0
+      ? await supabase
+          .from("pets")
+          .select("id, name")
+          .in("id", allIds)
+          .order("created_at", { ascending: false })
+      : { data: [] };
 
   let providerOption: AuthorProviderOption | null = null;
   if (user.provider) {

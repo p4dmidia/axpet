@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { getCurrentUserContext } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { getUserGuardianPetIds } from "@/lib/pet-guardians";
 import {
   BookingFlow,
   type BookingPet,
@@ -33,7 +34,7 @@ export default async function AgendarPage({
 
   const supabase = await createClient();
 
-  const [providerRes, servicesRes, petsRes, staffRes, settingsRes] =
+  const [providerRes, servicesRes, guardianPets, staffRes, settingsRes] =
     await Promise.all([
       supabase
         .from("providers")
@@ -47,11 +48,7 @@ export default async function AgendarPage({
         .eq("provider_id", providerId)
         .eq("is_active", true)
         .order("price", { ascending: true }),
-      supabase
-        .from("pets")
-        .select("id, name, species, breed")
-        .eq("tutor_id", currentUser.userId)
-        .order("created_at", { ascending: false }),
+      getUserGuardianPetIds(currentUser.userId),
       supabase
         .from("provider_staff")
         .select("id, name, role_title")
@@ -63,6 +60,15 @@ export default async function AgendarPage({
         .eq("id", 1)
         .maybeSingle(),
     ]);
+
+  const petsRes =
+    guardianPets.allIds.length > 0
+      ? await supabase
+          .from("pets")
+          .select("id, name, species, breed")
+          .in("id", guardianPets.allIds)
+          .order("created_at", { ascending: false })
+      : { data: [] };
 
   if (!providerRes.data) {
     notFound();

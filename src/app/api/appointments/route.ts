@@ -38,15 +38,23 @@ export async function POST(request: Request) {
 
     const input = parsed.data;
 
-    // 1. Confirma que o pet pertence ao tutor logado
-    const { data: pet } = await supabase
-      .from("pets")
-      .select("id, name")
-      .eq("id", input.pet_id)
-      .eq("tutor_id", user.id)
-      .maybeSingle();
+    // 1. Confirma que o pet pertence ao tutor logado (principal ou co-tutor aceito)
+    const [{ data: pet }, { data: coTutor }] = await Promise.all([
+      supabase
+        .from("pets")
+        .select("id, name, tutor_id")
+        .eq("id", input.pet_id)
+        .maybeSingle(),
+      supabase
+        .from("pet_tutors")
+        .select("id")
+        .eq("pet_id", input.pet_id)
+        .eq("tutor_id", user.id)
+        .eq("status", "accepted")
+        .maybeSingle(),
+    ]);
 
-    if (!pet) {
+    if (!pet || (pet.tutor_id !== user.id && !coTutor)) {
       return NextResponse.json(
         { error: "Pet não encontrado na sua conta." },
         { status: 403 }

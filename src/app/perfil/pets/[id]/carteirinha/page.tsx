@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, Lock } from "lucide-react";
 import { getCurrentUserContext } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { checkPetGuardianAccess } from "@/lib/pet-guardians";
 import {
   HealthCardManager,
   type HealthRecordItem,
@@ -23,12 +24,16 @@ export default async function CarteirinhaPetPage({
     redirect(`/entrar?next=/perfil/pets/${id}/carteirinha`);
   }
 
+  const access = await checkPetGuardianAccess(id, currentUser.userId);
+  if (!access.isGuardian) {
+    notFound();
+  }
+
   const supabase = await createClient();
   const { data: pet } = await supabase
     .from("pets")
     .select("id, name, tutor_id, health_notes")
     .eq("id", id)
-    .eq("tutor_id", currentUser.userId)
     .maybeSingle();
 
   if (!pet) {

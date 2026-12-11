@@ -27,9 +27,11 @@ export interface PetFormData {
 export function PetForm({
   userId,
   initialData,
+  canDelete = true,
 }: {
   userId: string;
   initialData?: PetFormData;
+  canDelete?: boolean;
 }) {
   const router = useRouter();
   const isEditing = Boolean(initialData?.id);
@@ -161,11 +163,24 @@ export function PetForm({
       };
 
       if (isEditing && initialData?.id) {
+        const updatePayload = {
+          name: payload.name,
+          species: payload.species,
+          breed: payload.breed,
+          birth_date: payload.birth_date,
+          age_label: payload.age_label,
+          size: payload.size,
+          sex: payload.sex,
+          bio: payload.bio,
+          health_notes: payload.health_notes,
+          avatar_url: payload.avatar_url,
+          cover_url: payload.cover_url,
+          updated_at: payload.updated_at,
+        };
         const { error: updateErr } = await supabase
           .from("pets")
-          .update(payload)
-          .eq("id", initialData.id)
-          .eq("tutor_id", userId);
+          .update(updatePayload)
+          .eq("id", initialData.id);
 
         if (updateErr) {
           setError("Erro ao atualizar pet: " + updateErr.message);
@@ -508,7 +523,7 @@ export function PetForm({
           {isEditing ? "Salvar alterações do pet" : "Cadastrar pet"}
         </Button>
 
-        {isEditing && !confirmDelete && (
+        {isEditing && canDelete && !confirmDelete && (
           <Button
             type="button"
             variant="ghost"
@@ -520,7 +535,7 @@ export function PetForm({
           </Button>
         )}
 
-        {isEditing && confirmDelete && (
+        {isEditing && canDelete && confirmDelete && (
           <div className="flex items-center gap-2 rounded-2xl border border-[#E5484D]/30 bg-[#E5484D]/10 px-3 py-2">
             <span className="text-xs font-bold text-[#E5484D]">
               Confirmar exclusão?
