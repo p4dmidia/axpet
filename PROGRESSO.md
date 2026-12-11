@@ -80,7 +80,7 @@
 - `[x]` **14.2** Cadastro unificado (Tutor vs Profissional/Empresa CPF/CNPJ), consulta CNPJ/CNAE em tempo real com autopreenchimento e conferência no Admin — *Aprovado e commitado*
 
 ### Etapa 15 — Ajuste 2: Filtros Internos no Painel (Serviços e Produtos)
-- `[ ]` **15.1** Busca e filtros por categoria/status em `/painel/servicos` e `/painel/produtos`
+- `[x]` **15.1** Busca e filtros por categoria/status em `/painel/servicos` e `/painel/produtos` — *Aprovado e commitado*
 
 ### Etapa 16 — Ajuste 3: Intervalo de Almoço (2 Turnos) em Horários
 - `[ ]` **16.1** Checkbox "Fecha para almoço" (1 ou 2 turnos/dia) em `/painel/horarios` e exibição na página pública

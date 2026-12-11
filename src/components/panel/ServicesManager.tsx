@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   AlertCircle,
   CheckCircle2,
@@ -9,7 +9,9 @@ import {
   Home,
   Plus,
   Power,
+  Search,
   Trash2,
+  X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { formatCurrencyBRL } from "@/lib/utils";
@@ -54,7 +56,48 @@ export function ServicesManager({
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  const catNameById = Object.fromEntries(categories.map((c) => [c.id, c.name]));
+  // Filtros internos da listagem
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterCategory, setFilterCategory] = useState("");
+  const [filterStatus, setFilterStatus] = useState<"all" | "active" | "paused">(
+    "all"
+  );
+
+  const catNameById = useMemo(
+    () => Object.fromEntries(categories.map((c) => [c.id, c.name])),
+    [categories]
+  );
+
+  const hasActiveFilters =
+    searchQuery.trim() !== "" || filterCategory !== "" || filterStatus !== "all";
+
+  const filteredServices = useMemo(() => {
+    const norm = (str: string) =>
+      str
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+    const q = norm(searchQuery.trim());
+
+    return services.filter((item) => {
+      if (filterCategory && item.category_id !== filterCategory) return false;
+      if (filterStatus === "active" && !item.is_active) return false;
+      if (filterStatus === "paused" && item.is_active) return false;
+      if (q) {
+        const haystack = norm(
+          `${item.name} ${item.description ?? ""} ${catNameById[item.category_id] ?? ""}`
+        );
+        if (!haystack.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [services, searchQuery, filterCategory, filterStatus, catNameById]);
+
+  function clearFilters() {
+    setSearchQuery("");
+    setFilterCategory("");
+    setFilterStatus("all");
+  }
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
@@ -292,18 +335,112 @@ export function ServicesManager({
 
       {/* Lista de serviços */}
       <section className="space-y-3">
-        <h2 className="font-display text-xl font-extrabold text-[#5B1A7E]">
-          Serviços cadastrados ({services.length})
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-xl font-extrabold text-[#5B1A7E]">
+            Serviços cadastrados ({services.length})
+          </h2>
+          {hasActiveFilters && (
+            <span className="text-xs font-bold text-[#6E6A78]">
+              Mostrando {filteredServices.length} de {services.length}
+            </span>
+          )}
+        </div>
+
+        {services.length > 0 && (
+          <div className="card-axpet p-4">
+            <div className="grid gap-3 sm:grid-cols-12">
+              <div className="relative sm:col-span-6">
+                <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#6E6A78]" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Buscar serviço por nome ou descrição..."
+                  aria-label="Buscar serviço"
+                  className="h-10 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] pr-9 pl-10 text-sm focus:border-[#FF7A00] focus:bg-white focus:outline-none"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    aria-label="Limpar busca"
+                    className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-1 text-[#6E6A78] hover:bg-[#EFE6F7] hover:text-[#5B1A7E] cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+
+              <div className="sm:col-span-3">
+                <select
+                  value={filterCategory}
+                  onChange={(e) => setFilterCategory(e.target.value)}
+                  aria-label="Filtrar por categoria"
+                  className="h-10 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-3 text-sm focus:border-[#FF7A00] focus:bg-white focus:outline-none"
+                >
+                  <option value="">Todas as categorias</option>
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="sm:col-span-3">
+                <select
+                  value={filterStatus}
+                  onChange={(e) =>
+                    setFilterStatus(
+                      e.target.value as "all" | "active" | "paused"
+                    )
+                  }
+                  aria-label="Filtrar por status"
+                  className="h-10 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-3 text-sm focus:border-[#FF7A00] focus:bg-white focus:outline-none"
+                >
+                  <option value="all">Todos os status</option>
+                  <option value="active">Somente ativos</option>
+                  <option value="paused">Somente pausados</option>
+                </select>
+              </div>
+            </div>
+
+            {hasActiveFilters && (
+              <div className="mt-3 flex justify-end">
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="inline-flex items-center gap-1 text-xs font-bold text-[#5B1A7E] hover:text-[#FF7A00] cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                  Limpar filtros
+                </button>
+              </div>
+            )}
+          </div>
+        )}
 
         {services.length === 0 ? (
           <div className="card-axpet p-8 text-center text-sm text-[#6E6A78]">
             Você ainda não cadastrou nenhum serviço. Adicione seu primeiro
             serviço acima para liberar agendamentos.
           </div>
+        ) : filteredServices.length === 0 ? (
+          <div className="card-axpet p-8 text-center text-sm text-[#6E6A78]">
+            <p>Nenhum serviço encontrado com os filtros aplicados.</p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="mt-3"
+              onClick={clearFilters}
+            >
+              Limpar filtros
+            </Button>
+          </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">
-            {services.map((item) => (
+            {filteredServices.map((item) => (
               <div
                 key={item.id}
                 className={`card-axpet flex flex-col justify-between p-5 ${
