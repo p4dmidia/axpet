@@ -14,6 +14,7 @@ import {
   Users,
 } from "lucide-react";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { getCurrentUserContext } from "@/lib/auth";
 import { formatCurrencyBRL } from "@/lib/utils";
 import { SPECIES_LABELS } from "@/lib/pet-labels";
 import {
@@ -22,6 +23,7 @@ import {
 } from "@/components/home/HomeBannerCarousel";
 import { StoriesBar, type StoryItem } from "@/components/social/StoriesBar";
 import { OpenCarameloButton } from "@/components/caramelo/OpenCarameloButton";
+import { PwaInstallBanner } from "@/components/pwa/PwaInstallBanner";
 
 export const dynamic = "force-dynamic";
 
@@ -59,6 +61,7 @@ const AREAS = [
 ];
 
 export default async function HomePage() {
+  const currentUser = await getCurrentUserContext();
   type ProviderCard = {
     id: string;
     slug: string;
@@ -205,6 +208,9 @@ export default async function HomePage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-5 sm:py-8">
+      {/* Banner PWA — aparece na Home apenas para usuário logado em celular/tablet que ainda não instalou o atalho */}
+      <PwaInstallBanner isLoggedIn={Boolean(currentUser)} />
+
       {/* 1. Barra de Stories (abre visualizador em tela cheia quando há stories ativos) */}
       {activeStories.length > 0 ? (
         <StoriesBar stories={activeStories} showAddButton />

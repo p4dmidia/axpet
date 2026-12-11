@@ -1,0 +1,28 @@
+{
+  "id": "/",
+  "name": "AXPET — Rede Social Pet",
+  "short_name": "AXPET",
+  "description": "Conectando tutores, pets, empresas e serviços em um só lugar! Rede social pet, serviços, agendamentos, loja, comunidade e Caramelo IA.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FBF8FD",
+  "theme_color": "#5B1A7E",
+  "lang": "pt-BR",
+  "categories": ["lifestyle", "social", "shopping"],
+  "icons": [
+    {
+      "src": "/brand/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/brand/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

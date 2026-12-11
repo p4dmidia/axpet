@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Baloo_2, Nunito } from "next/font/google";
 import "./globals.css";
 import { Header } from "@/components/layout/Header";
@@ -6,6 +6,7 @@ import { MobileNav } from "@/components/layout/MobileNav";
 import { Footer } from "@/components/layout/Footer";
 import { CarameloWidget } from "@/components/caramelo/CarameloWidget";
 import { CookieConsentBanner } from "@/components/legal/CookieConsentBanner";
+import { PwaServiceWorkerRegister } from "@/components/pwa/PwaServiceWorkerRegister";
 import { getCurrentUserContext } from "@/lib/auth";
 import { getRuntimeEnv } from "@/lib/env";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
@@ -28,10 +29,23 @@ export const metadata: Metadata = {
   title: "AXPET — Rede Social Pet",
   description:
     "Conectando tutores, pets, empresas e serviços em um só lugar! Rede social pet, serviços, agendamentos, loja e Caramelo IA.",
-  icons: {
-    icon: [{ url: "/brand/favicon-axpet.jpg", type: "image/jpeg" }],
-    apple: [{ url: "/brand/favicon-axpet.jpg", type: "image/jpeg" }],
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    title: "AXPET",
+    statusBarStyle: "default",
   },
+  icons: {
+    icon: [
+      { url: "/brand/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/brand/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/brand/icon-192.png", sizes: "192x192", type: "image/png" }],
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#5B1A7E",
 };
 
 export default async function RootLayout({
@@ -104,6 +118,7 @@ export default async function RootLayout({
         <main className="flex-1">{children}</main>
         <Footer />
         <MobileNav />
+        <PwaServiceWorkerRegister />
         <CookieConsentBanner />
         <CarameloWidget welcomeMessage={carameloWelcome} />
       </body>
