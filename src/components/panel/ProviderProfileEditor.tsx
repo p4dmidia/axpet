@@ -50,6 +50,18 @@ export function ProviderProfileEditor({
   const [deliveryFee, setDeliveryFee] = useState(
     String(provider.local_delivery_fee ?? 0)
   );
+  const [loyaltyMode, setLoyaltyMode] = useState<
+    "none" | "points" | "cashback" | "both"
+  >(provider.loyalty_mode ?? "none");
+  const [cashbackPercent, setCashbackPercent] = useState(
+    String(provider.cashback_percent ?? 0)
+  );
+  const [pointsPerBrl, setPointsPerBrl] = useState(
+    String(provider.points_per_brl ?? 0)
+  );
+  const [clubDiscountPercent, setClubDiscountPercent] = useState(
+    String(provider.club_discount_percent ?? 0)
+  );
 
   const [logoUrl, setLogoUrl] = useState<string | null>(provider.logo_url);
   const [coverUrl, setCoverUrl] = useState<string | null>(provider.cover_url);
@@ -211,6 +223,19 @@ export function ProviderProfileEditor({
           offers_pickup: offersPickup,
           offers_local_delivery: offersLocalDelivery,
           local_delivery_fee: Math.max(0, Number(deliveryFee.replace(",", ".")) || 0),
+          loyalty_mode: loyaltyMode,
+          cashback_percent: Math.min(
+            30,
+            Math.max(0, Number(cashbackPercent.replace(",", ".")) || 0)
+          ),
+          points_per_brl: Math.min(
+            100,
+            Math.max(0, Number(pointsPerBrl.replace(",", ".")) || 0)
+          ),
+          club_discount_percent: Math.min(
+            50,
+            Math.max(0, Number(clubDiscountPercent.replace(",", ".")) || 0)
+          ),
           logo_url: logoUrl,
           cover_url: coverUrl,
           gallery_urls: galleryUrls,
@@ -505,6 +530,90 @@ export function ProviderProfileEditor({
             )}
           </>
         )}
+      </div>
+
+      {/* Fidelidade, Cashback e Clube de Descontos */}
+      <div className="space-y-3 rounded-2xl border border-[#5B1A7E]/15 bg-[#FBF8FD] p-5">
+        <div>
+          <h3 className="font-display text-lg font-extrabold text-[#5B1A7E]">
+            Fidelidade, Cashback e Clube de Descontos AXPet
+          </h3>
+          <p className="text-xs text-[#6E6A78]">
+            Escolha se sua loja/serviço oferece Pontos, Cashback ou ambos, e o
+            desconto exclusivo para assinantes do Clube AXPet (0 = sem benefício).
+          </p>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Programa de fidelidade
+            </label>
+            <select
+              value={loyaltyMode}
+              onChange={(e) =>
+                setLoyaltyMode(
+                  e.target.value as "none" | "points" | "cashback" | "both"
+                )
+              }
+              className="h-10 w-full rounded-xl border border-[#5B1A7E]/20 bg-white px-3 text-xs font-bold"
+            >
+              <option value="none">Desativado</option>
+              <option value="cashback">Somente Cashback</option>
+              <option value="points">Somente Pontos</option>
+              <option value="both">Pontos + Cashback</option>
+            </select>
+          </div>
+
+          {(loyaltyMode === "cashback" || loyaltyMode === "both") && (
+            <div>
+              <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+                Cashback por compra (%)
+              </label>
+              <input
+                type="number"
+                step="0.5"
+                min="0"
+                max="30"
+                value={cashbackPercent}
+                onChange={(e) => setCashbackPercent(e.target.value)}
+                className="h-10 w-full rounded-xl border border-[#5B1A7E]/20 bg-white px-3 text-sm"
+              />
+            </div>
+          )}
+
+          {(loyaltyMode === "points" || loyaltyMode === "both") && (
+            <div>
+              <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+                Pontos por R$ 1,00 gasto
+              </label>
+              <input
+                type="number"
+                step="0.5"
+                min="0"
+                max="100"
+                value={pointsPerBrl}
+                onChange={(e) => setPointsPerBrl(e.target.value)}
+                className="h-10 w-full rounded-xl border border-[#5B1A7E]/20 bg-white px-3 text-sm"
+              />
+            </div>
+          )}
+
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Desconto Clube AXPet (%)
+            </label>
+            <input
+              type="number"
+              step="0.5"
+              min="0"
+              max="50"
+              value={clubDiscountPercent}
+              onChange={(e) => setClubDiscountPercent(e.target.value)}
+              className="h-10 w-full rounded-xl border border-[#5B1A7E]/20 bg-white px-3 text-sm"
+            />
+          </div>
+        </div>
       </div>
 
       {/* Galeria de fotos */}

@@ -35,6 +35,13 @@ export interface PlatformSettingsData {
   event_fee_percent: number;
   event_fee_mode: "add" | "deduct";
   event_payout_release_days: number;
+  club_enabled: boolean;
+  club_monthly_price: number;
+  club_default_discount_percent: number;
+  loyalty_point_value_brl: number;
+  loyalty_max_redeem_percent: number;
+  cachiblack_title: string;
+  cachiblack_active: boolean;
   manual_provider_approval: boolean;
   allowed_pet_cnaes: string;
   story_duration_hours: number;
@@ -176,6 +183,19 @@ export function SettingsForm({
           event_payout_release_days: Math.max(
             0,
             Number(form.event_payout_release_days) || 0
+          ),
+          club_monthly_price: Math.max(0, Number(form.club_monthly_price) || 0),
+          club_default_discount_percent: Math.min(
+            50,
+            Math.max(0, Number(form.club_default_discount_percent) || 0)
+          ),
+          loyalty_point_value_brl: Math.max(
+            0.001,
+            Number(form.loyalty_point_value_brl) || 0.05
+          ),
+          loyalty_max_redeem_percent: Math.min(
+            100,
+            Math.max(0, Number(form.loyalty_max_redeem_percent) || 0)
           ),
           story_duration_hours: Math.max(
             0,
@@ -611,6 +631,117 @@ export function SettingsForm({
               }
               className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
             />
+          </div>
+        </div>
+      </section>
+
+      {/* Clube de Descontos, Fidelidade e Cachiblack */}
+      <section className="card-axpet space-y-4 p-6">
+        <div>
+          <h2 className="font-display text-xl font-extrabold text-[#5B1A7E]">
+            Clube de Descontos, Pontos, Cashback e Cachiblack
+          </h2>
+          <p className="mt-1 text-xs text-[#6E6A78]">
+            Configure o preço mensal do Clube AXPet, valor de cada ponto, limite
+            de resgate por compra (0 = sem limite) e a vitrine Cachiblack.
+          </p>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Mensalidade Clube AXPet (R$)
+            </label>
+            <input
+              type="number"
+              step="0.01"
+              min={0}
+              value={form.club_monthly_price}
+              onChange={(e) =>
+                setField("club_monthly_price", Number(e.target.value))
+              }
+              className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Desconto padrão Clube (%)
+            </label>
+            <input
+              type="number"
+              step="0.5"
+              min={0}
+              max={50}
+              value={form.club_default_discount_percent}
+              onChange={(e) =>
+                setField("club_default_discount_percent", Number(e.target.value))
+              }
+              className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Valor de 1 ponto em R$ (ex.: 0.05)
+            </label>
+            <input
+              type="number"
+              step="0.01"
+              min={0.001}
+              value={form.loyalty_point_value_brl}
+              onChange={(e) =>
+                setField("loyalty_point_value_brl", Number(e.target.value))
+              }
+              className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Limite de resgate por compra (%) — 0 = livre
+            </label>
+            <input
+              type="number"
+              min={0}
+              max={100}
+              value={form.loyalty_max_redeem_percent}
+              onChange={(e) =>
+                setField("loyalty_max_redeem_percent", Number(e.target.value))
+              }
+              className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
+            />
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div className="sm:col-span-2">
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Título da vitrine Cachiblack (/cachiblack)
+            </label>
+            <input
+              type="text"
+              value={form.cachiblack_title}
+              onChange={(e) => setField("cachiblack_title", e.target.value)}
+              className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
+            />
+          </div>
+          <div className="flex flex-col justify-end gap-2">
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#3D0F57]">
+              <input
+                type="checkbox"
+                checked={form.club_enabled}
+                onChange={(e) => setField("club_enabled", e.target.checked)}
+                className="h-4 w-4 accent-[#FF7A00]"
+              />
+              Clube AXPet ativo
+            </label>
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#3D0F57]">
+              <input
+                type="checkbox"
+                checked={form.cachiblack_active}
+                onChange={(e) => setField("cachiblack_active", e.target.checked)}
+                className="h-4 w-4 accent-[#FF7A00]"
+              />
+              Vitrine Cachiblack ativa
+            </label>
           </div>
         </div>
       </section>

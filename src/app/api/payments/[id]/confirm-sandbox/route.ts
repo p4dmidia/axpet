@@ -75,6 +75,20 @@ export async function POST(
         .update({ status: "valid" })
         .eq("order_group_id", payment.reference_id)
         .eq("status", "pending_payment");
+    } else if (payment.reference_type === "club_subscription") {
+      const nowIso = new Date().toISOString();
+      const expiresIso = new Date(
+        Date.now() + 30 * 24 * 60 * 60 * 1000
+      ).toISOString();
+      await admin
+        .from("club_memberships")
+        .update({
+          status: "active",
+          started_at: nowIso,
+          expires_at: expiresIso,
+          updated_at: nowIso,
+        })
+        .eq("id", payment.reference_id);
     } else {
       await supabase
         .from("orders")
@@ -91,6 +105,8 @@ export async function POST(
           ? "Pagamento da taxa de adesão confirmado! Sua inscrição de parceiro foi enviada para análise."
           : payment.reference_type === "event_order"
           ? "Seus ingressos foram liberados com QR Code em Meus Ingressos!"
+          : payment.reference_type === "club_subscription"
+          ? "Bem-vindo ao Clube AXPet! Seus descontos exclusivos já estão ativos."
           : "Seu pagamento (modo sandbox) foi confirmado com sucesso.",
       link_url:
         payment.reference_type === "appointment"
@@ -99,6 +115,8 @@ export async function POST(
           ? "/parceiros"
           : payment.reference_type === "event_order"
           ? "/ingressos"
+          : payment.reference_type === "club_subscription"
+          ? "/carteira"
           : "/pedidos",
     });
 

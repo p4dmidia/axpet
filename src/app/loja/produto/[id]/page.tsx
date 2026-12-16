@@ -26,7 +26,7 @@ export default async function ProdutoDetailPage({
     supabase
       .from("products")
       .select(
-        "id, name, description, price, promo_price, stock_qty, image_urls, is_active, allows_subscription, subscription_discount_percent, categories(name), providers(business_name, slug, offers_pickup, offers_local_delivery, local_delivery_fee, address_city, address_state)"
+        "id, name, description, price, promo_price, stock_qty, image_urls, is_active, allows_subscription, subscription_discount_percent, is_cachiblack, cachiblack_price, categories(name), providers(business_name, slug, offers_pickup, offers_local_delivery, local_delivery_fee, address_city, address_state, loyalty_mode, cashback_percent, points_per_brl, club_discount_percent)"
       )
       .eq("id", id)
       .maybeSingle(),
@@ -45,6 +45,10 @@ export default async function ProdutoDetailPage({
     local_delivery_fee: number;
     address_city: string | null;
     address_state: string | null;
+    loyalty_mode?: "none" | "points" | "cashback" | "both";
+    cashback_percent?: number;
+    points_per_brl?: number;
+    club_discount_percent?: number;
   } | null;
 
   const hasPromo =
@@ -98,6 +102,33 @@ export default async function ProdutoDetailPage({
                 </span>
               )}
             </div>
+
+            {prov && (
+              <div className="flex flex-wrap gap-2">
+                {(prov.loyalty_mode === "cashback" ||
+                  prov.loyalty_mode === "both") &&
+                  Number(prov.cashback_percent || 0) > 0 && (
+                    <span className="rounded-full bg-[#22A861]/15 px-3 py-1 text-xs font-extrabold text-[#197A46]">
+                      Ganhe {Number(prov.cashback_percent)}% de cashback
+                    </span>
+                  )}
+                {(prov.loyalty_mode === "points" ||
+                  prov.loyalty_mode === "both") &&
+                  Number(prov.points_per_brl || 0) > 0 && (
+                    <span className="rounded-full bg-[#EFE6F7] px-3 py-1 text-xs font-extrabold text-[#5B1A7E]">
+                      Ganhe {Number(prov.points_per_brl)} pt(s) por R$ 1
+                    </span>
+                  )}
+                {Number(prov.club_discount_percent || 0) > 0 && (
+                  <Link
+                    href="/carteira"
+                    className="rounded-full bg-[#FFB800]/25 px-3 py-1 text-xs font-extrabold text-[#7A5400] hover:bg-[#FFB800]/40"
+                  >
+                    Clube AXPet: -{Number(prov.club_discount_percent)}% OFF
+                  </Link>
+                )}
+              </div>
+            )}
 
             {product.description && (
               <p className="text-sm leading-relaxed text-[#2B2B33]">

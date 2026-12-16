@@ -31,6 +31,9 @@ export interface ProductRow {
   is_active: boolean;
   allows_subscription?: boolean;
   subscription_discount_percent?: number;
+  is_cachiblack?: boolean;
+  cachiblack_price?: number | null;
+  cachiblack_ends_at?: string | null;
 }
 
 export interface ProductCategoryOpt {
@@ -198,6 +201,41 @@ export function ProductsManager({
       router.refresh();
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleToggleCachiblack(item: ProductRow) {
+    setBusyId(item.id);
+    try {
+      const nextFlag = !item.is_cachiblack;
+      const base = Number(item.promo_price ?? item.price);
+      const suggestedPrice = Math.max(1, Math.round(base * 0.85 * 100) / 100);
+      const endsAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+      const supabase = createClient();
+      await supabase
+        .from("products")
+        .update({
+          is_cachiblack: nextFlag,
+          cachiblack_price: nextFlag ? suggestedPrice : null,
+          cachiblack_ends_at: nextFlag ? endsAt : null,
+        })
+        .eq("id", item.id)
+        .eq("provider_id", providerId);
+      setProducts((prev) =>
+        prev.map((p) =>
+          p.id === item.id
+            ? {
+                ...p,
+                is_cachiblack: nextFlag,
+                cachiblack_price: nextFlag ? suggestedPrice : null,
+                cachiblack_ends_at: nextFlag ? endsAt : null,
+              }
+            : p
+        )
+      );
+      router.refresh();
+    } finally {
+      setBusyId(null);
     }
   }
 
@@ -667,9 +705,27 @@ export function ProductsManager({
                           : ""}
                       </p>
                     )}
+                    {p.is_cachiblack && (
+                      <p className="mt-1 ml-1 inline-flex items-center gap-1 rounded-full bg-[#3D0F57] px-2.5 py-0.5 text-[10px] font-extrabold text-[#FFB800]">
+                        Cachiblack{" "}
+                        {p.cachiblack_price
+                          ? formatCurrencyBRL(Number(p.cachiblack_price))
+                          : ""}
+                      </p>
+                    )}
                   </div>
 
                   <div className="mt-4 flex flex-wrap justify-end gap-1 border-t border-[#5B1A7E]/10 pt-3">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      loading={busyId === p.id}
+                      onClick={() => handleToggleCachiblack(p)}
+                      title="Incluir ou remover da vitrine Cachiblack (15% OFF por 7 dias)"
+                    >
+                      {p.is_cachiblack ? "Sair Cachiblack" : "Cachiblack"}
+                    </Button>
                     <Button
                       type="button"
                       size="sm"

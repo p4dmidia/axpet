@@ -38,6 +38,11 @@ export function Footer() {
               </Link>
             </li>
             <li>
+              <Link href="/cachiblack" className="font-bold text-[#FFB800] hover:text-white">
+                Cachiblack (Ofertas Relâmpago)
+              </Link>
+            </li>
+            <li>
               <Link href="/feed" className="hover:text-white">
                 Rede Social Pet
               </Link>

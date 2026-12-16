@@ -62,6 +62,16 @@ export default async function AdminConfiguracoesPage() {
       | "add"
       | "deduct",
     event_payout_release_days: Number(data?.event_payout_release_days ?? 3),
+    club_enabled: Boolean(data?.club_enabled ?? true),
+    club_monthly_price: Number(data?.club_monthly_price ?? 19.9),
+    club_default_discount_percent: Number(
+      data?.club_default_discount_percent ?? 5
+    ),
+    loyalty_point_value_brl: Number(data?.loyalty_point_value_brl ?? 0.05),
+    loyalty_max_redeem_percent: Number(data?.loyalty_max_redeem_percent ?? 50),
+    cachiblack_title:
+      data?.cachiblack_title ?? "Cachiblack AXPet — Ofertas Relâmpago",
+    cachiblack_active: Boolean(data?.cachiblack_active ?? true),
     manual_provider_approval: Boolean(data?.manual_provider_approval ?? true),
     allowed_pet_cnaes:
       data?.allowed_pet_cnaes ??

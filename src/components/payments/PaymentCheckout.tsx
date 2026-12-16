@@ -18,7 +18,12 @@ import { Button } from "@/components/ui/Button";
 
 export interface CheckoutPaymentData {
   id: string;
-  reference_type: "appointment" | "order_group" | "partner_plan" | "event_order";
+  reference_type:
+    | "appointment"
+    | "order_group"
+    | "partner_plan"
+    | "event_order"
+    | "club_subscription";
   method: "pix" | "credit_card" | "boleto";
   amount_total: number;
   platform_fee: number;
@@ -52,6 +57,8 @@ export function PaymentCheckout({
       ? "/parceiros"
       : payment.reference_type === "event_order"
       ? "/ingressos"
+      : payment.reference_type === "club_subscription"
+      ? "/carteira"
       : "/pedidos";
   const destinationLabel =
     payment.reference_type === "appointment"
@@ -60,6 +67,8 @@ export function PaymentCheckout({
       ? "Acompanhar minha inscrição"
       : payment.reference_type === "event_order"
       ? "Ver Meus Ingressos"
+      : payment.reference_type === "club_subscription"
+      ? "Abrir Minha Carteira e Clube"
       : "Ir para Meus Pedidos";
 
   async function handleCopyPix() {

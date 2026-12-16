@@ -30,7 +30,7 @@ export default async function PainelProdutosPage() {
     supabase
       .from("products")
       .select(
-        "id, category_id, name, description, price, promo_price, stock_qty, image_urls, is_active, allows_subscription, subscription_discount_percent"
+        "id, category_id, name, description, price, promo_price, stock_qty, image_urls, is_active, allows_subscription, subscription_discount_percent, is_cachiblack, cachiblack_price, cachiblack_ends_at"
       )
       .eq("provider_id", provider.id)
       .order("created_at", { ascending: false }),

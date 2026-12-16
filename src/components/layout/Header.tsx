@@ -20,6 +20,7 @@ import {
   Stethoscope,
   Ticket,
   User,
+  Wallet,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { PwaHeaderInstallButton } from "@/components/pwa/PwaHeaderInstallButton";
@@ -203,6 +204,14 @@ export function Header({
                   >
                     <Ticket className="h-4 w-4 text-[#FF7A00]" />
                     Meus Ingressos
+                  </Link>
+                  <Link
+                    href="/carteira"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold text-[#3D0F57] hover:bg-[#EFE6F7]"
+                  >
+                    <Wallet className="h-4 w-4 text-[#22A861]" />
+                    Carteira e Clube
                   </Link>
                   {user.isProvider && (
                     <Link

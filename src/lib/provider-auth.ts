@@ -27,6 +27,10 @@ export interface FullProvider {
   offers_local_delivery: boolean;
   local_delivery_fee: number;
   offers_pickup: boolean;
+  loyalty_mode?: "none" | "points" | "cashback" | "both";
+  cashback_percent?: number;
+  points_per_brl?: number;
+  club_discount_percent?: number;
   approval_status: "pending" | "approved" | "rejected" | "suspended";
   rejection_reason: string | null;
   rating_avg: number;

@@ -44,7 +44,8 @@ export default async function PagamentoPage({
       | "appointment"
       | "order_group"
       | "partner_plan"
-      | "event_order",
+      | "event_order"
+      | "club_subscription",
     method: payment.method as "pix" | "credit_card" | "boleto",
     amount_total: Number(payment.amount_total || 0),
     platform_fee: Number(payment.platform_fee || 0),

@@ -19,6 +19,10 @@ import {
   insertPartnerCommissions,
   resolvePartnerChainFromCode,
 } from "@/lib/partner-commissions";
+import {
+  calculateLoyaltyCheckout,
+  type LoyaltyMode,
+} from "@/lib/loyalty";
 
 const checkoutSchema = z.object({
   deliveryByProvider: z.record(z.enum(["pickup", "local_delivery"])),
@@ -34,6 +38,8 @@ const checkoutSchema = z.object({
     .optional(),
   paymentMethod: z.enum(["pix", "credit_card", "boleto"]),
   partnerCode: z.string().trim().max(32).optional(),
+  useCashback: z.boolean().optional().default(false),
+  usePoints: z.boolean().optional().default(false),
 });
 
 export async function POST(request: Request) {
@@ -79,7 +85,7 @@ export async function POST(request: Request) {
     const { data: products } = await supabase
       .from("products")
       .select(
-        "id, provider_id, name, price, promo_price, stock_qty, is_active, categories(commission_percent), providers(id, user_id, business_name, offers_pickup, offers_local_delivery, local_delivery_fee, asaas_wallet_id)"
+        "id, provider_id, name, price, promo_price, is_cachiblack, cachiblack_price, stock_qty, is_active, categories(commission_percent), providers(id, user_id, business_name, offers_pickup, offers_local_delivery, local_delivery_fee, asaas_wallet_id, loyalty_mode, cashback_percent, points_per_brl, club_discount_percent)"
       )
       .in("id", productIds)
       .eq("is_active", true);
@@ -115,6 +121,10 @@ export async function POST(request: Request) {
         providerUserId: string;
         providerName: string;
         walletId: string | null;
+        loyaltyMode: LoyaltyMode;
+        cashbackPercent: number;
+        pointsPerBrl: number;
+        clubDiscountPercent: number;
         deliveryMethod: "pickup" | "local_delivery";
         deliveryFee: number;
         items: {
@@ -138,13 +148,21 @@ export async function POST(request: Request) {
         offers_local_delivery: boolean;
         local_delivery_fee: number;
         asaas_wallet_id: string | null;
+        loyalty_mode?: LoyaltyMode;
+        cashback_percent?: number;
+        points_per_brl?: number;
+        club_discount_percent?: number;
       };
       const cat = p.categories as unknown as {
         commission_percent?: number;
       } | null;
 
       const unitPrice =
-        p.promo_price !== null && Number(p.promo_price) < Number(p.price)
+        p.is_cachiblack &&
+        p.cachiblack_price !== null &&
+        Number(p.cachiblack_price) < Number(p.price)
+          ? Number(p.cachiblack_price)
+          : p.promo_price !== null && Number(p.promo_price) < Number(p.price)
           ? Number(p.promo_price)
           : Number(p.price);
       const commissionPercent = Number(cat?.commission_percent ?? 0);
@@ -159,6 +177,10 @@ export async function POST(request: Request) {
           providerUserId: prov.user_id,
           providerName: prov.business_name,
           walletId: prov.asaas_wallet_id,
+          loyaltyMode: prov.loyalty_mode ?? "none",
+          cashbackPercent: Number(prov.cashback_percent || 0),
+          pointsPerBrl: Number(prov.points_per_brl || 0),
+          clubDiscountPercent: Number(prov.club_discount_percent || 0),
           deliveryMethod: chosenMethod,
           deliveryFee:
             chosenMethod === "local_delivery"
@@ -182,21 +204,45 @@ export async function POST(request: Request) {
     const checkoutGroupId = crypto.randomUUID();
     const serviceClient = createAdminClient();
 
-    // Busca taxas do ecossistema, regras MMN de parceiros e prazo de liberação na Config
-    const [{ data: settings }, { data: profile }] = await Promise.all([
-      supabase
-        .from("platform_settings")
-        .select(
-          "payout_release_days, fee_pix_percent, fee_credit_card_percent, fee_boleto_percent, ecosystem_fee_percent, partner_licenciado_direct_percent, partner_seller_percent, partner_network_l1_percent, partner_network_l2_percent, partner_network_l3_percent, partner_commission_release_days, partner_inactive_forfeits_commission"
-        )
-        .eq("id", 1)
-        .maybeSingle(),
-      supabase
-        .from("profiles")
-        .select("full_name, email")
-        .eq("id", user.id)
-        .maybeSingle(),
-    ]);
+    // Busca taxas do ecossistema, regras MMN, fidelidade, clube e carteiras do tutor
+    const [{ data: settings }, { data: profile }, { data: clubRow }, { data: walletRows }] =
+      await Promise.all([
+        supabase
+          .from("platform_settings")
+          .select(
+            "payout_release_days, fee_pix_percent, fee_credit_card_percent, fee_boleto_percent, ecosystem_fee_percent, partner_licenciado_direct_percent, partner_seller_percent, partner_network_l1_percent, partner_network_l2_percent, partner_network_l3_percent, partner_commission_release_days, partner_inactive_forfeits_commission, loyalty_point_value_brl, loyalty_max_redeem_percent"
+          )
+          .eq("id", 1)
+          .maybeSingle(),
+        supabase
+          .from("profiles")
+          .select("full_name, email")
+          .eq("id", user.id)
+          .maybeSingle(),
+        serviceClient
+          .from("club_memberships")
+          .select("status")
+          .eq("user_id", user.id)
+          .maybeSingle(),
+        serviceClient
+          .from("loyalty_wallets")
+          .select("id, provider_id, points_balance, cashback_balance")
+          .eq("tutor_id", user.id),
+      ]);
+
+    const isClubMember = clubRow?.status === "active";
+    const pointValueBrl = Number(settings?.loyalty_point_value_brl ?? 0.05);
+    const maxRedeemPercent = Number(settings?.loyalty_max_redeem_percent ?? 50);
+    const walletByProvider = new Map(
+      (walletRows ?? []).map((w) => [
+        w.provider_id as string,
+        {
+          id: w.id as string,
+          points: Number(w.points_balance || 0),
+          cashback: Number(w.cashback_balance || 0),
+        },
+      ])
+    );
 
     const feeConfig = {
       fee_pix_percent: Number(
@@ -274,7 +320,23 @@ export async function POST(request: Request) {
         (acc, it) => acc + it.unitPrice * it.quantity,
         0
       );
-      const totalAmount = roundMoney(subtotal + g.deliveryFee);
+      const existingWallet = walletByProvider.get(g.providerId);
+      const loyalty = calculateLoyaltyCheckout({
+        subtotal,
+        deliveryFee: g.deliveryFee,
+        isClubMember,
+        providerClubDiscountPercent: g.clubDiscountPercent,
+        providerLoyaltyMode: g.loyaltyMode,
+        providerCashbackPercent: g.cashbackPercent,
+        providerPointsPerBrl: g.pointsPerBrl,
+        availableCashback: existingWallet?.cashback ?? 0,
+        availablePoints: existingWallet?.points ?? 0,
+        useCashback: parsed.data.useCashback,
+        usePoints: parsed.data.usePoints,
+        pointValueBrl,
+        maxRedeemPercent,
+      });
+      const totalAmount = loyalty.finalPayableAmount;
       const baseSplit = calculateEcosystemSplit({
         grossAmount: totalAmount,
         method: parsed.data.paymentMethod as PaymentMethod,
@@ -357,6 +419,107 @@ export async function POST(request: Request) {
           .from("products")
           .update({ stock_qty: Math.max(0, it.stockQty - it.quantity) })
           .eq("id", it.productId);
+      }
+
+      // Atualiza carteira de fidelidade (resgate e novos pontos/cashback)
+      if (
+        loyalty.cashbackRedeemed > 0 ||
+        loyalty.pointsRedeemed > 0 ||
+        loyalty.cashbackEarned > 0 ||
+        loyalty.pointsEarned > 0
+      ) {
+        const nextPoints = Math.max(
+          0,
+          (existingWallet?.points ?? 0) -
+            loyalty.pointsRedeemed +
+            loyalty.pointsEarned
+        );
+        const nextCashback = Math.max(
+          0,
+          roundMoney(
+            (existingWallet?.cashback ?? 0) -
+              loyalty.cashbackRedeemed +
+              loyalty.cashbackEarned
+          )
+        );
+        const { data: upsertedWallet } = await serviceClient
+          .from("loyalty_wallets")
+          .upsert(
+            {
+              tutor_id: user.id,
+              provider_id: g.providerId,
+              points_balance: nextPoints,
+              cashback_balance: nextCashback,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: "tutor_id,provider_id" }
+          )
+          .select("id")
+          .single();
+
+        if (upsertedWallet?.id) {
+          const txRows: Array<{
+            wallet_id: string;
+            tutor_id: string;
+            provider_id: string;
+            order_id: string;
+            kind: string;
+            points_delta: number;
+            cashback_delta: number;
+            description: string;
+          }> = [];
+          if (loyalty.cashbackRedeemed > 0) {
+            txRows.push({
+              wallet_id: upsertedWallet.id as string,
+              tutor_id: user.id,
+              provider_id: g.providerId,
+              order_id: createdOrder.id,
+              kind: "redeem_cashback",
+              points_delta: 0,
+              cashback_delta: -loyalty.cashbackRedeemed,
+              description: "Resgate de cashback no pedido",
+            });
+          }
+          if (loyalty.pointsRedeemed > 0) {
+            txRows.push({
+              wallet_id: upsertedWallet.id as string,
+              tutor_id: user.id,
+              provider_id: g.providerId,
+              order_id: createdOrder.id,
+              kind: "redeem_points",
+              points_delta: -loyalty.pointsRedeemed,
+              cashback_delta: 0,
+              description: `Resgate de ${loyalty.pointsRedeemed} pontos (-R$ ${loyalty.pointsDiscountAmount.toFixed(2)})`,
+            });
+          }
+          if (loyalty.cashbackEarned > 0) {
+            txRows.push({
+              wallet_id: upsertedWallet.id as string,
+              tutor_id: user.id,
+              provider_id: g.providerId,
+              order_id: createdOrder.id,
+              kind: "earn_cashback",
+              points_delta: 0,
+              cashback_delta: loyalty.cashbackEarned,
+              description: `Cashback ganho (${g.cashbackPercent}%) na compra`,
+            });
+          }
+          if (loyalty.pointsEarned > 0) {
+            txRows.push({
+              wallet_id: upsertedWallet.id as string,
+              tutor_id: user.id,
+              provider_id: g.providerId,
+              order_id: createdOrder.id,
+              kind: "earn_points",
+              points_delta: loyalty.pointsEarned,
+              cashback_delta: 0,
+              description: `Pontos ganhos na compra (${loyalty.pointsEarned} pts)`,
+            });
+          }
+          if (txRows.length > 0) {
+            await serviceClient.from("loyalty_transactions").insert(txRows);
+          }
+        }
       }
 
       // Notifica a empresa

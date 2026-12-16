@@ -47,6 +47,8 @@ export function CartCheckoutView({
   const [addressNeighborhood, setAddressNeighborhood] = useState("");
   const [addressCity, setAddressCity] = useState("");
   const [partnerCode, setPartnerCode] = useState(initialPartnerCode);
+  const [useCashback, setUseCashback] = useState(true);
+  const [usePoints, setUsePoints] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<
     "pix" | "credit_card" | "boleto"
   >("pix");
@@ -165,6 +167,8 @@ export function CartCheckoutView({
             : undefined,
           paymentMethod,
           partnerCode: partnerCode.trim() || undefined,
+          useCashback,
+          usePoints,
         }),
       });
       const data = await res.json();
@@ -408,6 +412,30 @@ export function CartCheckoutView({
                 {formatCurrencyBRL(grandTotal)}
               </span>
             </div>
+          </div>
+
+          <div className="space-y-1.5 rounded-2xl bg-[#FBF8FD] p-3 text-xs">
+            <label className="flex cursor-pointer items-center gap-2 font-bold text-[#3D0F57]">
+              <input
+                type="checkbox"
+                checked={useCashback}
+                onChange={(e) => setUseCashback(e.target.checked)}
+                className="h-4 w-4 accent-[#22A861]"
+              />
+              Usar saldo de Cashback disponível na loja
+            </label>
+            <label className="flex cursor-pointer items-center gap-2 font-bold text-[#3D0F57]">
+              <input
+                type="checkbox"
+                checked={usePoints}
+                onChange={(e) => setUsePoints(e.target.checked)}
+                className="h-4 w-4 accent-[#5B1A7E]"
+              />
+              Resgatar Pontos acumulados na loja
+            </label>
+            <p className="text-[11px] text-[#6E6A78]">
+              Desconto do Clube AXPet (se ativo) é aplicado automaticamente!
+            </p>
           </div>
 
           <div>

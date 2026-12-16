@@ -1,6 +1,6 @@
 # PROGRESSO — AXPET (Rede Social Pet)
 
-> **Última atualização:** 16/12/2026 — **Etapa C.7 (Assinaturas e Compras Recorrentes no Marketplace) pronta para revisão**
+> **Última atualização:** 16/12/2026 — **Etapa C.8 (Clube de Descontos, Pontos, Cashback e Cachiblack) pronta para revisão**
 > **Metas:** Prévia funcionando até **12/12/2026** | MVP completo até **20/12/2026**
 
 ## Legenda
@@ -132,8 +132,8 @@
 - `[x]` **C.7.2** Checkout recorrente (Asaas/Sandbox), "Minhas Assinaturas" e geração automática de pedidos — *Aprovado e commitado*
 
 ### Etapa C.8 — Clube de Descontos, Pontos, Cashback e Cachiblack
-- `[ ]` **C.8.1** SQL (`club_memberships`, `loyalty_wallets`, `loyalty_transactions`)
-- `[ ]` **C.8.2** Clube no Admin, escolha por empresa, Cachiblack, "Minha Carteira", checkout e teste real de contas
+- `[x]` **C.8.1** SQL (`club_memberships`, `loyalty_wallets`, `loyalty_transactions`) — *Aprovado e commitado*
+- `[x]` **C.8.2** Clube no Admin, escolha por empresa, Cachiblack, "Minha Carteira", checkout e teste real de contas — *Aprovado e commitado*
 
 ### Etapa C.9 — Anúncios e Destaques por Créditos
 - `[ ]` **C.9.1** SQL + gestão de espaços e pacotes de créditos no Admin
