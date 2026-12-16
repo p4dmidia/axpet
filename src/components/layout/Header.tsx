@@ -13,6 +13,7 @@ import {
   HelpCircle,
   LogOut,
   PawPrint,
+  RefreshCw,
   Search,
   ShieldCheck,
   ShoppingBag,
@@ -186,6 +187,14 @@ export function Header({
                   >
                     <ShoppingBag className="h-4 w-4 text-[#FF7A00]" />
                     Meus Pedidos
+                  </Link>
+                  <Link
+                    href="/assinaturas"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold text-[#3D0F57] hover:bg-[#EFE6F7]"
+                  >
+                    <RefreshCw className="h-4 w-4 text-[#22A861]" />
+                    Minhas Assinaturas
                   </Link>
                   <Link
                     href="/ingressos"

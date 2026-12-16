@@ -9,7 +9,8 @@ export type RuntimeEnvKey =
   | "ASAAS_ENV"
   | "ASAAS_WEBHOOK_TOKEN"
   | "GEMINI_API_KEY"
-  | "RESEND_API_KEY";
+  | "RESEND_API_KEY"
+  | "CRON_SECRET";
 
 export function getRuntimeEnv(key: RuntimeEnvKey): string | undefined {
   try {

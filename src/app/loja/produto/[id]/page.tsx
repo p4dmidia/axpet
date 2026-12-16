@@ -4,6 +4,7 @@ import { ArrowLeft, Package, Store, Truck } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { formatCurrencyBRL } from "@/lib/utils";
 import { AddToCartButton } from "@/components/shop/AddToCartButton";
+import { ProductSubscriptionBox } from "@/components/shop/ProductSubscriptionBox";
 
 export const dynamic = "force-dynamic";
 
@@ -15,13 +16,21 @@ export default async function ProdutoDetailPage({
   const { id } = await params;
   const supabase = await createClient();
 
-  const { data: product } = await supabase
-    .from("products")
-    .select(
-      "id, name, description, price, promo_price, stock_qty, image_urls, is_active, categories(name), providers(business_name, slug, offers_pickup, offers_local_delivery, local_delivery_fee, address_city, address_state)"
-    )
-    .eq("id", id)
-    .maybeSingle();
+  const [
+    {
+      data: { user },
+    },
+    { data: product },
+  ] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase
+      .from("products")
+      .select(
+        "id, name, description, price, promo_price, stock_qty, image_urls, is_active, allows_subscription, subscription_discount_percent, categories(name), providers(business_name, slug, offers_pickup, offers_local_delivery, local_delivery_fee, address_city, address_state)"
+      )
+      .eq("id", id)
+      .maybeSingle(),
+  ]);
 
   if (!product || !product.is_active) {
     notFound();
@@ -119,7 +128,26 @@ export default async function ProdutoDetailPage({
             )}
           </div>
 
-          <AddToCartButton productId={product.id} stockQty={product.stock_qty} />
+          <div className="space-y-3">
+            <AddToCartButton productId={product.id} stockQty={product.stock_qty} />
+
+            {product.allows_subscription && prov && (
+              <ProductSubscriptionBox
+                productId={product.id}
+                basePrice={
+                  hasPromo ? Number(product.promo_price) : Number(product.price)
+                }
+                discountPercent={Number(
+                  product.subscription_discount_percent || 0
+                )}
+                stockQty={product.stock_qty}
+                offersPickup={prov.offers_pickup}
+                offersLocalDelivery={prov.offers_local_delivery}
+                localDeliveryFee={Number(prov.local_delivery_fee || 0)}
+                isLoggedIn={Boolean(user)}
+              />
+            )}
+          </div>
         </div>
       </div>
     </div>

@@ -9,6 +9,7 @@ import {
   Package,
   Plus,
   Power,
+  RefreshCw,
   Search,
   Trash2,
   X,
@@ -28,6 +29,8 @@ export interface ProductRow {
   stock_qty: number;
   image_urls: string[];
   is_active: boolean;
+  allows_subscription?: boolean;
+  subscription_discount_percent?: number;
 }
 
 export interface ProductCategoryOpt {
@@ -55,6 +58,8 @@ export function ProductsManager({
   const [promoPrice, setPromoPrice] = useState("");
   const [stockQty, setStockQty] = useState("10");
   const [description, setDescription] = useState("");
+  const [allowsSubscription, setAllowsSubscription] = useState(false);
+  const [subscriptionDiscount, setSubscriptionDiscount] = useState("5");
   const [imageUrls, setImageUrls] = useState<string[]>([]);
 
   const [uploading, setUploading] = useState(false);
@@ -164,9 +169,13 @@ export function ProductsManager({
           stock_qty: Math.max(0, Number(stockQty) || 0),
           image_urls: imageUrls,
           is_active: true,
+          allows_subscription: allowsSubscription,
+          subscription_discount_percent: allowsSubscription
+            ? Math.min(50, Math.max(0, Number(subscriptionDiscount.replace(",", ".")) || 0))
+            : 0,
         })
         .select(
-          "id, category_id, name, description, price, promo_price, stock_qty, image_urls, is_active"
+          "id, category_id, name, description, price, promo_price, stock_qty, image_urls, is_active, allows_subscription, subscription_discount_percent"
         )
         .single();
 
@@ -181,12 +190,47 @@ export function ProductsManager({
       setPromoPrice("");
       setStockQty("10");
       setDescription("");
+      setAllowsSubscription(false);
+      setSubscriptionDiscount("5");
       setImageUrls([]);
       setShowCreateForm(false);
       setSuccess("Produto cadastrado na loja!");
       router.refresh();
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleToggleSubscription(item: ProductRow) {
+    setBusyId(item.id);
+    try {
+      const nextAllows = !item.allows_subscription;
+      const nextDiscount = nextAllows
+        ? Number(item.subscription_discount_percent || 5)
+        : 0;
+      const supabase = createClient();
+      await supabase
+        .from("products")
+        .update({
+          allows_subscription: nextAllows,
+          subscription_discount_percent: nextDiscount,
+        })
+        .eq("id", item.id)
+        .eq("provider_id", providerId);
+      setProducts((prev) =>
+        prev.map((p) =>
+          p.id === item.id
+            ? {
+                ...p,
+                allows_subscription: nextAllows,
+                subscription_discount_percent: nextDiscount,
+              }
+            : p
+        )
+      );
+      router.refresh();
+    } finally {
+      setBusyId(null);
     }
   }
 
@@ -355,6 +399,34 @@ export function ProductsManager({
                 placeholder="Detalhes do produto, indicação de porte/idade..."
                 className="w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] p-3.5 text-sm"
               />
+            </div>
+
+            <div className="grid gap-3 rounded-2xl border border-[#5B1A7E]/15 bg-[#FBF8FD] p-4 sm:grid-cols-2">
+              <label className="flex cursor-pointer items-center gap-2.5 text-xs font-bold text-[#3D0F57]">
+                <input
+                  type="checkbox"
+                  checked={allowsSubscription}
+                  onChange={(e) => setAllowsSubscription(e.target.checked)}
+                  className="h-4 w-4 accent-[#FF7A00]"
+                />
+                Permitir compra recorrente (Assinatura 15/30/45/60 dias)
+              </label>
+              {allowsSubscription && (
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold text-[#3D0F57]">
+                    Desconto para assinantes (%) — 0 a 50
+                  </label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    min="0"
+                    max="50"
+                    value={subscriptionDiscount}
+                    onChange={(e) => setSubscriptionDiscount(e.target.value)}
+                    className="h-9 w-full rounded-xl border border-[#5B1A7E]/20 bg-white px-3 text-sm"
+                  />
+                </div>
+              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
@@ -586,9 +658,29 @@ export function ProductsManager({
                         </span>
                       )}
                     </div>
+                    {p.allows_subscription && (
+                      <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#22A861]/12 px-2.5 py-0.5 text-[10px] font-extrabold text-[#197A46]">
+                        <RefreshCw className="h-3 w-3" />
+                        Assinatura ativa
+                        {Number(p.subscription_discount_percent || 0) > 0
+                          ? ` (-${Number(p.subscription_discount_percent)}%)`
+                          : ""}
+                      </p>
+                    )}
                   </div>
 
-                  <div className="mt-4 flex justify-end gap-1 border-t border-[#5B1A7E]/10 pt-3">
+                  <div className="mt-4 flex flex-wrap justify-end gap-1 border-t border-[#5B1A7E]/10 pt-3">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      loading={busyId === p.id}
+                      onClick={() => handleToggleSubscription(p)}
+                      title="Ativar ou desativar compra recorrente"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5 text-[#197A46]" />
+                      {p.allows_subscription ? "Sem recorr." : "Recorrente"}
+                    </Button>
                     <Button
                       type="button"
                       size="sm"
