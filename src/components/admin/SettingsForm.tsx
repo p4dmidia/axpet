@@ -19,6 +19,10 @@ export interface PlatformSettingsData {
   late_cancellation_refund_percent: number;
   provider_confirm_timeout_hours: number;
   payout_release_days: number;
+  fee_pix_percent: number;
+  fee_credit_card_percent: number;
+  fee_boleto_percent: number;
+  ecosystem_fee_percent: number;
   manual_provider_approval: boolean;
   allowed_pet_cnaes: string;
   story_duration_hours: number;
@@ -82,6 +86,16 @@ export function SettingsForm({
             Number(form.provider_confirm_timeout_hours) || 0
           ),
           payout_release_days: Math.max(0, Number(form.payout_release_days) || 0),
+          fee_pix_percent: Math.max(0, Number(form.fee_pix_percent) || 0),
+          fee_credit_card_percent: Math.max(
+            0,
+            Number(form.fee_credit_card_percent) || 0
+          ),
+          fee_boleto_percent: Math.max(0, Number(form.fee_boleto_percent) || 0),
+          ecosystem_fee_percent: Math.max(
+            0,
+            Number(form.ecosystem_fee_percent) || 0
+          ),
           story_duration_hours: Math.max(
             0,
             Number(form.story_duration_hours) || 0
@@ -197,6 +211,123 @@ export function SettingsForm({
               className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
             />
           </div>
+        </div>
+      </section>
+
+      {/* Taxas do Ecossistema (Pix, Cartão, Boleto + Taxa AXPet) */}
+      <section className="card-axpet space-y-4 p-6">
+        <div>
+          <h2 className="font-display text-xl font-extrabold text-[#5B1A7E]">
+            Taxas do Ecossistema (Vendas, Serviços e Assinaturas)
+          </h2>
+          <p className="mt-1 text-xs text-[#6E6A78]">
+            Em toda venda são descontados do prestador/loja a{" "}
+            <strong>taxa do meio de pagamento</strong> + a{" "}
+            <strong>taxa do ecossistema AXPet</strong>.
+          </p>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Taxa Pix (%)
+            </label>
+            <input
+              type="number"
+              step="0.01"
+              min={0}
+              max={50}
+              value={form.fee_pix_percent}
+              onChange={(e) =>
+                setField("fee_pix_percent", Number(e.target.value))
+              }
+              className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Taxa Cartão de Crédito (%)
+            </label>
+            <input
+              type="number"
+              step="0.01"
+              min={0}
+              max={50}
+              value={form.fee_credit_card_percent}
+              onChange={(e) =>
+                setField("fee_credit_card_percent", Number(e.target.value))
+              }
+              className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Taxa Boleto (%)
+            </label>
+            <input
+              type="number"
+              step="0.01"
+              min={0}
+              max={50}
+              value={form.fee_boleto_percent}
+              onChange={(e) =>
+                setField("fee_boleto_percent", Number(e.target.value))
+              }
+              className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Taxa Ecossistema AXPet (%)
+            </label>
+            <input
+              type="number"
+              step="0.01"
+              min={0}
+              max={50}
+              value={form.ecosystem_fee_percent}
+              onChange={(e) =>
+                setField("ecosystem_fee_percent", Number(e.target.value))
+              }
+              className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
+            />
+          </div>
+        </div>
+
+        <div className="grid gap-2 rounded-2xl bg-[#FBF8FD] p-3.5 text-xs font-bold text-[#5B1A7E] sm:grid-cols-3">
+          <span>
+            Pix total:{" "}
+            {(
+              Number(form.fee_pix_percent || 0) +
+              Number(form.ecosystem_fee_percent || 0)
+            )
+              .toFixed(2)
+              .replace(".", ",")}
+            %
+          </span>
+          <span>
+            Cartão total:{" "}
+            {(
+              Number(form.fee_credit_card_percent || 0) +
+              Number(form.ecosystem_fee_percent || 0)
+            )
+              .toFixed(2)
+              .replace(".", ",")}
+            %
+          </span>
+          <span>
+            Boleto total:{" "}
+            {(
+              Number(form.fee_boleto_percent || 0) +
+              Number(form.ecosystem_fee_percent || 0)
+            )
+              .toFixed(2)
+              .replace(".", ",")}
+            %
+          </span>
         </div>
       </section>
 

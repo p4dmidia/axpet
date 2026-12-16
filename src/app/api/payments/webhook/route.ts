@@ -58,6 +58,13 @@ export async function POST(request: Request) {
       .update({ status: nextStatus, updated_at: new Date().toISOString() })
       .eq("id", payment.id);
 
+    if (nextStatus === "confirmed" || nextStatus === "refunded") {
+      await supabase
+        .from("sale_splits")
+        .update({ status: nextStatus })
+        .eq("payment_id", payment.id);
+    }
+
     const entityPaymentStatus =
       nextStatus === "confirmed"
         ? "paid"

@@ -112,8 +112,8 @@
 - `[x]` **C.2.2** Central de Ajuda por perfil + Tour interativo guiado por perfil — *Aprovado e commitado*
 
 ### Etapa C.3 — Taxas do Ecossistema + Registro de Divisão de Vendas (3.1)
-- `[ ]` **C.3.1** SQL (`sale_splits` + taxas Pix 0,99%, Cartão 4,99%, Boleto 3,99%, Ecossistema 10%) e Configurações
-- `[ ]` **C.3.2** Motor de divisão em vendas/agendamentos/boleto + teste real centavo por centavo
+- `[x]` **C.3.1** SQL (`sale_splits` + taxas Pix 0,99%, Cartão 4,99%, Boleto 3,99%, Ecossistema 10%) e Configurações — *Aprovado e commitado*
+- `[x]` **C.3.2** Motor de divisão em vendas/agendamentos/boleto + teste real centavo por centavo — *Aprovado e commitado*
 
 ### Etapa C.4 — Programa de Parceiros "Exército AXPet" (Parte 1)
 - `[ ]` **C.4.1** SQL (`partner_plans`, `partners`, `partner_commissions`, `partner_materials`)

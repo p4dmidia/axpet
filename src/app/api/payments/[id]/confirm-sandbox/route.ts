@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { isAsaasConfigured } from "@/lib/asaas";
 
 export async function POST(
@@ -45,6 +45,12 @@ export async function POST(
       .from("payments")
       .update({ status: "confirmed", updated_at: new Date().toISOString() })
       .eq("id", payment.id);
+
+    const admin = createAdminClient();
+    await admin
+      .from("sale_splits")
+      .update({ status: "confirmed" })
+      .eq("payment_id", payment.id);
 
     if (payment.reference_type === "appointment") {
       await supabase

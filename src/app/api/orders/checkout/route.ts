@@ -7,6 +7,12 @@ import {
   ensureAsaasCustomer,
   isAsaasConfigured,
 } from "@/lib/asaas";
+import {
+  calculateEcosystemSplit,
+  DEFAULT_ECOSYSTEM_FEES,
+  roundMoney,
+  type PaymentMethod,
+} from "@/lib/ecosystem-fees";
 
 const checkoutSchema = z.object({
   deliveryByProvider: z.record(z.enum(["pickup", "local_delivery"])),
@@ -20,7 +26,7 @@ const checkoutSchema = z.object({
       state: z.string().optional(),
     })
     .optional(),
-  paymentMethod: z.enum(["pix", "credit_card"]),
+  paymentMethod: z.enum(["pix", "credit_card", "boleto"]),
 });
 
 export async function POST(request: Request) {
@@ -169,31 +175,72 @@ export async function POST(request: Request) {
     const checkoutGroupId = crypto.randomUUID();
     const serviceClient = createAdminClient();
 
+    // Busca taxas do ecossistema e prazo de liberação na Config antes de calcular os pedidos
+    const [{ data: settings }, { data: profile }] = await Promise.all([
+      supabase
+        .from("platform_settings")
+        .select(
+          "payout_release_days, fee_pix_percent, fee_credit_card_percent, fee_boleto_percent, ecosystem_fee_percent"
+        )
+        .eq("id", 1)
+        .maybeSingle(),
+      supabase
+        .from("profiles")
+        .select("full_name, email")
+        .eq("id", user.id)
+        .maybeSingle(),
+    ]);
+
+    const feeConfig = {
+      fee_pix_percent: Number(
+        settings?.fee_pix_percent ?? DEFAULT_ECOSYSTEM_FEES.fee_pix_percent
+      ),
+      fee_credit_card_percent: Number(
+        settings?.fee_credit_card_percent ??
+          DEFAULT_ECOSYSTEM_FEES.fee_credit_card_percent
+      ),
+      fee_boleto_percent: Number(
+        settings?.fee_boleto_percent ??
+          DEFAULT_ECOSYSTEM_FEES.fee_boleto_percent
+      ),
+      ecosystem_fee_percent: Number(
+        settings?.ecosystem_fee_percent ??
+          DEFAULT_ECOSYSTEM_FEES.ecosystem_fee_percent
+      ),
+    };
+
     let grandTotal = 0;
-    let grandCommission = 0;
+    let grandPaymentFee = 0;
+    let grandEcosystemFee = 0;
+    let grandTotalFee = 0;
     let grandProviderNet = 0;
     const singleGroup = groups.size === 1 ? Array.from(groups.values())[0] : null;
+    const createdSplitsPayload: Array<{
+      orderId: string;
+      providerId: string;
+      providerName: string;
+      split: ReturnType<typeof calculateEcosystemSplit>;
+    }> = [];
 
     for (const g of groups.values()) {
       const subtotal = g.items.reduce(
         (acc, it) => acc + it.unitPrice * it.quantity,
         0
       );
-      const commissionAmount = g.items.reduce(
-        (acc, it) =>
-          acc +
-          (it.commissionPercent > 0
-            ? (it.unitPrice * it.quantity * it.commissionPercent) / 100
-            : 0),
-        0
-      );
-      const totalAmount = Number((subtotal + g.deliveryFee).toFixed(2));
-      const commRounded = Number(commissionAmount.toFixed(2));
-      const providerAmount = Number((totalAmount - commRounded).toFixed(2));
+      const totalAmount = roundMoney(subtotal + g.deliveryFee);
+      const split = calculateEcosystemSplit({
+        grossAmount: totalAmount,
+        method: parsed.data.paymentMethod as PaymentMethod,
+        config: feeConfig,
+      });
 
-      grandTotal += totalAmount;
-      grandCommission += commRounded;
-      grandProviderNet += providerAmount;
+      grandTotal = roundMoney(grandTotal + split.grossAmount);
+      grandPaymentFee = roundMoney(grandPaymentFee + split.paymentFeeAmount);
+      grandEcosystemFee = roundMoney(
+        grandEcosystemFee + split.ecosystemFeeAmount
+      );
+      grandTotalFee = roundMoney(grandTotalFee + split.totalFeeAmount);
+      grandProviderNet = roundMoney(grandProviderNet + split.providerNetAmount);
 
       const { data: createdOrder, error: ordErr } = await supabase
         .from("orders")
@@ -206,11 +253,11 @@ export async function POST(request: Request) {
             g.deliveryMethod === "local_delivery"
               ? parsed.data.deliveryAddress ?? null
               : null,
-          subtotal: Number(subtotal.toFixed(2)),
+          subtotal: roundMoney(subtotal),
           delivery_fee: g.deliveryFee,
-          total_amount: totalAmount,
-          commission_amount: commRounded,
-          provider_amount: providerAmount,
+          total_amount: split.grossAmount,
+          commission_amount: split.totalFeeAmount,
+          provider_amount: split.providerNetAmount,
           status: "new",
           payment_status: "pending",
         })
@@ -224,6 +271,13 @@ export async function POST(request: Request) {
         );
       }
 
+      createdSplitsPayload.push({
+        orderId: createdOrder.id,
+        providerId: g.providerId,
+        providerName: g.providerName,
+        split,
+      });
+
       await supabase.from("order_items").insert(
         g.items.map((it) => ({
           order_id: createdOrder.id,
@@ -231,7 +285,7 @@ export async function POST(request: Request) {
           product_name: it.productName,
           quantity: it.quantity,
           unit_price: it.unitPrice,
-          commission_percent: it.commissionPercent,
+          commission_percent: split.ecosystemFeePercent,
         }))
       );
 
@@ -247,31 +301,24 @@ export async function POST(request: Request) {
       await supabase.from("notifications").insert({
         user_id: g.providerUserId,
         title: "Novo pedido na sua loja!",
-        body: `Você recebeu um pedido de ${g.items.length} item(ns) no valor de R$ ${totalAmount.toFixed(
+        body: `Você recebeu um pedido de ${g.items.length} item(ns) no valor de R$ ${split.grossAmount.toFixed(
           2
-        )}.`,
+        )} (repasse líquido R$ ${split.providerNetAmount.toFixed(2)}).`,
         link_url: "/painel/pedidos",
       });
     }
-
-    // Cria pagamento único do checkout_group_id
-    const [{ data: settings }, { data: profile }] = await Promise.all([
-      supabase
-        .from("platform_settings")
-        .select("payout_release_days")
-        .eq("id", 1)
-        .maybeSingle(),
-      supabase
-        .from("profiles")
-        .select("full_name, email")
-        .eq("id", user.id)
-        .maybeSingle(),
-    ]);
 
     const releaseDays = Number(settings?.payout_release_days ?? 2);
     const releaseAt = new Date(
       Date.now() + releaseDays * 24 * 60 * 60 * 1000
     ).toISOString();
+
+    const billingType =
+      parsed.data.paymentMethod === "pix"
+        ? "PIX"
+        : parsed.data.paymentMethod === "credit_card"
+        ? "CREDIT_CARD"
+        : "BOLETO";
 
     let gatewayPaymentId: string | null = `sandbox_order_${Date.now()}`;
     let pixQrCode: string | null = null;
@@ -285,8 +332,7 @@ export async function POST(request: Request) {
       });
       const charge = await createAsaasCharge({
         customerId,
-        billingType:
-          parsed.data.paymentMethod === "pix" ? "PIX" : "CREDIT_CARD",
+        billingType,
         value: grandTotal,
         description: `AXPET Loja — Pedido (${groups.size} loja${
           groups.size > 1 ? "s" : ""
@@ -303,9 +349,12 @@ export async function POST(request: Request) {
       pixCopyPaste = `00020126580014BR.GOV.BCB.PIX0136axpet-loja-${checkoutGroupId.slice(
         0,
         8
-      )}5204000053039865406${grandTotal.toFixed(2)}5802BR5913AXPET SANDBOX6009SAO PAULO6304AXPT`;
+      )}5204000053039865406${grandTotal.toFixed(
+        2
+      )}5802BR5913AXPET SANDBOX6009SAO PAULO6304AXPT`;
     }
 
+    const firstSplit = createdSplitsPayload[0]?.split;
     const { data: payment, error: payErr } = await supabase
       .from("payments")
       .insert({
@@ -316,9 +365,13 @@ export async function POST(request: Request) {
         gateway: "asaas",
         gateway_payment_id: gatewayPaymentId,
         method: parsed.data.paymentMethod,
-        amount_total: Number(grandTotal.toFixed(2)),
-        platform_fee: Number(grandCommission.toFixed(2)),
-        provider_net: Number(grandProviderNet.toFixed(2)),
+        amount_total: grandTotal,
+        platform_fee: grandTotalFee,
+        payment_fee_percent: firstSplit?.paymentFeePercent ?? 0,
+        payment_fee_amount: grandPaymentFee,
+        ecosystem_fee_percent: firstSplit?.ecosystemFeePercent ?? 0,
+        ecosystem_fee_amount: grandEcosystemFee,
+        provider_net: grandProviderNet,
         status: "pending",
         pix_qr_code: pixQrCode,
         pix_copy_paste: pixCopyPaste,
@@ -334,6 +387,33 @@ export async function POST(request: Request) {
         { status: 500 }
       );
     }
+
+    // Grava livro-razão sale_splits (1 registro por loja no pedido)
+    await serviceClient.from("sale_splits").insert(
+      createdSplitsPayload.map((item) => ({
+        payment_id: payment.id,
+        reference_type: "order",
+        reference_id: item.orderId,
+        provider_id: item.providerId,
+        payer_id: user.id,
+        payment_method: parsed.data.paymentMethod,
+        gross_amount: item.split.grossAmount,
+        payment_fee_percent: item.split.paymentFeePercent,
+        payment_fee_amount: item.split.paymentFeeAmount,
+        ecosystem_fee_percent: item.split.ecosystemFeePercent,
+        ecosystem_fee_amount: item.split.ecosystemFeeAmount,
+        provider_net_amount: item.split.providerNetAmount,
+        partner_commissions_total: item.split.partnerCommissionsTotal,
+        axpet_net_amount: item.split.axpetNetAmount,
+        status: "pending",
+        breakdown: {
+          checkout_group_id: checkoutGroupId,
+          provider_name: item.providerName,
+          total_fee_percent: item.split.totalFeePercent,
+          total_fee_amount: item.split.totalFeeAmount,
+        },
+      }))
+    );
 
     const res = NextResponse.json({
       paymentId: payment.id,

@@ -39,6 +39,10 @@ export default async function AdminConfiguracoesPage() {
       data?.provider_confirm_timeout_hours ?? 12
     ),
     payout_release_days: Number(data?.payout_release_days ?? 2),
+    fee_pix_percent: Number(data?.fee_pix_percent ?? 0.99),
+    fee_credit_card_percent: Number(data?.fee_credit_card_percent ?? 4.99),
+    fee_boleto_percent: Number(data?.fee_boleto_percent ?? 3.99),
+    ecosystem_fee_percent: Number(data?.ecosystem_fee_percent ?? 10),
     manual_provider_approval: Boolean(data?.manual_provider_approval ?? true),
     allowed_pet_cnaes:
       data?.allowed_pet_cnaes ??

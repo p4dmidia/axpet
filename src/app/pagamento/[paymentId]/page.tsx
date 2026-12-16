@@ -28,7 +28,7 @@ export default async function PagamentoPage({
   const { data: payment } = await supabase
     .from("payments")
     .select(
-      "id, reference_type, method, amount_total, platform_fee, provider_net, status, pix_qr_code, pix_copy_paste, invoice_url"
+      "id, reference_type, method, amount_total, platform_fee, payment_fee_percent, payment_fee_amount, ecosystem_fee_percent, ecosystem_fee_amount, provider_net, status, pix_qr_code, pix_copy_paste, invoice_url"
     )
     .eq("id", paymentId)
     .eq("payer_id", currentUser.userId)
@@ -41,9 +41,13 @@ export default async function PagamentoPage({
   const checkoutData: CheckoutPaymentData = {
     id: payment.id,
     reference_type: payment.reference_type as "appointment" | "order_group",
-    method: payment.method as "pix" | "credit_card",
+    method: payment.method as "pix" | "credit_card" | "boleto",
     amount_total: Number(payment.amount_total || 0),
     platform_fee: Number(payment.platform_fee || 0),
+    payment_fee_percent: Number(payment.payment_fee_percent || 0),
+    payment_fee_amount: Number(payment.payment_fee_amount || 0),
+    ecosystem_fee_percent: Number(payment.ecosystem_fee_percent || 0),
+    ecosystem_fee_amount: Number(payment.ecosystem_fee_amount || 0),
     provider_net: Number(payment.provider_net || 0),
     status: payment.status as "pending" | "confirmed" | "failed" | "refunded",
     pix_qr_code: payment.pix_qr_code,

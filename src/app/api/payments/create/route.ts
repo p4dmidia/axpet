@@ -1,16 +1,21 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 import {
   createAsaasCharge,
   ensureAsaasCustomer,
   isAsaasConfigured,
 } from "@/lib/asaas";
+import {
+  calculateEcosystemSplit,
+  DEFAULT_ECOSYSTEM_FEES,
+  type PaymentMethod,
+} from "@/lib/ecosystem-fees";
 
 const createPaymentSchema = z.object({
   reference_type: z.enum(["appointment", "order_group"]),
   reference_id: z.string().uuid("Referência inválida."),
-  method: z.enum(["pix", "credit_card"]),
+  method: z.enum(["pix", "credit_card", "boleto"]),
 });
 
 export async function POST(request: Request) {
@@ -35,11 +40,13 @@ export async function POST(request: Request) {
 
     const { reference_type, reference_id, method } = parsed.data;
 
-    // Busca prazo de liberação de repasse na Config (0 = imediato)
+    // Busca taxas do ecossistema e prazo de liberação na Config
     const [{ data: settings }, { data: profile }] = await Promise.all([
       supabase
         .from("platform_settings")
-        .select("payout_release_days")
+        .select(
+          "payout_release_days, fee_pix_percent, fee_credit_card_percent, fee_boleto_percent, ecosystem_fee_percent"
+        )
         .eq("id", 1)
         .maybeSingle(),
       supabase
@@ -49,14 +56,30 @@ export async function POST(request: Request) {
         .maybeSingle(),
     ]);
 
+    const feeConfig = {
+      fee_pix_percent: Number(
+        settings?.fee_pix_percent ?? DEFAULT_ECOSYSTEM_FEES.fee_pix_percent
+      ),
+      fee_credit_card_percent: Number(
+        settings?.fee_credit_card_percent ??
+          DEFAULT_ECOSYSTEM_FEES.fee_credit_card_percent
+      ),
+      fee_boleto_percent: Number(
+        settings?.fee_boleto_percent ??
+          DEFAULT_ECOSYSTEM_FEES.fee_boleto_percent
+      ),
+      ecosystem_fee_percent: Number(
+        settings?.ecosystem_fee_percent ??
+          DEFAULT_ECOSYSTEM_FEES.ecosystem_fee_percent
+      ),
+    };
+
     const releaseDays = Number(settings?.payout_release_days ?? 2);
     const releaseAt = new Date(
       Date.now() + releaseDays * 24 * 60 * 60 * 1000
     ).toISOString();
 
     let amountTotal = 0;
-    let platformFee = 0;
-    let providerNet = 0;
     let providerId: string | null = null;
     let providerWalletId: string | null = null;
     let description = "Pagamento AXPET";
@@ -65,7 +88,7 @@ export async function POST(request: Request) {
       const { data: appt } = await supabase
         .from("appointments")
         .select(
-          "id, tutor_id, provider_id, price_total, commission_amount, provider_amount, providers(business_name, asaas_wallet_id), services(name)"
+          "id, tutor_id, provider_id, price_total, providers(business_name, asaas_wallet_id), services(name)"
         )
         .eq("id", reference_id)
         .eq("tutor_id", user.id)
@@ -85,18 +108,15 @@ export async function POST(request: Request) {
       const srv = appt.services as unknown as { name: string } | null;
 
       amountTotal = Number(appt.price_total || 0);
-      platformFee = Number(appt.commission_amount || 0);
-      providerNet = Number(appt.provider_amount || 0);
       providerId = appt.provider_id;
       providerWalletId = prov?.asaas_wallet_id ?? null;
       description = `AXPET — ${srv?.name ?? "Serviço"} (${
         prov?.business_name ?? ""
       })`;
     } else {
-      // order_group (usado na Etapa 9 - E-commerce Pet)
       const { data: orders } = await supabase
         .from("orders")
-        .select("id, provider_id, total_amount, commission_amount, provider_amount")
+        .select("id, provider_id, total_amount")
         .eq("checkout_group_id", reference_id)
         .eq("tutor_id", user.id);
 
@@ -108,51 +128,58 @@ export async function POST(request: Request) {
       }
 
       amountTotal = orders.reduce((acc, o) => acc + Number(o.total_amount), 0);
-      platformFee = orders.reduce(
-        (acc, o) => acc + Number(o.commission_amount),
-        0
-      );
-      providerNet = orders.reduce(
-        (acc, o) => acc + Number(o.provider_amount),
-        0
-      );
       providerId = orders.length === 1 ? orders[0].provider_id : null;
       description = `AXPET Loja — Pedido (${orders.length} ${
         orders.length === 1 ? "loja" : "lojas"
       })`;
     }
 
+    // Calcula divisão exata: taxa do meio de pagamento + taxa do ecossistema (10%)
+    const split = calculateEcosystemSplit({
+      grossAmount: amountTotal,
+      method: method as PaymentMethod,
+      config: feeConfig,
+    });
+
+    const billingType =
+      method === "pix"
+        ? "PIX"
+        : method === "credit_card"
+        ? "CREDIT_CARD"
+        : "BOLETO";
+
     let gatewayPaymentId: string | null = null;
     let pixQrCode: string | null = null;
     let pixCopyPaste: string | null = null;
     let invoiceUrl: string | null = null;
 
-    if (isAsaasConfigured() && amountTotal > 0) {
+    if (isAsaasConfigured() && split.grossAmount > 0) {
       const customerId = await ensureAsaasCustomer({
         name: profile?.full_name || "Tutor AXPET",
         email: profile?.email || user.email || "cliente@axpet.com.br",
       });
       const charge = await createAsaasCharge({
         customerId,
-        billingType: method === "pix" ? "PIX" : "CREDIT_CARD",
-        value: amountTotal,
+        billingType,
+        value: split.grossAmount,
         description,
         externalReference: `${reference_type}:${reference_id}`,
         providerWalletId,
-        providerNetValue: providerNet,
+        providerNetValue: split.providerNetAmount,
       });
       gatewayPaymentId = charge.gatewayPaymentId;
       pixQrCode = charge.pixQrCode;
       pixCopyPaste = charge.pixCopyPaste;
       invoiceUrl = charge.invoiceUrl;
     } else {
-      // Modo Sandbox local (quando ASAAS_API_KEY ainda não foi informada)
       gatewayPaymentId = `sandbox_${Date.now()}`;
       if (method === "pix") {
         pixCopyPaste = `00020126580014BR.GOV.BCB.PIX0136axpet-sandbox-${reference_id.slice(
           0,
           8
-        )}5204000053039865406${amountTotal.toFixed(2)}5802BR5913AXPET SANDBOX6009SAO PAULO6304AXPT`;
+        )}5204000053039865406${split.grossAmount.toFixed(
+          2
+        )}5802BR5913AXPET SANDBOX6009SAO PAULO6304AXPT`;
       }
     }
 
@@ -166,10 +193,14 @@ export async function POST(request: Request) {
         gateway: "asaas",
         gateway_payment_id: gatewayPaymentId,
         method,
-        amount_total: amountTotal,
-        platform_fee: platformFee,
-        provider_net: providerNet,
-        status: amountTotal === 0 ? "confirmed" : "pending",
+        amount_total: split.grossAmount,
+        platform_fee: split.totalFeeAmount,
+        payment_fee_percent: split.paymentFeePercent,
+        payment_fee_amount: split.paymentFeeAmount,
+        ecosystem_fee_percent: split.ecosystemFeePercent,
+        ecosystem_fee_amount: split.ecosystemFeeAmount,
+        provider_net: split.providerNetAmount,
+        status: split.grossAmount === 0 ? "confirmed" : "pending",
         pix_qr_code: pixQrCode,
         pix_copy_paste: pixCopyPaste,
         invoice_url: invoiceUrl,
@@ -185,11 +216,39 @@ export async function POST(request: Request) {
       );
     }
 
+    // Grava no livro-razão sale_splits (para onde foi cada centavo)
+    const admin = createAdminClient();
+    await admin.from("sale_splits").insert({
+      payment_id: payment.id,
+      reference_type,
+      reference_id,
+      provider_id: providerId,
+      payer_id: user.id,
+      payment_method: method,
+      gross_amount: split.grossAmount,
+      payment_fee_percent: split.paymentFeePercent,
+      payment_fee_amount: split.paymentFeeAmount,
+      ecosystem_fee_percent: split.ecosystemFeePercent,
+      ecosystem_fee_amount: split.ecosystemFeeAmount,
+      provider_net_amount: split.providerNetAmount,
+      partner_commissions_total: split.partnerCommissionsTotal,
+      axpet_net_amount: split.axpetNetAmount,
+      status: split.grossAmount === 0 ? "confirmed" : "pending",
+      breakdown: {
+        description,
+        total_fee_percent: split.totalFeePercent,
+        total_fee_amount: split.totalFeeAmount,
+      },
+    });
+
     if (reference_type === "appointment") {
       await supabase
         .from("appointments")
         .update({
-          payment_status: amountTotal === 0 ? "paid" : "pending",
+          commission_percent: split.totalFeePercent,
+          commission_amount: split.totalFeeAmount,
+          provider_amount: split.providerNetAmount,
+          payment_status: split.grossAmount === 0 ? "paid" : "pending",
         })
         .eq("id", reference_id)
         .eq("tutor_id", user.id);
@@ -197,6 +256,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       payment,
+      split,
       sandbox: !isAsaasConfigured(),
     });
   } catch (err) {

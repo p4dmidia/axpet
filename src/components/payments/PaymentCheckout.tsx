@@ -19,9 +19,13 @@ import { Button } from "@/components/ui/Button";
 export interface CheckoutPaymentData {
   id: string;
   reference_type: "appointment" | "order_group";
-  method: "pix" | "credit_card";
+  method: "pix" | "credit_card" | "boleto";
   amount_total: number;
   platform_fee: number;
+  payment_fee_percent?: number;
+  payment_fee_amount?: number;
+  ecosystem_fee_percent?: number;
+  ecosystem_fee_amount?: number;
   provider_net: number;
   status: "pending" | "confirmed" | "failed" | "refunded";
   pix_qr_code: string | null;
@@ -90,7 +94,13 @@ export function PaymentCheckout({
           <strong className="text-[#FF7A00]">
             {formatCurrencyBRL(payment.amount_total)}
           </strong>{" "}
-          via {payment.method === "pix" ? "PIX" : "Cartão de Crédito"}.
+          via{" "}
+          {payment.method === "pix"
+            ? "PIX"
+            : payment.method === "boleto"
+            ? "Boleto"
+            : "Cartão de Crédito"}
+          .
         </p>
         <div className="mt-6">
           <Link
@@ -114,7 +124,11 @@ export function PaymentCheckout({
             ) : (
               <CreditCard className="h-3.5 w-3.5 text-[#FF7A00]" />
             )}
-            {payment.method === "pix" ? "Pagamento via PIX" : "Cartão de Crédito"}
+            {payment.method === "pix"
+              ? "Pagamento via PIX"
+              : payment.method === "boleto"
+              ? "Pagamento via Boleto"
+              : "Cartão de Crédito"}
           </span>
           <h1 className="font-display mt-2 text-3xl font-extrabold text-[#5B1A7E]">
             {formatCurrencyBRL(payment.amount_total)}
@@ -202,12 +216,30 @@ export function PaymentCheckout({
         </Button>
       )}
 
-      <div className="rounded-2xl bg-[#EFE6F7]/60 p-3.5 text-xs text-[#5B1A7E]">
-        <strong>Divisão automática (Split):</strong> repasse líquido ao
-        profissional/empresa de{" "}
-        <strong>{formatCurrencyBRL(payment.provider_net)}</strong> • taxa da
-        plataforma:{" "}
-        <strong>{formatCurrencyBRL(payment.platform_fee)}</strong>.
+      <div className="space-y-1 rounded-2xl bg-[#EFE6F7]/60 p-3.5 text-xs text-[#5B1A7E]">
+        <p className="font-extrabold">Divisão transparente (Split AXPet):</p>
+        <p>
+          Repasse líquido ao profissional/empresa:{" "}
+          <strong>{formatCurrencyBRL(payment.provider_net)}</strong>
+        </p>
+        {(payment.payment_fee_amount ?? 0) > 0 ||
+        (payment.ecosystem_fee_amount ?? 0) > 0 ? (
+          <p>
+            Taxa financeira ({payment.payment_fee_percent ?? 0}%):{" "}
+            <strong>
+              {formatCurrencyBRL(payment.payment_fee_amount ?? 0)}
+            </strong>{" "}
+            • Taxa ecossistema ({payment.ecosystem_fee_percent ?? 0}%):{" "}
+            <strong>
+              {formatCurrencyBRL(payment.ecosystem_fee_amount ?? 0)}
+            </strong>
+          </p>
+        ) : (
+          <p>
+            Taxas totais:{" "}
+            <strong>{formatCurrencyBRL(payment.platform_fee)}</strong>
+          </p>
+        )}
       </div>
     </div>
   );

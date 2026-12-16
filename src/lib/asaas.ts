@@ -74,7 +74,7 @@ export async function createAsaasCharge({
   providerNetValue,
 }: {
   customerId: string;
-  billingType: "PIX" | "CREDIT_CARD";
+  billingType: "PIX" | "CREDIT_CARD" | "BOLETO";
   value: number;
   description: string;
   externalReference: string;
