@@ -1,6 +1,6 @@
 # PROGRESSO — AXPET (Rede Social Pet)
 
-> **Última atualização:** 11/12/2026 — **MVP + 4 AJUSTES PÓS-REUNIÃO 100% CONCLUÍDOS!**
+> **Última atualização:** 16/12/2026 — **Bloco C (Novas Demandas) planejado — aguardando aprovação!**
 > **Metas:** Prévia funcionando até **12/12/2026** | MVP completo até **20/12/2026**
 
 ## Legenda
@@ -98,3 +98,60 @@
 - `[x]` **19.1** SQL de Co-tutores (`SETUP_COTUTORES.sql`) — *Executado no Supabase*
 - `[x]` **19.2** Convite, aceite e gestão de co-tutores em `/perfil/pets` e `/perfil/pets/[id]/editar` — *Aprovado e commitado*
 - `[x]` **19.3** Permissões do co-tutor na rede social, página pública, carteirinha e agendamentos — *Aprovado e commitado*
+
+---
+
+## BLOCO C — EXPANSÃO DO ECOSSISTEMA AXPET (Meta: 20/12/2026)
+
+### Etapa C.1 — Geolocalização + Links TelePet e Revista Online
+- `[x]` **C.1.1** Links editáveis da TelePet e Revista Online no Admin, menu, Home e Comunidade — *Aprovado e commitado*
+- `[x]` **C.1.2** Geolocalização em tempo real com distância em km e recomendação de locais próximos — *Aprovado e commitado*
+
+### Etapa C.2 — Fale Conosco + Central de Ajuda + Tour Guiado
+- `[ ]` **C.2.1** Fale Conosco com sugestões + gestão/resposta no Admin
+- `[ ]` **C.2.2** Central de Ajuda por perfil + Tour interativo guiado por perfil
+
+### Etapa C.3 — Taxas do Ecossistema + Registro de Divisão de Vendas (3.1)
+- `[ ]` **C.3.1** SQL (`sale_splits` + taxas Pix 0,99%, Cartão 4,99%, Boleto 3,99%, Ecossistema 10%) e Configurações
+- `[ ]` **C.3.2** Motor de divisão em vendas/agendamentos/boleto + teste real centavo por centavo
+
+### Etapa C.4 — Programa de Parceiros "Exército AXPet" (Parte 1)
+- `[ ]` **C.4.1** SQL (`partner_plans`, `partners`, `partner_commissions`, `partner_materials`)
+- `[ ]` **C.4.2** Página pública `/parceiros`, cadastro, planos pagos (Asaas), aprovação Admin, link/cupom e cookie de indicação
+
+### Etapa C.5 — Programa de Parceiros: Comissões MMN 3 Níveis e Painéis (Parte 2)
+- `[ ]` **C.5.1** Motor de comissões (3% / 2% / 1% + níveis 2 e 3 em 0%, trava ≤ 10%, inativo, estorno)
+- `[ ]` **C.5.2** Painel do Parceiro (árvore 3 níveis) + Comissões a Pagar no Admin + teste real de contas
+
+### Etapa C.6 — Eventos e Ingressos (Comunidade Pet)
+- `[ ]` **C.6.1** SQL + cadastro de promotor/evento + aprovação/recusa no Admin
+- `[ ]` **C.6.2** Compra com taxa (somar/descontar), Meus Ingressos com QR Code, Check-in e teste real de contas
+
+### Etapa C.7 — Assinaturas e Compras Recorrentes (Marketplace)
+- `[ ]` **C.7.1** SQL + configuração de assinatura por produto (15/30/45/60 dias e desconto)
+- `[ ]` **C.7.2** Checkout recorrente (Asaas), "Minhas Assinaturas" e geração automática de pedidos
+
+### Etapa C.8 — Clube de Descontos, Pontos, Cashback e Cachiblack
+- `[ ]` **C.8.1** SQL (`club_memberships`, `loyalty_wallets`, `loyalty_transactions`)
+- `[ ]` **C.8.2** Clube no Admin, escolha por empresa, Cachiblack, "Minha Carteira", checkout e teste real de contas
+
+### Etapa C.9 — Anúncios e Destaques por Créditos
+- `[ ]` **C.9.1** SQL + gestão de espaços e pacotes de créditos no Admin
+- `[ ]` **C.9.2** Compra/uso de créditos no Painel da Empresa + destaques na Home, Busca e Loja
+
+### Etapa C.10 — Frete Próprio + Entrega Rápida (Uber/99)
+- `[ ]` **C.10.1** Regras de frete próprio por empresa + opção Entrega Rápida preparada no checkout
+
+### Etapa C.11 — Caramelo IA para Usuários + Base de Conhecimento
+- `[ ]` **C.11.1** SQL + Base de conhecimento editável no Admin (texto, `.txt` e `.pdf`)
+- `[ ]` **C.11.2** Motor evoluído (serviços, produtos, eventos, FAQ, base de conhecimento e TelePet em sintomas)
+
+### Etapa C.12 — Caramelo Admin
+- `[ ]` **C.12.1** SQL + consultas whitelist somente-leitura + travas de segurança obrigatórias
+- `[ ]` **C.12.2** Chat exclusivo no Admin com regras visíveis e histórico salvo no banco
+
+### Etapa C.13 — Teste Geral Ponta a Ponta (Mobile + Desktop)
+- `[ ]` **C.13.1** Regressão completa de tudo (antigo + novo), `tsc`, `eslint` e build Cloudflare
+
+### Etapa C.14 — Virada para Produção com Chaves Reais
+- `[ ]` **C.14.1** Configurar chaves finais (Asaas, IA, Google Login, Resend), validar e publicar em produção

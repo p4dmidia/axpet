@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Briefcase,
   Building2,
@@ -84,6 +84,7 @@ export function ServicesExplorer({
   initialQuery,
   initialCategory,
   initialType,
+  initialNearMe = false,
 }: {
   providers: SearchProviderItem[];
   categories: SearchCategory[];
@@ -91,6 +92,7 @@ export function ServicesExplorer({
   initialQuery: string;
   initialCategory: string;
   initialType: string;
+  initialNearMe?: boolean;
 }) {
   const [query, setQuery] = useState(initialQuery);
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
@@ -111,6 +113,49 @@ export function ServicesExplorer({
   const [geoError, setGeoError] = useState<string | null>(null);
 
   const todayDow = new Date().getDay();
+
+  // Ativa geolocalização automaticamente se veio com ?perto=1 ou se permissão já foi concedida
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) return;
+    let cancelled = false;
+
+    const fetchCoords = () => {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          if (!cancelled) {
+            setUserCoords({
+              lat: pos.coords.latitude,
+              lng: pos.coords.longitude,
+            });
+          }
+        },
+        () => {},
+        { enableHighAccuracy: false, timeout: 8000 }
+      );
+    };
+
+    if (initialNearMe) {
+      fetchCoords();
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    if (navigator.permissions) {
+      navigator.permissions
+        .query({ name: "geolocation" })
+        .then((status) => {
+          if (!cancelled && status.state === "granted") {
+            fetchCoords();
+          }
+        })
+        .catch(() => {});
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [initialNearMe]);
 
   function handleLocateMe() {
     setGeoError(null);

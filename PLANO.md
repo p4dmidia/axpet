@@ -242,3 +242,67 @@ Responda apenas aprovando ou ajustando os itens abaixo:
 - **Etapa 13 — Admin Completo, Relatórios e Entrega do MVP**
   - `13.1` Admin: gestão de usuários, moderação de denúncias, relatórios (usuários, agendamentos, vendas, comissões) e páginas públicas de Termos/Privacidade.
   - `13.2` Testes de regressão ponta a ponta (mobile + desktop), checagem de performance/console e publicação final do **MVP (20/12)** na Vercel.
+
+---
+
+## BLOCO C — EXPANSÃO DO ECOSSISTEMA AXPET (Meta: 20/12/2026)
+
+> **Princípio de segurança:** Todas as alterações em tabelas existentes são **100% aditivas** (`ADD COLUMN IF NOT EXISTS` com valores padrão seguros). Nenhuma funcionalidade das Etapas 1–19 é alterada de forma destrutiva. Chaves de produção (Asaas, Gemini/OpenAI, Google OAuth e Resend) entram na etapa final; até lá, integrações externas operam em modo sandbox / aviso claro de "aguardando configuração".
+
+### Novas Tabelas e Alterações no Banco de Dados
+- **Alterações aditivas em tabelas existentes:**
+  - `platform_settings`: `telepet_url`, `revista_url`, `fee_pix_percent (0.99)`, `fee_credit_card_percent (4.99)`, `fee_boleto_percent (3.99)`, `ecosystem_fee_percent (10.00)`, `partner_licenciado_direct_percent (3.00)`, `partner_seller_percent (2.00)`, `partner_network_l1_percent (1.00)`, `partner_network_l2_percent (0.00)`, `partner_network_l3_percent (0.00)`, `partner_commission_release_days (7)`, `partner_inactive_forfeits_commission (true)`, `partner_cookie_days (30)`, `event_fee_percent (10.00)`, `event_fee_mode ('add')`, `event_payout_release_days (3)`, `loyalty_points_per_brl (1.00)`, `loyalty_point_value_brl (0.05)`, `loyalty_points_expiry_days (180)`, `loyalty_max_points_percent (10.00)`, `loyalty_max_cashback_percent (10.00)`, `club_enabled (true)`, `club_plan_name`, `club_plan_price`, `club_plan_benefits`, `credit_unit_price_brl (1.00)`.
+  - `providers`: `free_shipping_min_order`, `offers_express_delivery`, `express_delivery_fee`, `loyalty_mode`, `loyalty_points_per_brl`, `loyalty_cashback_percent`, `club_discount_percent`, `ad_credits_balance`, `is_featured_until`.
+  - `products`: `allows_subscription`, `subscription_discount_percent`, `is_cachiblack`, `cachiblack_price`, `cachiblack_ends_at`.
+  - `payments`: suporte a `method = 'boleto'`, novos `reference_type` (`partner_plan`, `event_order`, `subscription`, `club_subscription`, `ad_credits`) e campos `payment_fee_percent`, `payment_fee_amount`, `ecosystem_fee_percent`, `ecosystem_fee_amount`, `partner_referral_code`.
+  - `orders`: suporte a `delivery_method = 'express_uber_99'`, descontos de pontos/cashback/clube, `partner_referral_code`, `subscription_id`.
+- **Novas tabelas (todas com RLS e índices):**
+  - `support_messages`, `help_articles`, `user_tour_progress`
+  - `sale_splits` (livro-razão imutável de cada centavo de cada venda)
+  - `partner_plans`, `partners`, `partner_commissions`, `partner_materials`
+  - `event_promoters`, `events`, `event_ticket_lots`, `event_tickets`
+  - `product_subscriptions`
+  - `club_memberships`, `loyalty_wallets`, `loyalty_transactions`
+  - `ad_credit_packages`, `ad_placements`, `ad_campaigns`, `ad_credit_transactions`
+  - `caramelo_knowledge_docs`, `caramelo_admin_logs`
+
+### Ordem de Execução (Bloco C — Etapas C.1 a C.14)
+- **C.1 — Geolocalização + links da TelePet e Revista Online**
+  - `C.1.1` SQL de `telepet_url` e `revista_url` em `platform_settings` + edição em `/admin/configuracoes` + botões/links no menu, Home e Comunidade.
+  - `C.1.2` Geolocalização em tempo real na Home e em `/servicos`, recomendando locais próximos com cálculo de distância em km.
+- **C.2 — Fale Conosco + Central de Ajuda + Tour Guiado por Perfil**
+  - `C.2.1` SQL (`support_messages`, `help_articles`, `user_tour_progress`) + página `/contato` (Fale Conosco + Sugestões) + gestão/resposta no Admin (`/admin/suporte`).
+  - `C.2.2` Central de Ajuda (`/ajuda`) segmentada por perfil + Tour interativo guiado personalizado por perfil (Tutor / Profissional / Empresa).
+- **C.3 — Taxas do Ecossistema + Livro-Razão de Divisão de Vendas (3.1)**
+  - `C.3.1` SQL (`sale_splits` + taxas Pix 0,99%, Cartão 4,99%, Boleto 3,99% + Ecossistema 10% em `platform_settings`) + tela de edição em `/admin/configuracoes`.
+  - `C.3.2` Motor de cálculo unificado integrado a agendamentos, pedidos e checkout (incluindo Boleto) + gravação em `sale_splits` + conferência centavo por centavo com exemplo real (ex.: R\$ 100,00 no Pix).
+- **C.4 — Programa de Parceiros "Exército AXPet" — Parte 1 (3.2)**
+  - `C.4.1` SQL (`partner_plans`, `partners`, `partner_commissions`, `partner_materials`).
+  - `C.4.2` Página pública `/parceiros` ("Seja um Parceiro AXPet"), cadastro por tipo (Embaixador / Afiliado / Licenciado por cidade), planos pagos no Admin + cobrança Asaas, aprovação pelo Admin e captura de link/cupom via cookie de indicação.
+- **C.5 — Programa de Parceiros — Parte 2: Comissões MMN 3 Níveis e Painéis (3.2)**
+  - `C.5.1` Motor de comissões (3% Licenciado direto; 2% Embaixador/Afiliado; 1% Nível 1 + Níveis 2 e 3 configuráveis em 0%, trava global de soma ≤ 10%, regra de parceiro inativo, prazo de liberação e estorno automático).
+  - `C.5.2` Painel do Parceiro (`/parceiro` — vendas, comissões, extrato, link, cupom, materiais e árvore MMN 3 níveis para Licenciado) + tela Admin "Comissões a pagar" com comprovante + teste real conferindo cada centavo.
+- **C.6 — Eventos e Ingressos estilo Sympla dentro da Comunidade Pet (3.5)**
+  - `C.6.1` SQL (`event_promoters`, `events`, `event_ticket_lots`, `event_tickets`) + cadastro de promotor/evento + aprovação/recusa com motivo no Admin (`/admin/eventos`).
+  - `C.6.2` Vitrine de eventos na Comunidade, compra de ingressos com taxa configurável (`somar` ou `descontar`), Meus Ingressos com QR Code, painel do promotor e tela de Check-in anti-duplicidade + teste real de contas.
+- **C.7 — Assinaturas e Compras Recorrentes no Marketplace (3.3)**
+  - `C.7.1` SQL (`product_subscriptions` + colunas em `products`) + ativação por produto pela empresa (15/30/45/60 dias e desconto).
+  - `C.7.2` Fluxo de assinatura no produto/checkout (preparado para Asaas Subscriptions), tela "Minhas Assinaturas" (pausar, trocar data, cancelar) e geração automática de pedidos recorrentes.
+- **C.8 — Clube de Descontos, Pontuação, Cashback e Cachiblack (3.4)**
+  - `C.8.1` SQL (`club_memberships`, `loyalty_wallets`, `loyalty_transactions` + colunas em `providers`, `products`, `platform_settings`).
+  - `C.8.2` Configuração do Clube e limites no Admin, escolha por empresa (pontos, cashback, ambos ou nenhum), exibição nas lojas/produtos, vitrine Cachiblack, tela "Minha Carteira" do tutor e aplicação no checkout + teste real de contas.
+- **C.9 — Espaços de Anúncios e Destaques por Créditos (3.7)**
+  - `C.9.1` SQL (`ad_credit_packages`, `ad_placements`, `ad_campaigns`, `ad_credit_transactions`) + gestão de espaços e pacotes no Admin (`/admin/anuncios`).
+  - `C.9.2` Compra de créditos (Asaas sandbox/produção) e impulsionamento pelo profissional/empresa + renderização real nos espaços de destaque (Home, Busca, Loja).
+- **C.10 — Frete Próprio + Entrega Rápida Uber/99 Preparada (3.7)**
+  - `C.10.1` Configuração por empresa em `/painel/perfil` (retirada grátis, taxa fixa local, frete grátis acima de R\$ X, entrega rápida Uber/99) + seleção e cálculo real no carrinho/checkout.
+- **C.11 — Caramelo IA para Usuários + Base de Conhecimento (3.6a)**
+  - `C.11.1` SQL (`caramelo_knowledge_docs`) + gestão da base de conhecimento no Admin (colar texto ou subir `.txt`/`.pdf` com extração de texto).
+  - `C.11.2` Evolução do `/api/caramelo` com respostas naturais usando serviços, produtos, eventos, FAQ, base de conhecimento e recomendação de TelePet + veterinários próximos em casos de sintomas.
+- **C.12 — Caramelo Admin (3.6b)**
+  - `C.12.1` SQL (`caramelo_admin_logs`) + catálogo fechado de consultas somente-leitura (whitelist segura, zero SQL livre, travas contra código/arquitetura/dados sensíveis).
+  - `C.12.2` Interface de chat exclusiva no `/admin` com regras de segurança visíveis e histórico salvo no banco.
+- **C.13 — Teste Geral Ponta a Ponta (Mobile + Desktop)**
+  - Regressão completa de todas as telas antigas e novas + `tsc`, `eslint` e `opennextjs-cloudflare build`.
+- **C.14 — Virada para Produção com Chaves Reais**
+  - Configuração das chaves finais (Asaas produção, Gemini/OpenAI, Google OAuth, Resend), validação em produção e publicação final.

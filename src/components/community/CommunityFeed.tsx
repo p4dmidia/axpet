@@ -10,6 +10,7 @@ import {
   Camera,
   CheckCircle2,
   Clock,
+  ExternalLink,
   Flag,
   Heart,
   MapPin,
@@ -20,6 +21,7 @@ import {
   Search,
   Send,
   ShieldCheck,
+  Stethoscope,
   Trash2,
   UserCheck,
   Users,
@@ -80,6 +82,8 @@ export function CommunityFeed({
   initialMembershipStatus,
   requireApproval,
   rulesText,
+  telepetUrl = "",
+  revistaUrl = "",
   initialMembersCount,
   initialPosts,
 }: {
@@ -92,6 +96,8 @@ export function CommunityFeed({
     | "banned";
   requireApproval: boolean;
   rulesText: string;
+  telepetUrl?: string;
+  revistaUrl?: string;
   initialMembersCount: number;
   initialPosts: CommunityPostItem[];
 }) {
@@ -478,6 +484,30 @@ export function CommunityFeed({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {telepetUrl && (
+              <a
+                href={telepetUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#22A861] px-4 text-xs font-bold text-white shadow-sm hover:bg-[#1b8a4f]"
+              >
+                <Stethoscope className="h-4 w-4" />
+                TelePet
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            )}
+            {revistaUrl && (
+              <a
+                href={revistaUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-xs font-bold text-[#5B1A7E] shadow-sm hover:bg-[#EFE6F7]"
+              >
+                <BookOpen className="h-4 w-4 text-[#FF7A00]" />
+                Revista Online
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            )}
             <button
               type="button"
               onClick={() => setShowRules((prev) => !prev)}

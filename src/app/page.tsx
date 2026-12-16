@@ -1,25 +1,26 @@
 import Link from "next/link";
 import {
-  Briefcase,
-  Building2,
+  BookOpen,
   CalendarCheck,
+  ExternalLink,
   HeartHandshake,
-  Home,
-  MapPin,
   PawPrint,
   ShoppingBag,
   Sparkles,
-  Star,
+  Stethoscope,
   Store,
   Users,
 } from "lucide-react";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
-import { formatCurrencyBRL } from "@/lib/utils";
 import { SPECIES_LABELS } from "@/lib/pet-labels";
 import {
   HomeBannerCarousel,
   type HomeBannerItem,
 } from "@/components/home/HomeBannerCarousel";
+import {
+  NearbyProvidersSection,
+  type HomeProviderCard,
+} from "@/components/home/NearbyProvidersSection";
 import { StoriesBar, type StoryItem } from "@/components/social/StoriesBar";
 import { OpenCarameloButton } from "@/components/caramelo/OpenCarameloButton";
 
@@ -59,21 +60,6 @@ const AREAS = [
 ];
 
 export default async function HomePage() {
-  type ProviderCard = {
-    id: string;
-    slug: string;
-    type: string;
-    business_name: string;
-    description: string | null;
-    logo_url: string | null;
-    address_neighborhood: string | null;
-    address_city: string | null;
-    rating_avg: number;
-    rating_count: number;
-    serves_at_home: boolean;
-    minPrice: number | null;
-  };
-
   type PetCard = {
     id: string;
     name: string;
@@ -84,9 +70,12 @@ export default async function HomePage() {
   };
 
   let banners: HomeBannerItem[] = [];
-  let featuredProviders: ProviderCard[] = [];
+  let featuredProviders: HomeProviderCard[] = [];
   let communityPets: PetCard[] = [];
   let activeStories: StoryItem[] = [];
+  let defaultRadiusKm = 15;
+  let telepetUrl = "";
+  let revistaUrl = "";
   let carameloWelcome =
     "Nosso mascote ajuda você a encontrar serviços perto de casa, escolher produtos e tirar dúvidas sobre cuidados básicos com seu pet.";
 
@@ -103,11 +92,11 @@ export default async function HomePage() {
           supabase
             .from("providers")
             .select(
-              "id, slug, type, business_name, description, logo_url, address_neighborhood, address_city, rating_avg, rating_count, serves_at_home"
+              "id, slug, type, business_name, description, logo_url, address_neighborhood, address_city, latitude, longitude, rating_avg, rating_count, serves_at_home"
             )
             .eq("approval_status", "approved")
             .order("rating_avg", { ascending: false })
-            .limit(4),
+            .limit(12),
           supabase
             .from("services")
             .select("provider_id, price")
@@ -119,7 +108,9 @@ export default async function HomePage() {
             .limit(8),
           supabase
             .from("platform_settings")
-            .select("caramelo_welcome_message")
+            .select(
+              "caramelo_welcome_message, default_search_radius_km, telepet_url, revista_url"
+            )
             .eq("id", 1)
             .maybeSingle(),
           supabase
@@ -179,6 +170,15 @@ export default async function HomePage() {
 
       if (settingsRes.data?.caramelo_welcome_message) {
         carameloWelcome = settingsRes.data.caramelo_welcome_message;
+      }
+      if (settingsRes.data?.default_search_radius_km != null) {
+        defaultRadiusKm = Number(settingsRes.data.default_search_radius_km);
+      }
+      if (settingsRes.data?.telepet_url?.trim()) {
+        telepetUrl = settingsRes.data.telepet_url.trim();
+      }
+      if (settingsRes.data?.revista_url?.trim()) {
+        revistaUrl = settingsRes.data.revista_url.trim();
       }
     } catch {
       // mantém listas vazias em caso de erro temporário
@@ -315,115 +315,78 @@ export default async function HomePage() {
             );
           })}
         </div>
-      </section>
 
-      {/* 4. Serviços perto de você */}
-      <section aria-labelledby="providers-heading" className="space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <h2
-            id="providers-heading"
-            className="font-display text-2xl font-extrabold text-[#5B1A7E]"
-          >
-            Serviços perto de você
-          </h2>
-          <Link
-            href="/servicos"
-            className="text-sm font-bold text-[#FF7A00] hover:underline"
-          >
-            Ver todos e mapa
-          </Link>
-        </div>
-
-        {featuredProviders.length > 0 ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {featuredProviders.map((prov) => (
-              <div
-                key={prov.id}
-                className="card-axpet flex flex-col justify-between p-5 transition-all hover:-translate-y-1"
-              >
-                <div>
-                  <div className="flex items-center gap-3">
-                    <div className="story-ring shrink-0 rounded-full p-0.5">
-                      <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-[#EFE6F7]">
-                        {prov.logo_url ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={prov.logo_url}
-                            alt={prov.business_name}
-                            className="h-full w-full object-cover"
-                          />
-                        ) : prov.type === "company" ? (
-                          <Building2 className="h-5 w-5 text-[#FF7A00]" />
-                        ) : (
-                          <Briefcase className="h-5 w-5 text-[#FF7A00]" />
-                        )}
-                      </div>
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-[#3D0F57]">
-                        <Star className="h-3.5 w-3.5 fill-[#FFB800] text-[#FFB800]" />
-                        {Number(prov.rating_avg || 0).toFixed(1)} (
-                        {prov.rating_count})
-                      </span>
-                      <Link
-                        href={`/profissional/${prov.slug}`}
-                        className="font-display block truncate text-base font-extrabold text-[#5B1A7E] hover:text-[#FF7A00]"
-                      >
-                        {prov.business_name}
-                      </Link>
-                    </div>
-                  </div>
-
-                  <p className="mt-3 line-clamp-2 text-xs text-[#6E6A78]">
-                    {prov.description || "Atendimento dedicado para o seu pet."}
-                  </p>
-
-                  <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-semibold text-[#6E6A78]">
-                    <span className="inline-flex items-center gap-1">
-                      <MapPin className="h-3.5 w-3.5 text-[#FF7A00]" />
-                      {[prov.address_neighborhood, prov.address_city]
-                        .filter(Boolean)
-                        .join(", ") || "Brasil"}
-                    </span>
-                    {prov.serves_at_home && (
-                      <span className="inline-flex items-center gap-0.5 rounded-full bg-[#22A861]/15 px-2 py-0.5 text-[10px] font-bold text-[#22A861]">
-                        <Home className="h-3 w-3" />
-                        Domicílio
-                      </span>
-                    )}
-                  </div>
-
-                  {prov.minPrice !== null && (
-                    <p className="mt-2 text-xs font-bold text-[#FF7A00]">
-                      A partir de {formatCurrencyBRL(prov.minPrice)}
-                    </p>
-                  )}
-                </div>
-
-                <Link
-                  href={`/profissional/${prov.slug}`}
-                  className="bg-brand-orange-gradient mt-4 inline-flex h-10 w-full items-center justify-center rounded-full text-sm font-bold text-white shadow-[0_6px_16px_-4px_rgba(255,122,0,0.4)]"
-                >
-                  Agendar
-                </Link>
+        {/* Links externos oficiais (TelePet e Revista Online Interativa — configuráveis no Admin) */}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="card-axpet flex items-center justify-between gap-4 border border-[#22A861]/25 bg-gradient-to-r from-[#22A861]/8 via-white to-white p-4">
+            <div className="flex items-center gap-3">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#22A861]/15 text-[#197A46]">
+                <Stethoscope className="h-5 w-5" />
+              </span>
+              <div>
+                <h3 className="font-display text-base font-extrabold text-[#5B1A7E]">
+                  TelePet — Veterinário Online
+                </h3>
+                <p className="text-xs text-[#6E6A78]">
+                  Orientação veterinária à distância com parceiros oficiais
+                </p>
               </div>
-            ))}
+            </div>
+            {telepetUrl ? (
+              <a
+                href={telepetUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-[#22A861] px-4 text-xs font-bold text-white hover:bg-[#19874c]"
+              >
+                Acessar
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            ) : (
+              <span className="shrink-0 rounded-full bg-[#EFE6F7] px-3 py-1 text-[11px] font-bold text-[#6E6A78]">
+                Aguardando link
+              </span>
+            )}
           </div>
-        ) : (
-          <div className="card-axpet flex flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center">
-            <p className="text-sm text-[#6E6A78]">
-              Ainda não há profissionais aprovados na sua região. Cadastre seu
-              negócio pet!
-            </p>
-            <Link
-              href="/cadastro"
-              className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-[#EFE6F7] px-5 text-sm font-bold text-[#5B1A7E] hover:bg-[#5B1A7E] hover:text-white"
-            >
-              Sou profissional ou empresa
-            </Link>
+
+          <div className="card-axpet flex items-center justify-between gap-4 border border-[#5B1A7E]/15 bg-gradient-to-r from-[#EFE6F7]/60 via-white to-white p-4">
+            <div className="flex items-center gap-3">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#EFE6F7] text-[#FF7A00]">
+                <BookOpen className="h-5 w-5" />
+              </span>
+              <div>
+                <h3 className="font-display text-base font-extrabold text-[#5B1A7E]">
+                  Revista Online Interativa
+                </h3>
+                <p className="text-xs text-[#6E6A78]">
+                  Matérias, guias de bem-estar e novidades do mundo pet
+                </p>
+              </div>
+            </div>
+            {revistaUrl ? (
+              <a
+                href={revistaUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bg-brand-orange-gradient inline-flex h-9 shrink-0 items-center gap-1 rounded-full px-4 text-xs font-bold text-white"
+              >
+                Ler agora
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            ) : (
+              <span className="shrink-0 rounded-full bg-[#EFE6F7] px-3 py-1 text-[11px] font-bold text-[#6E6A78]">
+                Aguardando link
+              </span>
+            )}
           </div>
-        )}
+        </div>
       </section>
+
+      {/* 4. Serviços perto de você (com geolocalização em tempo real e distância em km) */}
+      <NearbyProvidersSection
+        providers={featuredProviders}
+        defaultRadiusKm={defaultRadiusKm}
+      />
 
       {/* 5. Pets da Comunidade */}
       {communityPets.length > 0 && (

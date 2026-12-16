@@ -14,7 +14,12 @@ export const metadata = {
 export default async function ServicosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; categoria?: string; tipo?: string }>;
+  searchParams: Promise<{
+    q?: string;
+    categoria?: string;
+    tipo?: string;
+    perto?: string;
+  }>;
 }) {
   const sp = await searchParams;
   const supabase = await createClient();
@@ -134,6 +139,7 @@ export default async function ServicosPage({
         initialQuery={sp.q ?? ""}
         initialCategory={sp.categoria ?? ""}
         initialType={sp.tipo ?? "all"}
+        initialNearMe={sp.perto === "1"}
       />
     </div>
   );

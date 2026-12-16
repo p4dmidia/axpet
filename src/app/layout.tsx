@@ -58,6 +58,8 @@ export default async function RootLayout({
   let unreadNotifications = 0;
   let carameloWelcome =
     "Oi! Eu sou o Caramelo IA 🐾 Como posso ajudar você e seu pet hoje?";
+  let telepetUrl = "";
+  let revistaUrl = "";
 
   if (isSupabaseConfigured()) {
     try {
@@ -65,7 +67,7 @@ export default async function RootLayout({
       const [settingsRes, notifRes] = await Promise.all([
         supabase
           .from("platform_settings")
-          .select("caramelo_welcome_message")
+          .select("caramelo_welcome_message, telepet_url, revista_url")
           .eq("id", 1)
           .maybeSingle(),
         currentUser
@@ -78,6 +80,12 @@ export default async function RootLayout({
       ]);
       if (settingsRes.data?.caramelo_welcome_message) {
         carameloWelcome = settingsRes.data.caramelo_welcome_message;
+      }
+      if (settingsRes.data?.telepet_url) {
+        telepetUrl = settingsRes.data.telepet_url;
+      }
+      if (settingsRes.data?.revista_url) {
+        revistaUrl = settingsRes.data.revista_url;
       }
       unreadNotifications = notifRes.count ?? 0;
     } catch {
@@ -115,7 +123,11 @@ export default async function RootLayout({
         suppressHydrationWarning
         className="paw-pattern flex min-h-screen flex-col bg-[#FBF8FD] text-[#2B2B33]"
       >
-        <Header user={headerUser} />
+        <Header
+          user={headerUser}
+          telepetUrl={telepetUrl}
+          revistaUrl={revistaUrl}
+        />
         <main className="flex-1">{children}</main>
         <Footer />
         <MobileNav />

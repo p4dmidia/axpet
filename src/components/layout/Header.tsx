@@ -5,12 +5,15 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import {
   Bell,
+  BookOpen,
   Briefcase,
+  ExternalLink,
   LogOut,
   PawPrint,
   Search,
   ShieldCheck,
   ShoppingBag,
+  Stethoscope,
   User,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -24,7 +27,15 @@ export interface HeaderUser {
   unreadNotifications?: number;
 }
 
-export function Header({ user }: { user: HeaderUser | null }) {
+export function Header({
+  user,
+  telepetUrl = "",
+  revistaUrl = "",
+}: {
+  user: HeaderUser | null;
+  telepetUrl?: string;
+  revistaUrl?: string;
+}) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -84,6 +95,30 @@ export function Header({ user }: { user: HeaderUser | null }) {
         </form>
 
         <nav className="relative flex items-center gap-1.5 sm:gap-2">
+          {telepetUrl && (
+            <a
+              href={telepetUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden h-9 items-center gap-1.5 rounded-full bg-[#22A861]/12 px-3 text-xs font-extrabold text-[#197A46] transition-colors hover:bg-[#22A861] hover:text-white lg:inline-flex"
+            >
+              <Stethoscope className="h-3.5 w-3.5" />
+              TelePet
+              <ExternalLink className="h-3 w-3 opacity-75" />
+            </a>
+          )}
+          {revistaUrl && (
+            <a
+              href={revistaUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden h-9 items-center gap-1.5 rounded-full bg-[#EFE6F7] px-3 text-xs font-extrabold text-[#5B1A7E] transition-colors hover:bg-[#5B1A7E] hover:text-white lg:inline-flex"
+            >
+              <BookOpen className="h-3.5 w-3.5 text-[#FF7A00]" />
+              Revista
+              <ExternalLink className="h-3 w-3 opacity-75" />
+            </a>
+          )}
           <PwaHeaderInstallButton variant="pill" />
           <Link
             href="/notificacoes"
@@ -172,6 +207,36 @@ export function Header({ user }: { user: HeaderUser | null }) {
                     variant="menu"
                     onAfterClick={() => setMenuOpen(false)}
                   />
+                  {telepetUrl && (
+                    <a
+                      href={telepetUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-bold text-[#197A46] hover:bg-[#22A861]/10"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <Stethoscope className="h-4 w-4" />
+                        TelePet
+                      </span>
+                      <ExternalLink className="h-3.5 w-3.5 opacity-70" />
+                    </a>
+                  )}
+                  {revistaUrl && (
+                    <a
+                      href={revistaUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-bold text-[#5B1A7E] hover:bg-[#EFE6F7]"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <BookOpen className="h-4 w-4 text-[#FF7A00]" />
+                        Revista Online
+                      </span>
+                      <ExternalLink className="h-3.5 w-3.5 opacity-70" />
+                    </a>
+                  )}
                   <hr className="my-1.5 border-[#5B1A7E]/10" />
                   <button
                     type="button"

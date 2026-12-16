@@ -23,6 +23,8 @@ export default async function ComunidadePage() {
 
   let requireApproval = true;
   let rulesText = DEFAULT_COMMUNITY_RULES;
+  let telepetUrl = "";
+  let revistaUrl = "";
   let approvedMembersCount = 0;
   let membershipStatus: "none" | "pending" | "approved" | "rejected" | "banned" =
     "none";
@@ -35,7 +37,9 @@ export default async function ComunidadePage() {
       const [settingsRes, countRes, memberRes, postsRes] = await Promise.all([
         supabase
           .from("platform_settings")
-          .select("community_require_approval, community_rules")
+          .select(
+            "community_require_approval, community_rules, telepet_url, revista_url"
+          )
           .eq("id", 1)
           .maybeSingle(),
         supabase
@@ -66,6 +70,12 @@ export default async function ComunidadePage() {
         }
         if (settingsRes.data.community_rules?.trim()) {
           rulesText = settingsRes.data.community_rules;
+        }
+        if (settingsRes.data.telepet_url?.trim()) {
+          telepetUrl = settingsRes.data.telepet_url.trim();
+        }
+        if (settingsRes.data.revista_url?.trim()) {
+          revistaUrl = settingsRes.data.revista_url.trim();
         }
       }
 
@@ -173,6 +183,8 @@ export default async function ComunidadePage() {
         initialMembershipStatus={membershipStatus}
         requireApproval={requireApproval}
         rulesText={rulesText}
+        telepetUrl={telepetUrl}
+        revistaUrl={revistaUrl}
         initialMembersCount={approvedMembersCount}
         initialPosts={posts}
       />

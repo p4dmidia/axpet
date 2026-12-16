@@ -28,6 +28,8 @@ export default async function AdminConfiguracoesPage() {
     support_phone: data?.support_phone ?? "",
     instagram_url: data?.instagram_url ?? "",
     facebook_url: data?.facebook_url ?? "",
+    telepet_url: data?.telepet_url ?? "",
+    revista_url: data?.revista_url ?? "",
     default_search_radius_km: Number(data?.default_search_radius_km ?? 15),
     free_cancellation_hours: Number(data?.free_cancellation_hours ?? 24),
     late_cancellation_refund_percent: Number(

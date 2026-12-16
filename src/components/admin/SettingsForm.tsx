@@ -12,6 +12,8 @@ export interface PlatformSettingsData {
   support_phone: string;
   instagram_url: string;
   facebook_url: string;
+  telepet_url: string;
+  revista_url: string;
   default_search_radius_km: number;
   free_cancellation_hours: number;
   late_cancellation_refund_percent: number;
@@ -391,6 +393,33 @@ export function SettingsForm({
               value={form.facebook_url}
               onChange={(e) => setField("facebook_url", e.target.value)}
               placeholder="https://facebook.com/axpet"
+              className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
+            />
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Link da TelePet (Telemedicina Veterinária — site externo)
+            </label>
+            <input
+              type="url"
+              value={form.telepet_url}
+              onChange={(e) => setField("telepet_url", e.target.value)}
+              placeholder="https://telepet.com.br"
+              className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Link da Revista Online Interativa (site externo)
+            </label>
+            <input
+              type="url"
+              value={form.revista_url}
+              onChange={(e) => setField("revista_url", e.target.value)}
+              placeholder="https://revista.axpet.com.br"
               className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
             />
           </div>
