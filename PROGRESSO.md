@@ -1,6 +1,6 @@
 # PROGRESSO — AXPET (Rede Social Pet)
 
-> **Última atualização:** 16/12/2026 — **Etapa C.12 (Caramelo Admin — Assistente Gerencial Seguro) pronta para revisão**
+> **Última atualização:** 16/12/2026 — **Etapa C.13 concluída (Build Cloudflare 100% verde)! Pronto para a Etapa C.14 (Chaves de Produção)**
 > **Metas:** Prévia funcionando até **12/12/2026** | MVP completo até **20/12/2026**
 
 ## Legenda
@@ -151,7 +151,7 @@
 - `[x]` **C.12.2** Chat exclusivo no Admin com regras visíveis e histórico salvo no banco — *Aprovado e commitado*
 
 ### Etapa C.13 — Teste Geral Ponta a Ponta (Mobile + Desktop)
-- `[ ]` **C.13.1** Regressão completa de tudo (antigo + novo), `tsc`, `eslint` e build Cloudflare
+- `[x]` **C.13.1** Regressão completa de tudo (antigo + novo), `tsc`, `eslint` e build Cloudflare — *Build `.open-next/worker.js` gerado com 0 erros*
 
 ### Etapa C.14 — Virada para Produção com Chaves Reais
 - `[ ]` **C.14.1** Configurar chaves finais (Asaas, IA, Google Login, Resend), validar e publicar em produção
