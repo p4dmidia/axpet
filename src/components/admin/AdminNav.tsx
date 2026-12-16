@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   Award,
   BarChart3,
+  Bot,
   Calendar,
   CheckSquare,
   Flag,
@@ -78,6 +79,7 @@ export function AdminNav({
     },
     { href: "/admin/relatorios", label: "Relatórios", icon: BarChart3 },
     { href: "/admin/anuncios", label: "Anúncios", icon: Megaphone },
+    { href: "/admin/caramelo", label: "Caramelo IA", icon: Bot },
     { href: "/admin/banners", label: "Banners Home", icon: ImageIcon },
     { href: "/admin/configuracoes", label: "Configurações", icon: Settings },
   ];

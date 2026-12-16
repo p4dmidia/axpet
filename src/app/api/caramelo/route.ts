@@ -51,6 +51,9 @@ const SYMPTOM_KEYWORDS = [
   "nao esta bem",
   "não está bem",
   "sintoma",
+  "coceira",
+  "tremendo",
+  "desmai",
 ];
 
 function normalize(text: string): string {
@@ -63,6 +66,19 @@ function normalize(text: string): string {
 function hasVetSymptoms(text: string): boolean {
   const norm = normalize(text);
   return SYMPTOM_KEYWORDS.some((kw) => norm.includes(normalize(kw)));
+}
+
+function scoreOverlap(query: string, text: string): number {
+  const qTokens = normalize(query)
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length >= 3);
+  if (qTokens.length === 0) return 0;
+  const target = normalize(text);
+  let score = 0;
+  for (const tok of qTokens) {
+    if (target.includes(tok)) score += 1;
+  }
+  return score;
 }
 
 export async function POST(request: Request) {
@@ -81,54 +97,120 @@ export async function POST(request: Request) {
     const vetAlert = hasVetSymptoms(message);
 
     const supabase = await createClient();
-    const [settingsRes, providersRes, servicesRes, productsRes] =
-      await Promise.all([
-        supabase
-          .from("platform_settings")
-          .select("caramelo_system_prompt, caramelo_welcome_message")
-          .eq("id", 1)
-          .maybeSingle(),
-        supabase
-          .from("providers")
-          .select(
-            "id, slug, business_name, type, description, address_neighborhood, address_city, rating_avg, serves_at_home"
-          )
-          .eq("approval_status", "approved")
-          .order("rating_avg", { ascending: false })
-          .limit(12),
-        supabase
-          .from("services")
-          .select(
-            "id, provider_id, name, price, categories(slug, name), providers(id, slug, business_name, address_neighborhood, address_city)"
-          )
-          .eq("is_active", true)
-          .limit(30),
-        supabase
-          .from("products")
-          .select(
-            "id, name, price, promo_price, stock_qty, categories(slug, name), providers(business_name)"
-          )
-          .eq("is_active", true)
-          .gt("stock_qty", 0)
-          .limit(20),
-      ]);
+    const [
+      settingsRes,
+      providersRes,
+      servicesRes,
+      productsRes,
+      eventsRes,
+      helpRes,
+      kbRes,
+    ] = await Promise.all([
+      supabase
+        .from("platform_settings")
+        .select(
+          "caramelo_system_prompt, caramelo_welcome_message, telepet_url, revista_url"
+        )
+        .eq("id", 1)
+        .maybeSingle(),
+      supabase
+        .from("providers")
+        .select(
+          "id, slug, business_name, type, description, address_neighborhood, address_city, rating_avg, serves_at_home"
+        )
+        .eq("approval_status", "approved")
+        .order("rating_avg", { ascending: false })
+        .limit(12),
+      supabase
+        .from("services")
+        .select(
+          "id, provider_id, name, price, categories(slug, name), providers(id, slug, business_name, address_neighborhood, address_city)"
+        )
+        .eq("is_active", true)
+        .limit(30),
+      supabase
+        .from("products")
+        .select(
+          "id, name, price, promo_price, stock_qty, categories(slug, name), providers(business_name)"
+        )
+        .eq("is_active", true)
+        .gt("stock_qty", 0)
+        .limit(20),
+      supabase
+        .from("events")
+        .select("id, slug, title, category, starts_at, city, is_online")
+        .eq("approval_status", "approved")
+        .eq("is_published", true)
+        .gte("starts_at", new Date().toISOString())
+        .order("starts_at", { ascending: true })
+        .limit(6),
+      supabase
+        .from("help_articles")
+        .select("title, content, audience")
+        .eq("is_active", true)
+        .limit(25),
+      supabase
+        .from("caramelo_knowledge_docs")
+        .select("title, category, content")
+        .eq("is_active", true)
+        .order("updated_at", { ascending: false })
+        .limit(20),
+    ]);
 
     const systemPrompt =
       settingsRes.data?.caramelo_system_prompt ||
-      "Você é o Caramelo IA, assistente virtual da AXPET. Nunca dê diagnóstico veterinário.";
+      "Você é o Caramelo IA, assistente virtual da AXPET. Seja acolhedor, natural, direto e nunca dê diagnóstico veterinário.";
+    const telepetUrl = (settingsRes.data?.telepet_url || "").trim();
     const providers = providersRes.data ?? [];
     const services = servicesRes.data ?? [];
     const products = productsRes.data ?? [];
+    const events = eventsRes.data ?? [];
+    const helpArticles = helpRes.data ?? [];
+    const kbDocs = kbRes.data ?? [];
 
-    // Monta recomendações reais do banco conforme a intenção do tutor
+    // RAG leve: seleciona documentos da base de conhecimento e FAQ mais relevantes
+    const rankedKb = kbDocs
+      .map((d) => ({
+        title: d.title as string,
+        content: d.content as string,
+        score: scoreOverlap(message, `${d.title} ${d.category} ${d.content}`),
+      }))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 4);
+
+    const rankedHelp = helpArticles
+      .map((h) => ({
+        title: h.title as string,
+        content: h.content as string,
+        score: scoreOverlap(message, `${h.title} ${h.content}`),
+      }))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3);
+
+    // Recomendações reais do banco conforme intenção do tutor
     const recommendations: CarameloRecommendation[] = [];
 
-    if (vetAlert || normMsg.includes("vet") || normMsg.includes("vacina") || normMsg.includes("consulta")) {
+    if (vetAlert && telepetUrl) {
+      recommendations.push({
+        kind: "provider",
+        title: "TelePet — Telemedicina Veterinária",
+        subtitle: "Atendimento veterinário online rápido para orientar seu pet agora",
+        href: telepetUrl,
+        cta: "Acessar TelePet",
+      });
+    }
+
+    if (
+      vetAlert ||
+      normMsg.includes("vet") ||
+      normMsg.includes("vacina") ||
+      normMsg.includes("consulta")
+    ) {
       const vetServices = services.filter((s) => {
         const cat = s.categories as unknown as { slug?: string } | null;
         return cat?.slug === "veterinario";
       });
-      for (const s of vetServices.slice(0, 3)) {
+      for (const s of vetServices.slice(0, 2)) {
         const prov = s.providers as unknown as {
           id: string;
           slug: string;
@@ -145,6 +227,28 @@ export async function POST(request: Request) {
           }`,
           href: `/agendar/${prov.id}?servico=${s.id}`,
           cta: "Agendar veterinário",
+        });
+      }
+    }
+
+    if (
+      normMsg.includes("evento") ||
+      normMsg.includes("feira") ||
+      normMsg.includes("ingresso") ||
+      normMsg.includes("encontro") ||
+      normMsg.includes("caominhada")
+    ) {
+      for (const ev of events.slice(0, 2)) {
+        recommendations.push({
+          kind: "provider",
+          title: ev.title as string,
+          subtitle: `${ev.category} • ${new Date(
+            ev.starts_at as string
+          ).toLocaleDateString("pt-BR")} • ${
+            ev.is_online ? "Online" : ev.city || "Comunidade Pet"
+          }`,
+          href: `/comunidade/eventos/${ev.slug}`,
+          cta: "Ver evento",
         });
       }
     }
@@ -206,7 +310,9 @@ export async function POST(request: Request) {
       normMsg.includes("shampoo") ||
       normMsg.includes("produto") ||
       normMsg.includes("comprar") ||
-      normMsg.includes("loja")
+      normMsg.includes("loja") ||
+      normMsg.includes("cachiblack") ||
+      normMsg.includes("assinatura")
     ) {
       const matchedProds = products.filter((p) => {
         const cat = p.categories as unknown as { name?: string } | null;
@@ -234,32 +340,45 @@ export async function POST(request: Request) {
       }
     }
 
-    // Se GEMINI_API_KEY estiver configurada, chama Google Gemini 2.5 Flash
+    // Se GEMINI_API_KEY estiver configurada, chama Google Gemini 2.5 Flash com RAG completo
     const geminiKey = getRuntimeEnv("GEMINI_API_KEY")?.trim();
     if (geminiKey) {
-      const catalogContext = [
-        "PROFISSIONAIS E SERVIÇOS REAIS NA AXPET:",
-        ...services.slice(0, 15).map((s) => {
+      const ragContext = [
+        "BASE DE CONHECIMENTO OFICIAL AXPET:",
+        ...rankedKb.map((d) => `### ${d.title}\n${d.content.slice(0, 1200)}`),
+        "CENTRAL DE AJUDA (FAQ):",
+        ...rankedHelp.map((h) => `- ${h.title}: ${h.content.slice(0, 400)}`),
+        "PRÓXIMOS EVENTOS PET:",
+        ...events.map(
+          (ev) =>
+            `- ${ev.title} (${ev.category}) em ${new Date(
+              ev.starts_at as string
+            ).toLocaleDateString("pt-BR")} (${ev.is_online ? "Online" : ev.city})`
+        ),
+        "SERVIÇOS REAIS NA AXPET:",
+        ...services.slice(0, 12).map((s) => {
           const prov = s.providers as unknown as {
             business_name: string;
-            address_neighborhood: string | null;
             address_city: string | null;
           } | null;
           return `- ${s.name} por ${prov?.business_name ?? ""} (${
-            prov?.address_neighborhood ?? ""
-          }, ${prov?.address_city ?? ""}) — R$ ${Number(s.price).toFixed(2)}`;
+            prov?.address_city ?? ""
+          }) — R$ ${Number(s.price).toFixed(2)}`;
         }),
-        "PRODUTOS REAIS NA LOJA AXPET:",
-        ...products.slice(0, 12).map((p) => {
+        "PRODUTOS REAIS NA LOJA:",
+        ...products.slice(0, 10).map((p) => {
           const prov = p.providers as unknown as { business_name: string } | null;
           return `- ${p.name} (${prov?.business_name ?? ""}) — R$ ${Number(
             p.promo_price ?? p.price
           ).toFixed(2)}`;
         }),
-      ].join("\n");
+        telepetUrl ? `LINK TELEPET (TELEMEDICINA): ${telepetUrl}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n");
 
       const safetyRule =
-        "REGRA INVIOLÁVEL: Nunca dê diagnóstico veterinário nem prescreva remédios. Se o tutor relatar qualquer sintoma ou mal-estar, oriente procurar um médico veterinário imediatamente e indique os veterinários da AXPET. Responda de forma calorosa, curta (máximo 4 linhas) e em português do Brasil.";
+        "REGRAS INVIOLÁVEIS: 1) Nunca dê diagnóstico veterinário nem prescreva medicamentos. Se o tutor relatar sintomas ou mal-estar, acolha com empatia, oriente procurar atendimento veterinário imediatamente e recomende a TelePet (se disponível) + veterinários cadastrados na AXPET. 2) Fale de forma natural, calorosa, humana e objetiva em português do Brasil (máximo 5 linhas).";
 
       const geminiContents = [
         ...history.slice(-6).map((h) => ({
@@ -281,14 +400,14 @@ export async function POST(request: Request) {
               systemInstruction: {
                 parts: [
                   {
-                    text: `${systemPrompt}\n\n${safetyRule}\n\n${catalogContext}`,
+                    text: `${systemPrompt}\n\n${safetyRule}\n\n${ragContext}`,
                   },
                 ],
               },
               contents: geminiContents,
               generationConfig: {
                 temperature: 0.6,
-                maxOutputTokens: 320,
+                maxOutputTokens: 380,
               },
             }),
           }
@@ -310,31 +429,39 @@ export async function POST(request: Request) {
       }
     }
 
-    // Resposta inteligente conectada ao banco (quando GEMINI_API_KEY não está configurada)
+    // Fallback inteligente usando Base de Conhecimento + FAQ + Catálogo real
     let fallbackReply = "";
+    const bestKb = rankedKb[0]?.score > 0 ? rankedKb[0] : null;
+    const bestHelp = rankedHelp[0]?.score > 0 ? rankedHelp[0] : null;
+
     if (vetAlert) {
-      fallbackReply =
-        "Sinto muito que seu pet não esteja bem! 🐾 Eu não posso dar diagnóstico veterinário nem indicar medicamentos. O mais seguro é procurar um médico veterinário o quanto antes — separei abaixo opções verificadas na AXPET para você agendar agora:";
+      fallbackReply = `Sinto muito que seu pet não esteja bem! 🐾 Como assistente virtual, não posso dar diagnóstico veterinário nem indicar remédios. O mais seguro agora é buscar orientação de um médico veterinário${
+        telepetUrl ? " — você pode falar agora pela TelePet ou" : " —"
+      } agendar com um veterinário verificado da AXPET logo abaixo:`;
+    } else if (bestHelp && bestHelp.score >= (bestKb?.score ?? 0)) {
+      fallbackReply = `${bestHelp.content.slice(0, 380)} 🐾`;
+    } else if (bestKb) {
+      fallbackReply = `${bestKb.content.slice(0, 380)} 🐾`;
     } else if (recommendations.some((r) => r.kind === "product")) {
       fallbackReply =
-        "Olha só o que encontrei na Loja AXPET para o seu pet! 🛍️ Todos esses produtos estão com estoque disponível — clique em qualquer um para ver detalhes ou adicionar ao carrinho:";
-    } else if (recommendations.some((r) => r.kind === "provider")) {
+        "Separei alguns produtos reais com estoque na Loja AXPET para você! 🛍️ Clique em qualquer opção abaixo para ver detalhes ou assinar com desconto:";
+    } else if (recommendations.length > 0) {
       fallbackReply =
-        "Encontrei ótimas opções verificadas na AXPET! 🐾 Você pode clicar direto abaixo para escolher o melhor dia e horário:";
+        "Encontrei ótimas opções verificadas na AXPET! 🐾 Clique abaixo para conferir:";
     } else {
       const topProv = providers[0];
-      fallbackReply = `Oi! Eu sou o Caramelo IA 🐾 Posso te ajudar a encontrar serviços perto de você (como Banho & Tosa, Veterinário ou Passeador), indicar produtos da nossa Loja Pet ou explicar como agendar na AXPET.${
+      fallbackReply = `Oi! Eu sou o Caramelo IA 🐾 Posso te ajudar a agendar serviços, encontrar produtos, eventos pet, tirar dúvidas sobre o Clube AXPet ou o Programa de Parceiros.${
         topProv
-          ? ` Por exemplo, o ${topProv.business_name} está super bem avaliado!`
+          ? ` Por exemplo, ${topProv.business_name} está super bem avaliado!`
           : ""
-      } O que você procura hoje?`;
+      } Como posso te ajudar hoje?`;
     }
 
     return NextResponse.json({
       reply: fallbackReply,
       recommendations: recommendations.slice(0, 3),
       vetAlert,
-      aiMode: "local_catalog",
+      aiMode: "local_rag",
     });
   } catch {
     return NextResponse.json(

@@ -1,6 +1,6 @@
 # PROGRESSO — AXPET (Rede Social Pet)
 
-> **Última atualização:** 16/12/2026 — **Etapa C.10 (Frete Próprio + Entrega Rápida Uber/99) pronta para revisão**
+> **Última atualização:** 16/12/2026 — **Etapa C.11 (Caramelo IA + Base de Conhecimento editável no Admin) pronta para revisão**
 > **Metas:** Prévia funcionando até **12/12/2026** | MVP completo até **20/12/2026**
 
 ## Legenda
@@ -143,8 +143,8 @@
 - `[x]` **C.10.1** Regras de frete próprio por empresa + opção Entrega Rápida preparada no checkout — *Aprovado e commitado*
 
 ### Etapa C.11 — Caramelo IA para Usuários + Base de Conhecimento
-- `[ ]` **C.11.1** SQL + Base de conhecimento editável no Admin (texto, `.txt` e `.pdf`)
-- `[ ]` **C.11.2** Motor evoluído (serviços, produtos, eventos, FAQ, base de conhecimento e TelePet em sintomas)
+- `[x]` **C.11.1** SQL + Base de conhecimento editável no Admin (texto, `.txt` e `.pdf`) — *Aprovado e commitado*
+- `[x]` **C.11.2** Motor evoluído (serviços, produtos, eventos, FAQ, base de conhecimento e TelePet em sintomas) — *Aprovado e commitado*
 
 ### Etapa C.12 — Caramelo Admin
 - `[ ]` **C.12.1** SQL + consultas whitelist somente-leitura + travas de segurança obrigatórias
