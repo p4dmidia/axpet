@@ -5,6 +5,7 @@ import { useState } from "react";
 import { AlertCircle, CheckCircle2, Save } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/Button";
+import { validatePartnerCommissionLimits } from "@/lib/partner-commissions";
 
 export interface PlatformSettingsData {
   platform_name: string;
@@ -23,6 +24,14 @@ export interface PlatformSettingsData {
   fee_credit_card_percent: number;
   fee_boleto_percent: number;
   ecosystem_fee_percent: number;
+  partner_licenciado_direct_percent: number;
+  partner_seller_percent: number;
+  partner_network_l1_percent: number;
+  partner_network_l2_percent: number;
+  partner_network_l3_percent: number;
+  partner_commission_release_days: number;
+  partner_cookie_days: number;
+  partner_inactive_forfeits_commission: boolean;
   manual_provider_approval: boolean;
   allowed_pet_cnaes: string;
   story_duration_hours: number;
@@ -43,6 +52,7 @@ export function SettingsForm({
   const [form, setForm] = useState<PlatformSettingsData>(initial);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorFields, setErrorFields] = useState<string[]>([]);
   const [success, setSuccess] = useState<string | null>(null);
 
   function setField<K extends keyof PlatformSettingsData>(
@@ -50,15 +60,49 @@ export function SettingsForm({
     value: PlatformSettingsData[K]
   ) {
     setForm((prev) => ({ ...prev, [key]: value }));
+    if (errorFields.includes(String(key))) {
+      setErrorFields((prev) => prev.filter((f) => f !== String(key)));
+    }
+  }
+
+  function inputClass(fieldName: string) {
+    const hasErr = errorFields.includes(fieldName);
+    return `h-11 w-full rounded-2xl border px-4 text-sm focus:outline-none ${
+      hasErr
+        ? "border-[#E5484D] bg-[#E5484D]/5 ring-2 ring-[#E5484D]/25"
+        : "border-[#5B1A7E]/20 bg-[#FBF8FD] focus:border-[#FF7A00] focus:bg-white"
+    }`;
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setErrorFields([]);
     setSuccess(null);
 
     if (!form.platform_name.trim()) {
       setError("O nome da plataforma é obrigatório.");
+      setErrorFields(["platform_name"]);
+      return;
+    }
+
+    const mmnCheck = validatePartnerCommissionLimits({
+      ecosystem_fee_percent: form.ecosystem_fee_percent,
+      partner_licenciado_direct_percent: form.partner_licenciado_direct_percent,
+      partner_seller_percent: form.partner_seller_percent,
+      partner_network_l1_percent: form.partner_network_l1_percent,
+      partner_network_l2_percent: form.partner_network_l2_percent,
+      partner_network_l3_percent: form.partner_network_l3_percent,
+    });
+    if (!mmnCheck.valid) {
+      setError(mmnCheck.error || "Soma de comissões MMN excede a taxa do ecossistema.");
+      setErrorFields([
+        "partner_licenciado_direct_percent",
+        "partner_seller_percent",
+        "partner_network_l1_percent",
+        "partner_network_l2_percent",
+        "partner_network_l3_percent",
+      ]);
       return;
     }
 
@@ -95,6 +139,34 @@ export function SettingsForm({
           ecosystem_fee_percent: Math.max(
             0,
             Number(form.ecosystem_fee_percent) || 0
+          ),
+          partner_licenciado_direct_percent: Math.max(
+            0,
+            Number(form.partner_licenciado_direct_percent) || 0
+          ),
+          partner_seller_percent: Math.max(
+            0,
+            Number(form.partner_seller_percent) || 0
+          ),
+          partner_network_l1_percent: Math.max(
+            0,
+            Number(form.partner_network_l1_percent) || 0
+          ),
+          partner_network_l2_percent: Math.max(
+            0,
+            Number(form.partner_network_l2_percent) || 0
+          ),
+          partner_network_l3_percent: Math.max(
+            0,
+            Number(form.partner_network_l3_percent) || 0
+          ),
+          partner_commission_release_days: Math.max(
+            0,
+            Number(form.partner_commission_release_days) || 0
+          ),
+          partner_cookie_days: Math.max(
+            1,
+            Number(form.partner_cookie_days) || 30
           ),
           story_duration_hours: Math.max(
             0,
@@ -331,6 +403,146 @@ export function SettingsForm({
         </div>
       </section>
 
+      {/* Programa de Parceiros (Exército AXPet — MMN até 3 níveis) */}
+      <section className="card-axpet space-y-4 p-6">
+        <div>
+          <h2 className="font-display text-xl font-extrabold text-[#5B1A7E]">
+            Programa de Parceiros (Exército AXPet — MMN até 3 níveis)
+          </h2>
+          <p className="mt-1 text-xs text-[#6E6A78]">
+            As comissões saem de dentro da{" "}
+            <strong>Taxa do Ecossistema ({form.ecosystem_fee_percent}%)</strong>.
+            O sistema bloqueia automaticamente caso a soma máxima ultrapasse
+            esse limite.
+          </p>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Licenciado direto (%)
+            </label>
+            <input
+              type="number"
+              step="0.01"
+              min={0}
+              max={50}
+              value={form.partner_licenciado_direct_percent}
+              onChange={(e) =>
+                setField("partner_licenciado_direct_percent", Number(e.target.value))
+              }
+              className={inputClass("partner_licenciado_direct_percent")}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Embaixador / Afiliado (%)
+            </label>
+            <input
+              type="number"
+              step="0.01"
+              min={0}
+              max={50}
+              value={form.partner_seller_percent}
+              onChange={(e) =>
+                setField("partner_seller_percent", Number(e.target.value))
+              }
+              className={inputClass("partner_seller_percent")}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Rede Nível 1 (%)
+            </label>
+            <input
+              type="number"
+              step="0.01"
+              min={0}
+              max={50}
+              value={form.partner_network_l1_percent}
+              onChange={(e) =>
+                setField("partner_network_l1_percent", Number(e.target.value))
+              }
+              className={inputClass("partner_network_l1_percent")}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Rede Nível 2 (%) — 0 = desligado
+            </label>
+            <input
+              type="number"
+              step="0.01"
+              min={0}
+              max={50}
+              value={form.partner_network_l2_percent}
+              onChange={(e) =>
+                setField("partner_network_l2_percent", Number(e.target.value))
+              }
+              className={inputClass("partner_network_l2_percent")}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Rede Nível 3 (%) — 0 = desligado
+            </label>
+            <input
+              type="number"
+              step="0.01"
+              min={0}
+              max={50}
+              value={form.partner_network_l3_percent}
+              onChange={(e) =>
+                setField("partner_network_l3_percent", Number(e.target.value))
+              }
+              className={inputClass("partner_network_l3_percent")}
+            />
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Prazo liberação comissão (dias) — 0 = imediato
+            </label>
+            <input
+              type="number"
+              min={0}
+              value={form.partner_commission_release_days}
+              onChange={(e) =>
+                setField("partner_commission_release_days", Number(e.target.value))
+              }
+              className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Validade do link de indicação (dias)
+            </label>
+            <input
+              type="number"
+              min={1}
+              value={form.partner_cookie_days}
+              onChange={(e) =>
+                setField("partner_cookie_days", Number(e.target.value))
+              }
+              className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
+            />
+          </div>
+          <label className="flex cursor-pointer items-center gap-3 self-end rounded-2xl border border-[#5B1A7E]/15 bg-[#FBF8FD] px-4 py-3 text-xs font-bold text-[#3D0F57]">
+            <input
+              type="checkbox"
+              checked={form.partner_inactive_forfeits_commission}
+              onChange={(e) =>
+                setField("partner_inactive_forfeits_commission", e.target.checked)
+              }
+              className="h-4 w-4 accent-[#FF7A00]"
+            />
+            Parceiro inativo perde comissão para a AXPet
+          </label>
+        </div>
+      </section>
+
       {/* Busca, Cadastro e Stories */}
       <section className="card-axpet space-y-4 p-6">
         <h2 className="font-display text-xl font-extrabold text-[#5B1A7E]">
@@ -475,7 +687,7 @@ export function SettingsForm({
               type="text"
               value={form.platform_name}
               onChange={(e) => setField("platform_name", e.target.value)}
-              className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
+              className={inputClass("platform_name")}
             />
           </div>
           <div>
@@ -581,10 +793,31 @@ export function SettingsForm({
         </div>
       </section>
 
-      <Button type="submit" size="lg" loading={saving}>
-        <Save className="h-4 w-4" />
-        Salvar todas as configurações
-      </Button>
+      <div className="space-y-3">
+        <Button type="submit" size="lg" loading={saving}>
+          <Save className="h-4 w-4" />
+          Salvar todas as configurações
+        </Button>
+
+        {error && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-2xl border border-[#E5484D]/35 bg-[#E5484D]/10 p-3.5 text-sm font-semibold text-[#E5484D]"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+        {success && (
+          <div
+            role="status"
+            className="flex items-start gap-2 rounded-2xl border border-[#22A861]/35 bg-[#22A861]/10 p-3.5 text-sm font-semibold text-[#22A861]"
+          >
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{success}</span>
+          </div>
+        )}
+      </div>
     </form>
   );
 }

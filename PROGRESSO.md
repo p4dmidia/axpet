@@ -1,6 +1,6 @@
 # PROGRESSO — AXPET (Rede Social Pet)
 
-> **Última atualização:** 16/12/2026 — **Etapa C.4 (Programa de Parceiros "Exército AXPet" — Parte 1) pronta para revisão**
+> **Última atualização:** 16/12/2026 — **Etapa C.5 (Motor MMN 3 Níveis, Painel do Parceiro e Comissões a Pagar) pronta para revisão**
 > **Metas:** Prévia funcionando até **12/12/2026** | MVP completo até **20/12/2026**
 
 ## Legenda
@@ -120,8 +120,8 @@
 - `[x]` **C.4.2** Página pública `/parceiros`, cadastro, planos pagos (Asaas/Sandbox), aprovação Admin, link/cupom e cookie de indicação — *Aprovado e commitado*
 
 ### Etapa C.5 — Programa de Parceiros: Comissões MMN 3 Níveis e Painéis (Parte 2)
-- `[ ]` **C.5.1** Motor de comissões (3% / 2% / 1% + níveis 2 e 3 em 0%, trava ≤ 10%, inativo, estorno)
-- `[ ]` **C.5.2** Painel do Parceiro (árvore 3 níveis) + Comissões a Pagar no Admin + teste real de contas
+- `[x]` **C.5.1** Motor de comissões (3% / 2% / 1% + níveis 2 e 3 em 0%, trava ≤ 10%, inativo, estorno) — *Aprovado e commitado*
+- `[x]` **C.5.2** Painel do Parceiro (árvore 3 níveis) + Comissões a Pagar no Admin + teste real de contas — *Aprovado e commitado*
 
 ### Etapa C.6 — Eventos e Ingressos (Comunidade Pet)
 - `[ ]` **C.6.1** SQL + cadastro de promotor/evento + aprovação/recusa no Admin

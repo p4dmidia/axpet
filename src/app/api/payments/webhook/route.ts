@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { getRuntimeEnv } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/server";
+import {
+  releaseDueCommissionsByPayment,
+  reversePartnerCommissionsByPayment,
+} from "@/lib/partner-commissions";
 
 export async function POST(request: Request) {
   try {
@@ -63,6 +67,12 @@ export async function POST(request: Request) {
         .from("sale_splits")
         .update({ status: nextStatus })
         .eq("payment_id", payment.id);
+    }
+
+    if (nextStatus === "confirmed") {
+      await releaseDueCommissionsByPayment(supabase, payment.id);
+    } else if (nextStatus === "refunded" || nextStatus === "failed") {
+      await reversePartnerCommissionsByPayment(supabase, payment.id);
     }
 
     const entityPaymentStatus =

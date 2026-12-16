@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { getCurrentUserContext } from "@/lib/auth";
 import { CartCheckoutView } from "@/components/shop/CartCheckoutView";
 
@@ -8,7 +9,11 @@ export const metadata = {
 };
 
 export default async function CarrinhoPage() {
-  const user = await getCurrentUserContext();
+  const [user, cookieStore] = await Promise.all([
+    getCurrentUserContext(),
+    cookies(),
+  ]);
+  const initialPartnerCode = cookieStore.get("axpet_ref")?.value ?? "";
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-8">
@@ -21,7 +26,10 @@ export default async function CarrinhoPage() {
         </p>
       </div>
 
-      <CartCheckoutView isLoggedIn={Boolean(user)} />
+      <CartCheckoutView
+        isLoggedIn={Boolean(user)}
+        initialPartnerCode={initialPartnerCode}
+      />
     </div>
   );
 }

@@ -283,6 +283,18 @@ export function PartnersLandingClient({
 
           {existingPartner.status === "active" && (
             <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#EFE6F7]/70 p-4">
+                <p className="text-sm font-bold text-[#5B1A7E]">
+                  Seu cadastro está ativo! Acompanhe suas vendas, extrato de
+                  comissões e sua rede de até 3 níveis no Painel do Parceiro.
+                </p>
+                <Link
+                  href="/parceiro"
+                  className="bg-brand-orange-gradient inline-flex h-10 items-center rounded-full px-5 text-xs font-extrabold text-white"
+                >
+                  Abrir Painel do Parceiro
+                </Link>
+              </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="rounded-2xl border border-[#5B1A7E]/15 bg-[#FBF8FD] p-4">
                   <p className="text-xs font-bold text-[#6E6A78]">

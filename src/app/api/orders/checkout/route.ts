@@ -13,6 +13,12 @@ import {
   roundMoney,
   type PaymentMethod,
 } from "@/lib/ecosystem-fees";
+import {
+  calculatePartnerCommissions,
+  DEFAULT_PARTNER_COMMISSION_CONFIG,
+  insertPartnerCommissions,
+  resolvePartnerChainFromCode,
+} from "@/lib/partner-commissions";
 
 const checkoutSchema = z.object({
   deliveryByProvider: z.record(z.enum(["pickup", "local_delivery"])),
@@ -27,6 +33,7 @@ const checkoutSchema = z.object({
     })
     .optional(),
   paymentMethod: z.enum(["pix", "credit_card", "boleto"]),
+  partnerCode: z.string().trim().max(32).optional(),
 });
 
 export async function POST(request: Request) {
@@ -175,12 +182,12 @@ export async function POST(request: Request) {
     const checkoutGroupId = crypto.randomUUID();
     const serviceClient = createAdminClient();
 
-    // Busca taxas do ecossistema e prazo de liberação na Config antes de calcular os pedidos
+    // Busca taxas do ecossistema, regras MMN de parceiros e prazo de liberação na Config
     const [{ data: settings }, { data: profile }] = await Promise.all([
       supabase
         .from("platform_settings")
         .select(
-          "payout_release_days, fee_pix_percent, fee_credit_card_percent, fee_boleto_percent, ecosystem_fee_percent"
+          "payout_release_days, fee_pix_percent, fee_credit_card_percent, fee_boleto_percent, ecosystem_fee_percent, partner_licenciado_direct_percent, partner_seller_percent, partner_network_l1_percent, partner_network_l2_percent, partner_network_l3_percent, partner_commission_release_days, partner_inactive_forfeits_commission"
         )
         .eq("id", 1)
         .maybeSingle(),
@@ -209,6 +216,45 @@ export async function POST(request: Request) {
       ),
     };
 
+    const partnerCfg = {
+      ecosystem_fee_percent: feeConfig.ecosystem_fee_percent,
+      partner_licenciado_direct_percent: Number(
+        settings?.partner_licenciado_direct_percent ??
+          DEFAULT_PARTNER_COMMISSION_CONFIG.partner_licenciado_direct_percent
+      ),
+      partner_seller_percent: Number(
+        settings?.partner_seller_percent ??
+          DEFAULT_PARTNER_COMMISSION_CONFIG.partner_seller_percent
+      ),
+      partner_network_l1_percent: Number(
+        settings?.partner_network_l1_percent ??
+          DEFAULT_PARTNER_COMMISSION_CONFIG.partner_network_l1_percent
+      ),
+      partner_network_l2_percent: Number(
+        settings?.partner_network_l2_percent ??
+          DEFAULT_PARTNER_COMMISSION_CONFIG.partner_network_l2_percent
+      ),
+      partner_network_l3_percent: Number(
+        settings?.partner_network_l3_percent ??
+          DEFAULT_PARTNER_COMMISSION_CONFIG.partner_network_l3_percent
+      ),
+      partner_commission_release_days: Number(
+        settings?.partner_commission_release_days ??
+          DEFAULT_PARTNER_COMMISSION_CONFIG.partner_commission_release_days
+      ),
+      partner_inactive_forfeits_commission: Boolean(
+        settings?.partner_inactive_forfeits_commission ?? true
+      ),
+    };
+
+    // Prioridade de atribuição: cupom manual > cookie axpet_ref
+    const attributionCode =
+      parsed.data.partnerCode || cookieStore.get("axpet_ref")?.value || "";
+    const partnerChain = await resolvePartnerChainFromCode(
+      serviceClient,
+      attributionCode
+    );
+
     let grandTotal = 0;
     let grandPaymentFee = 0;
     let grandEcosystemFee = 0;
@@ -220,6 +266,7 @@ export async function POST(request: Request) {
       providerId: string;
       providerName: string;
       split: ReturnType<typeof calculateEcosystemSplit>;
+      partnerCalc: ReturnType<typeof calculatePartnerCommissions>;
     }> = [];
 
     for (const g of groups.values()) {
@@ -228,10 +275,24 @@ export async function POST(request: Request) {
         0
       );
       const totalAmount = roundMoney(subtotal + g.deliveryFee);
+      const baseSplit = calculateEcosystemSplit({
+        grossAmount: totalAmount,
+        method: parsed.data.paymentMethod as PaymentMethod,
+        config: feeConfig,
+      });
+      const partnerCalc = calculatePartnerCommissions({
+        grossAmount: baseSplit.grossAmount,
+        ecosystemFeeAmount: baseSplit.ecosystemFeeAmount,
+        seller: partnerChain.seller,
+        uplineChain: partnerChain.uplineChain,
+        payerUserId: user.id,
+        config: partnerCfg,
+      });
       const split = calculateEcosystemSplit({
         grossAmount: totalAmount,
         method: parsed.data.paymentMethod as PaymentMethod,
         config: feeConfig,
+        partnerCommissionsTotal: partnerCalc.totalPartnerCommissions,
       });
 
       grandTotal = roundMoney(grandTotal + split.grossAmount);
@@ -276,6 +337,7 @@ export async function POST(request: Request) {
         providerId: g.providerId,
         providerName: g.providerName,
         split,
+        partnerCalc,
       });
 
       await supabase.from("order_items").insert(
@@ -388,32 +450,46 @@ export async function POST(request: Request) {
       );
     }
 
-    // Grava livro-razão sale_splits (1 registro por loja no pedido)
-    await serviceClient.from("sale_splits").insert(
-      createdSplitsPayload.map((item) => ({
-        payment_id: payment.id,
-        reference_type: "order",
-        reference_id: item.orderId,
-        provider_id: item.providerId,
-        payer_id: user.id,
-        payment_method: parsed.data.paymentMethod,
-        gross_amount: item.split.grossAmount,
-        payment_fee_percent: item.split.paymentFeePercent,
-        payment_fee_amount: item.split.paymentFeeAmount,
-        ecosystem_fee_percent: item.split.ecosystemFeePercent,
-        ecosystem_fee_amount: item.split.ecosystemFeeAmount,
-        provider_net_amount: item.split.providerNetAmount,
-        partner_commissions_total: item.split.partnerCommissionsTotal,
-        axpet_net_amount: item.split.axpetNetAmount,
-        status: "pending",
-        breakdown: {
-          checkout_group_id: checkoutGroupId,
-          provider_name: item.providerName,
-          total_fee_percent: item.split.totalFeePercent,
-          total_fee_amount: item.split.totalFeeAmount,
-        },
-      }))
-    );
+    // Grava livro-razão sale_splits (1 registro por loja) e comissões MMN de parceiros
+    for (const item of createdSplitsPayload) {
+      const { data: insertedSplit } = await serviceClient
+        .from("sale_splits")
+        .insert({
+          payment_id: payment.id,
+          reference_type: "order",
+          reference_id: item.orderId,
+          provider_id: item.providerId,
+          payer_id: user.id,
+          payment_method: parsed.data.paymentMethod,
+          gross_amount: item.split.grossAmount,
+          payment_fee_percent: item.split.paymentFeePercent,
+          payment_fee_amount: item.split.paymentFeeAmount,
+          ecosystem_fee_percent: item.split.ecosystemFeePercent,
+          ecosystem_fee_amount: item.split.ecosystemFeeAmount,
+          provider_net_amount: item.split.providerNetAmount,
+          partner_commissions_total: item.split.partnerCommissionsTotal,
+          axpet_net_amount: item.split.axpetNetAmount,
+          status: "pending",
+          breakdown: {
+            checkout_group_id: checkoutGroupId,
+            provider_name: item.providerName,
+            total_fee_percent: item.split.totalFeePercent,
+            total_fee_amount: item.split.totalFeeAmount,
+            attributed_partner_code: item.partnerCalc.attributedCode,
+            partner_entries: item.partnerCalc.entries,
+          },
+        })
+        .select("id")
+        .single();
+
+      if (insertedSplit?.id && item.partnerCalc.entries.length > 0) {
+        await insertPartnerCommissions(serviceClient, {
+          saleSplitId: insertedSplit.id as string,
+          entries: item.partnerCalc.entries,
+          releaseDays: partnerCfg.partner_commission_release_days,
+        });
+      }
+    }
 
     const res = NextResponse.json({
       paymentId: payment.id,

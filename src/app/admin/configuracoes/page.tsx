@@ -43,6 +43,20 @@ export default async function AdminConfiguracoesPage() {
     fee_credit_card_percent: Number(data?.fee_credit_card_percent ?? 4.99),
     fee_boleto_percent: Number(data?.fee_boleto_percent ?? 3.99),
     ecosystem_fee_percent: Number(data?.ecosystem_fee_percent ?? 10),
+    partner_licenciado_direct_percent: Number(
+      data?.partner_licenciado_direct_percent ?? 3
+    ),
+    partner_seller_percent: Number(data?.partner_seller_percent ?? 2),
+    partner_network_l1_percent: Number(data?.partner_network_l1_percent ?? 1),
+    partner_network_l2_percent: Number(data?.partner_network_l2_percent ?? 0),
+    partner_network_l3_percent: Number(data?.partner_network_l3_percent ?? 0),
+    partner_commission_release_days: Number(
+      data?.partner_commission_release_days ?? 7
+    ),
+    partner_cookie_days: Number(data?.partner_cookie_days ?? 30),
+    partner_inactive_forfeits_commission: Boolean(
+      data?.partner_inactive_forfeits_commission ?? true
+    ),
     manual_provider_approval: Boolean(data?.manual_provider_approval ?? true),
     allowed_pet_cnaes:
       data?.allowed_pet_cnaes ??

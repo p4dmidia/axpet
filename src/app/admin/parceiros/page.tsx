@@ -2,6 +2,7 @@ import { requireAdminContext } from "@/lib/admin-auth";
 import { createClient } from "@/lib/supabase/server";
 import {
   AdminPartnersClient,
+  type AdminCommissionItem,
   type AdminPartnerItem,
 } from "@/components/admin/AdminPartnersClient";
 import type {
@@ -21,23 +22,34 @@ export default async function AdminParceirosPage() {
   await requireAdminContext();
   const supabase = await createClient();
 
-  const [{ data: partnersData }, { data: plansData }, { data: materialsData }] =
-    await Promise.all([
-      supabase
-        .from("partners")
-        .select(
-          "id, user_id, partner_type, plan_id, status, referral_code, coupon_code, sponsor_partner_id, document_number, phone, pix_key, city, state, bio, rejection_reason, created_at, profiles(full_name, email)"
-        )
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("partner_plans")
-        .select("*")
-        .order("sort_order", { ascending: true }),
-      supabase
-        .from("partner_materials")
-        .select("*")
-        .order("created_at", { ascending: false }),
-    ]);
+  const [
+    { data: partnersData },
+    { data: plansData },
+    { data: materialsData },
+    { data: commissionsData },
+  ] = await Promise.all([
+    supabase
+      .from("partners")
+      .select(
+        "id, user_id, partner_type, plan_id, status, referral_code, coupon_code, sponsor_partner_id, document_number, phone, pix_key, city, state, bio, rejection_reason, created_at, profiles(full_name, email)"
+      )
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("partner_plans")
+      .select("*")
+      .order("sort_order", { ascending: true }),
+    supabase
+      .from("partner_materials")
+      .select("*")
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("partner_commissions")
+      .select(
+        "id, partner_id, level, percent, amount, status, release_at, paid_at, payout_receipt_url, payout_notes, created_at, sale_splits(gross_amount)"
+      )
+      .order("created_at", { ascending: false })
+      .limit(200),
+  ]);
 
   const plans: PartnerPlanRow[] = (plansData ?? []).map((p) => ({
     ...p,
@@ -84,6 +96,34 @@ export default async function AdminParceirosPage() {
     };
   });
 
+  const partnerMap = new Map(partners.map((p) => [p.id, p]));
+  const commissions: AdminCommissionItem[] = (commissionsData ?? []).map(
+    (row) => {
+      const p = partnerMap.get(row.partner_id as string);
+      const split = row.sale_splits as unknown as {
+        gross_amount?: number | null;
+      } | null;
+      return {
+        id: row.id as string,
+        partner_id: row.partner_id as string,
+        partner_user_id: p?.user_id ?? "",
+        partner_name: p?.profile_name ?? "Parceiro",
+        partner_type: p?.partner_type ?? "afiliado",
+        partner_pix_key: p?.pix_key ?? "",
+        level: Number(row.level) as 0 | 1 | 2 | 3,
+        percent: Number(row.percent || 0),
+        amount: Number(row.amount || 0),
+        status: row.status as "pending" | "available" | "paid" | "reversed",
+        release_at: row.release_at as string,
+        paid_at: (row.paid_at as string | null) ?? null,
+        payout_receipt_url: (row.payout_receipt_url as string | null) ?? null,
+        payout_notes: (row.payout_notes as string | null) ?? null,
+        created_at: row.created_at as string,
+        sale_gross_amount: Number(split?.gross_amount || 0),
+      };
+    }
+  );
+
   return (
     <div className="space-y-4">
       <div>
@@ -91,8 +131,8 @@ export default async function AdminParceirosPage() {
           Programa de Parceiros — Exército AXPet
         </h2>
         <p className="text-sm text-[#6E6A78]">
-          Aprove ou recuse cadastros, configure valores dos planos e publique
-          materiais oficiais para Embaixadores, Afiliados e Licenciados.
+          Aprove ou recuse cadastros, configure valores dos planos, publique
+          materiais e gerencie as comissões a pagar.
         </p>
       </div>
 
@@ -100,6 +140,7 @@ export default async function AdminParceirosPage() {
         initialPartners={partners}
         initialPlans={plans}
         initialMaterials={(materialsData ?? []) as PartnerMaterialRow[]}
+        initialCommissions={commissions}
       />
     </div>
   );

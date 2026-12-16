@@ -12,6 +12,7 @@ import {
   PauseCircle,
   Plus,
   Trash2,
+  Wallet,
   XCircle,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -49,17 +50,43 @@ export interface AdminPartnerItem {
   sponsor_code: string | null;
 }
 
+export interface AdminCommissionItem {
+  id: string;
+  partner_id: string;
+  partner_user_id: string;
+  partner_name: string;
+  partner_type: PartnerType;
+  partner_pix_key: string;
+  level: 0 | 1 | 2 | 3;
+  percent: number;
+  amount: number;
+  status: "pending" | "available" | "paid" | "reversed";
+  release_at: string;
+  paid_at: string | null;
+  payout_receipt_url: string | null;
+  payout_notes: string | null;
+  created_at: string;
+  sale_gross_amount: number;
+}
+
 export function AdminPartnersClient({
   initialPartners,
   initialPlans,
   initialMaterials,
+  initialCommissions,
 }: {
   initialPartners: AdminPartnerItem[];
   initialPlans: PartnerPlanRow[];
   initialMaterials: PartnerMaterialRow[];
+  initialCommissions: AdminCommissionItem[];
 }) {
   const router = useRouter();
-  const [tab, setTab] = useState<"partners" | "plans" | "materials">("partners");
+  const [tab, setTab] = useState<"partners" | "commissions" | "plans" | "materials">("partners");
+  const [commissions, setCommissions] =
+    useState<AdminCommissionItem[]>(initialCommissions);
+  const [payingCommId, setPayingCommId] = useState<string | null>(null);
+  const [receiptUrl, setReceiptUrl] = useState("");
+  const [payoutNotes, setPayoutNotes] = useState("");
 
   // Filtros de parceiros
   const [statusFilter, setStatusFilter] = useState<"all" | PartnerStatus>("all");
@@ -289,6 +316,62 @@ export function AdminPartnersClient({
     }
   }
 
+  async function handleMarkCommissionPaid(comm: AdminCommissionItem) {
+    setBusyId(comm.id);
+    setFeedback(null);
+    try {
+      const supabase = createClient();
+      const paidAt = new Date().toISOString();
+      const { error } = await supabase
+        .from("partner_commissions")
+        .update({
+          status: "paid",
+          paid_at: paidAt,
+          payout_receipt_url: receiptUrl.trim() || null,
+          payout_notes: payoutNotes.trim() || null,
+        })
+        .eq("id", comm.id);
+
+      if (error) {
+        setFeedback({ type: "err", text: "Erro ao dar baixa: " + error.message });
+        return;
+      }
+
+      if (comm.partner_user_id) {
+        await supabase.from("notifications").insert({
+          user_id: comm.partner_user_id,
+          title: "Comissão paga!",
+          body: `Sua comissão de ${formatCurrencyBRL(comm.amount)} foi paga via PIX (${comm.partner_pix_key}).`,
+          link_url: "/parceiro",
+        });
+      }
+
+      setCommissions((prev) =>
+        prev.map((item) =>
+          item.id === comm.id
+            ? {
+                ...item,
+                status: "paid",
+                paid_at: paidAt,
+                payout_receipt_url: receiptUrl.trim() || null,
+                payout_notes: payoutNotes.trim() || null,
+              }
+            : item
+        )
+      );
+      setPayingCommId(null);
+      setReceiptUrl("");
+      setPayoutNotes("");
+      setFeedback({
+        type: "ok",
+        text: `Comissão de ${formatCurrencyBRL(comm.amount)} para ${comm.partner_name} marcada como paga!`,
+      });
+      router.refresh();
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   async function handleDeleteMaterial(id: string) {
     setBusyId(id);
     setFeedback(null);
@@ -324,6 +407,20 @@ export function AdminPartnersClient({
         >
           <Award className="h-4 w-4" />
           Parceiros ({initialPartners.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab("commissions")}
+          className={`inline-flex h-10 items-center gap-2 rounded-full px-4 text-xs font-extrabold cursor-pointer ${
+            tab === "commissions"
+              ? "bg-[#FF7A00] text-white"
+              : "bg-white text-[#5B1A7E] border border-[#5B1A7E]/15 hover:bg-[#EFE6F7]"
+          }`}
+        >
+          <Wallet className="h-4 w-4" />
+          Comissões a Pagar (
+          {commissions.filter((c) => c.status === "pending" || c.status === "available").length}
+          )
         </button>
         <button
           type="button"
@@ -583,7 +680,129 @@ export function AdminPartnersClient({
         </div>
       )}
 
-      {/* ABA 2: PLANOS */}
+      {/* ABA 2: COMISSÕES A PAGAR */}
+      {tab === "commissions" && (
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-[#5B1A7E]/15 bg-[#FBF8FD] p-4 text-xs text-[#3D0F57]">
+            Acompanhe todas as comissões geradas pelo motor MMN (N0 venda direta
+            + N1/N2/N3 rede). Faça o pagamento via PIX (ou transferência Asaas)
+            e registre a baixa com comprovante opcional.
+          </div>
+
+          {commissions.length === 0 ? (
+            <div className="card-axpet p-8 text-center text-sm text-[#6E6A78]">
+              Nenhuma comissão registrada ainda.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {commissions.map((c) => {
+                const isOpen =
+                  c.status === "pending" || c.status === "available";
+                return (
+                  <div key={c.id} className="card-axpet space-y-3 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-extrabold text-[#3D0F57]">
+                          {c.partner_name}{" "}
+                          <span className="text-xs font-bold text-[#5B1A7E]">
+                            ({PARTNER_TYPE_META[c.partner_type].label} •{" "}
+                            {c.level === 0 ? "Venda Direta" : `Rede N${c.level}`})
+                          </span>
+                        </p>
+                        <p className="text-xs text-[#6E6A78]">
+                          Venda: {formatCurrencyBRL(c.sale_gross_amount)} •{" "}
+                          {c.percent.toFixed(2).replace(".", ",")}% →{" "}
+                          <strong className="text-[#FF7A00]">
+                            {formatCurrencyBRL(c.amount)}
+                          </strong>{" "}
+                          • PIX: <strong>{c.partner_pix_key || "—"}</strong> •
+                          Liberação:{" "}
+                          {new Date(c.release_at).toLocaleDateString("pt-BR")}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold ${
+                            c.status === "paid"
+                              ? "bg-[#22A861]/15 text-[#197A46]"
+                              : c.status === "reversed"
+                              ? "bg-[#E5484D]/15 text-[#E5484D]"
+                              : "bg-[#FFB800]/20 text-[#9A6B00]"
+                          }`}
+                        >
+                          {c.status === "paid"
+                            ? "Paga"
+                            : c.status === "reversed"
+                            ? "Estornada"
+                            : c.status === "available"
+                            ? "Disponível"
+                            : "A liberar"}
+                        </span>
+
+                        {isOpen && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={() => {
+                              setPayingCommId(c.id);
+                              setReceiptUrl("");
+                              setPayoutNotes("");
+                            }}
+                          >
+                            Marcar como paga
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+
+                    {payingCommId === c.id && (
+                      <div className="space-y-2 rounded-2xl border border-[#22A861]/30 bg-[#22A861]/5 p-3">
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          <input
+                            type="url"
+                            value={receiptUrl}
+                            onChange={(e) => setReceiptUrl(e.target.value)}
+                            placeholder="Link do comprovante PIX (opcional)"
+                            className="h-9 rounded-xl border border-[#5B1A7E]/20 bg-white px-3 text-xs"
+                          />
+                          <input
+                            type="text"
+                            value={payoutNotes}
+                            onChange={(e) => setPayoutNotes(e.target.value)}
+                            placeholder="Observação do pagamento (opcional)"
+                            className="h-9 rounded-xl border border-[#5B1A7E]/20 bg-white px-3 text-xs"
+                          />
+                        </div>
+                        <div className="flex gap-2">
+                          <Button
+                            type="button"
+                            size="sm"
+                            loading={busyId === c.id}
+                            onClick={() => handleMarkCommissionPaid(c)}
+                          >
+                            Confirmar baixa de {formatCurrencyBRL(c.amount)}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setPayingCommId(null)}
+                          >
+                            Cancelar
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ABA 3: PLANOS */}
       {tab === "plans" && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">

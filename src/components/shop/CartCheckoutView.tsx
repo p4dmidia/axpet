@@ -29,7 +29,13 @@ interface HydratedCartItem {
   localDeliveryFee: number;
 }
 
-export function CartCheckoutView({ isLoggedIn }: { isLoggedIn: boolean }) {
+export function CartCheckoutView({
+  isLoggedIn,
+  initialPartnerCode = "",
+}: {
+  isLoggedIn: boolean;
+  initialPartnerCode?: string;
+}) {
   const router = useRouter();
   const [items, setItems] = useState<HydratedCartItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -40,9 +46,10 @@ export function CartCheckoutView({ isLoggedIn }: { isLoggedIn: boolean }) {
   const [addressNumber, setAddressNumber] = useState("");
   const [addressNeighborhood, setAddressNeighborhood] = useState("");
   const [addressCity, setAddressCity] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<"pix" | "credit_card">(
-    "pix"
-  );
+  const [partnerCode, setPartnerCode] = useState(initialPartnerCode);
+  const [paymentMethod, setPaymentMethod] = useState<
+    "pix" | "credit_card" | "boleto"
+  >("pix");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -157,6 +164,7 @@ export function CartCheckoutView({ isLoggedIn }: { isLoggedIn: boolean }) {
               }
             : undefined,
           paymentMethod,
+          partnerCode: partnerCode.trim() || undefined,
         }),
       });
       const data = await res.json();
@@ -402,7 +410,25 @@ export function CartCheckoutView({ isLoggedIn }: { isLoggedIn: boolean }) {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Cupom / Código de Parceiro (opcional)
+            </label>
+            <input
+              type="text"
+              value={partnerCode}
+              onChange={(e) =>
+                setPartnerCode(
+                  e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, "")
+                )
+              }
+              placeholder="Ex.: LUCAS2026"
+              maxLength={24}
+              className="h-10 w-full rounded-xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-3 text-xs font-bold uppercase text-[#5B1A7E] placeholder:font-normal focus:border-[#FF7A00] focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <div className="grid grid-cols-3 gap-2">
             <button
               type="button"
               onClick={() => setPaymentMethod("pix")}
@@ -426,6 +452,18 @@ export function CartCheckoutView({ isLoggedIn }: { isLoggedIn: boolean }) {
               )}
             >
               Cartão
+            </button>
+            <button
+              type="button"
+              onClick={() => setPaymentMethod("boleto")}
+              className={cn(
+                "h-10 rounded-full border-2 text-xs font-bold cursor-pointer",
+                paymentMethod === "boleto"
+                  ? "border-[#FF7A00] bg-[#FFF7EE] text-[#5B1A7E]"
+                  : "border-[#5B1A7E]/15 bg-white text-[#6E6A78]"
+              )}
+            >
+              Boleto
             </button>
           </div>
 

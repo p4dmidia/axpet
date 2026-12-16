@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { isAsaasConfigured } from "@/lib/asaas";
+import { releaseDueCommissionsByPayment } from "@/lib/partner-commissions";
 
 export async function POST(
   _request: Request,
@@ -51,6 +52,7 @@ export async function POST(
       .from("sale_splits")
       .update({ status: "confirmed" })
       .eq("payment_id", payment.id);
+    await releaseDueCommissionsByPayment(admin, payment.id);
 
     if (payment.reference_type === "appointment") {
       await supabase

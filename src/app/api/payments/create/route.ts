@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
@@ -11,11 +12,18 @@ import {
   DEFAULT_ECOSYSTEM_FEES,
   type PaymentMethod,
 } from "@/lib/ecosystem-fees";
+import {
+  calculatePartnerCommissions,
+  DEFAULT_PARTNER_COMMISSION_CONFIG,
+  insertPartnerCommissions,
+  resolvePartnerChainFromCode,
+} from "@/lib/partner-commissions";
 
 const createPaymentSchema = z.object({
   reference_type: z.enum(["appointment", "order_group"]),
   reference_id: z.string().uuid("Referência inválida."),
   method: z.enum(["pix", "credit_card", "boleto"]),
+  partner_code: z.string().trim().max(32).optional(),
 });
 
 export async function POST(request: Request) {
@@ -38,14 +46,14 @@ export async function POST(request: Request) {
       );
     }
 
-    const { reference_type, reference_id, method } = parsed.data;
+    const { reference_type, reference_id, method, partner_code } = parsed.data;
 
-    // Busca taxas do ecossistema e prazo de liberação na Config
+    // Busca taxas do ecossistema, regras MMN e prazo de liberação na Config
     const [{ data: settings }, { data: profile }] = await Promise.all([
       supabase
         .from("platform_settings")
         .select(
-          "payout_release_days, fee_pix_percent, fee_credit_card_percent, fee_boleto_percent, ecosystem_fee_percent"
+          "payout_release_days, fee_pix_percent, fee_credit_card_percent, fee_boleto_percent, ecosystem_fee_percent, partner_licenciado_direct_percent, partner_seller_percent, partner_network_l1_percent, partner_network_l2_percent, partner_network_l3_percent, partner_commission_release_days, partner_inactive_forfeits_commission"
         )
         .eq("id", 1)
         .maybeSingle(),
@@ -134,11 +142,67 @@ export async function POST(request: Request) {
       })`;
     }
 
-    // Calcula divisão exata: taxa do meio de pagamento + taxa do ecossistema (10%)
+    // Calcula divisão exata: taxa do meio de pagamento + taxa do ecossistema (10%) + comissões MMN
+    const admin = createAdminClient();
+    const cookieStore = await cookies();
+    const attributionCode =
+      partner_code || cookieStore.get("axpet_ref")?.value || "";
+    const partnerChain = await resolvePartnerChainFromCode(
+      admin,
+      attributionCode
+    );
+
+    const baseSplit = calculateEcosystemSplit({
+      grossAmount: amountTotal,
+      method: method as PaymentMethod,
+      config: feeConfig,
+    });
+
+    const partnerCfg = {
+      ecosystem_fee_percent: feeConfig.ecosystem_fee_percent,
+      partner_licenciado_direct_percent: Number(
+        settings?.partner_licenciado_direct_percent ??
+          DEFAULT_PARTNER_COMMISSION_CONFIG.partner_licenciado_direct_percent
+      ),
+      partner_seller_percent: Number(
+        settings?.partner_seller_percent ??
+          DEFAULT_PARTNER_COMMISSION_CONFIG.partner_seller_percent
+      ),
+      partner_network_l1_percent: Number(
+        settings?.partner_network_l1_percent ??
+          DEFAULT_PARTNER_COMMISSION_CONFIG.partner_network_l1_percent
+      ),
+      partner_network_l2_percent: Number(
+        settings?.partner_network_l2_percent ??
+          DEFAULT_PARTNER_COMMISSION_CONFIG.partner_network_l2_percent
+      ),
+      partner_network_l3_percent: Number(
+        settings?.partner_network_l3_percent ??
+          DEFAULT_PARTNER_COMMISSION_CONFIG.partner_network_l3_percent
+      ),
+      partner_commission_release_days: Number(
+        settings?.partner_commission_release_days ??
+          DEFAULT_PARTNER_COMMISSION_CONFIG.partner_commission_release_days
+      ),
+      partner_inactive_forfeits_commission: Boolean(
+        settings?.partner_inactive_forfeits_commission ?? true
+      ),
+    };
+
+    const partnerCalc = calculatePartnerCommissions({
+      grossAmount: baseSplit.grossAmount,
+      ecosystemFeeAmount: baseSplit.ecosystemFeeAmount,
+      seller: partnerChain.seller,
+      uplineChain: partnerChain.uplineChain,
+      payerUserId: user.id,
+      config: partnerCfg,
+    });
+
     const split = calculateEcosystemSplit({
       grossAmount: amountTotal,
       method: method as PaymentMethod,
       config: feeConfig,
+      partnerCommissionsTotal: partnerCalc.totalPartnerCommissions,
     });
 
     const billingType =
@@ -216,30 +280,44 @@ export async function POST(request: Request) {
       );
     }
 
-    // Grava no livro-razão sale_splits (para onde foi cada centavo)
-    const admin = createAdminClient();
-    await admin.from("sale_splits").insert({
-      payment_id: payment.id,
-      reference_type,
-      reference_id,
-      provider_id: providerId,
-      payer_id: user.id,
-      payment_method: method,
-      gross_amount: split.grossAmount,
-      payment_fee_percent: split.paymentFeePercent,
-      payment_fee_amount: split.paymentFeeAmount,
-      ecosystem_fee_percent: split.ecosystemFeePercent,
-      ecosystem_fee_amount: split.ecosystemFeeAmount,
-      provider_net_amount: split.providerNetAmount,
-      partner_commissions_total: split.partnerCommissionsTotal,
-      axpet_net_amount: split.axpetNetAmount,
-      status: split.grossAmount === 0 ? "confirmed" : "pending",
-      breakdown: {
-        description,
-        total_fee_percent: split.totalFeePercent,
-        total_fee_amount: split.totalFeeAmount,
-      },
-    });
+    // Grava no livro-razão sale_splits e comissões MMN (para onde foi cada centavo)
+    const { data: insertedSplit } = await admin
+      .from("sale_splits")
+      .insert({
+        payment_id: payment.id,
+        reference_type,
+        reference_id,
+        provider_id: providerId,
+        payer_id: user.id,
+        payment_method: method,
+        gross_amount: split.grossAmount,
+        payment_fee_percent: split.paymentFeePercent,
+        payment_fee_amount: split.paymentFeeAmount,
+        ecosystem_fee_percent: split.ecosystemFeePercent,
+        ecosystem_fee_amount: split.ecosystemFeeAmount,
+        provider_net_amount: split.providerNetAmount,
+        partner_commissions_total: split.partnerCommissionsTotal,
+        axpet_net_amount: split.axpetNetAmount,
+        status: split.grossAmount === 0 ? "confirmed" : "pending",
+        breakdown: {
+          description,
+          total_fee_percent: split.totalFeePercent,
+          total_fee_amount: split.totalFeeAmount,
+          attributed_partner_code: partnerCalc.attributedCode,
+          partner_entries: partnerCalc.entries,
+        },
+      })
+      .select("id")
+      .single();
+
+    if (insertedSplit?.id && partnerCalc.entries.length > 0) {
+      await insertPartnerCommissions(admin, {
+        saleSplitId: insertedSplit.id as string,
+        entries: partnerCalc.entries,
+        releaseDays: partnerCfg.partner_commission_release_days,
+        immediateConfirmed: split.grossAmount === 0,
+      });
+    }
 
     if (reference_type === "appointment") {
       await supabase
