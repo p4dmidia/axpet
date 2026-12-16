@@ -108,8 +108,8 @@
 - `[x]` **C.1.2** Geolocalização em tempo real com distância em km e recomendação de locais próximos — *Aprovado e commitado*
 
 ### Etapa C.2 — Fale Conosco + Central de Ajuda + Tour Guiado
-- `[ ]` **C.2.1** Fale Conosco com sugestões + gestão/resposta no Admin
-- `[ ]` **C.2.2** Central de Ajuda por perfil + Tour interativo guiado por perfil
+- `[x]` **C.2.1** Fale Conosco com sugestões + gestão/resposta no Admin — *Aprovado e commitado*
+- `[x]` **C.2.2** Central de Ajuda por perfil + Tour interativo guiado por perfil — *Aprovado e commitado*
 
 ### Etapa C.3 — Taxas do Ecossistema + Registro de Divisão de Vendas (3.1)
 - `[ ]` **C.3.1** SQL (`sale_splits` + taxas Pix 0,99%, Cartão 4,99%, Boleto 3,99%, Ecossistema 10%) e Configurações

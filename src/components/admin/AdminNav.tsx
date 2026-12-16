@@ -6,6 +6,7 @@ import {
   BarChart3,
   CheckSquare,
   Flag,
+  HelpCircle,
   Image as ImageIcon,
   LayoutDashboard,
   MessageSquareHeart,
@@ -19,10 +20,12 @@ export function AdminNav({
   pendingCount,
   openReportsCount = 0,
   pendingCommunityCount = 0,
+  openSupportCount = 0,
 }: {
   pendingCount: number;
   openReportsCount?: number;
   pendingCommunityCount?: number;
+  openSupportCount?: number;
 }) {
   const pathname = usePathname();
 
@@ -47,6 +50,12 @@ export function AdminNav({
       label: "Denúncias",
       icon: Flag,
       badge: openReportsCount,
+    },
+    {
+      href: "/admin/suporte",
+      label: "Fale Conosco",
+      icon: HelpCircle,
+      badge: openSupportCount,
     },
     { href: "/admin/relatorios", label: "Relatórios", icon: BarChart3 },
     { href: "/admin/banners", label: "Banners Home", icon: ImageIcon },

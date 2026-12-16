@@ -8,6 +8,7 @@ import { CarameloWidget } from "@/components/caramelo/CarameloWidget";
 import { CookieConsentBanner } from "@/components/legal/CookieConsentBanner";
 import { PwaServiceWorkerRegister } from "@/components/pwa/PwaServiceWorkerRegister";
 import { PwaInstallBanner } from "@/components/pwa/PwaInstallBanner";
+import { GuidedTourWidget } from "@/components/tour/GuidedTourWidget";
 import { getCurrentUserContext } from "@/lib/auth";
 import { getRuntimeEnv } from "@/lib/env";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
@@ -60,11 +61,19 @@ export default async function RootLayout({
     "Oi! Eu sou o Caramelo IA 🐾 Como posso ajudar você e seu pet hoje?";
   let telepetUrl = "";
   let revistaUrl = "";
+  let tourCompleted = true;
+
+  const tourRole: "tutor" | "provider" | "company" =
+    currentUser?.provider?.type === "company"
+      ? "company"
+      : currentUser?.provider
+      ? "provider"
+      : "tutor";
 
   if (isSupabaseConfigured()) {
     try {
       const supabase = await createClient();
-      const [settingsRes, notifRes] = await Promise.all([
+      const [settingsRes, notifRes, tourRes] = await Promise.all([
         supabase
           .from("platform_settings")
           .select("caramelo_welcome_message, telepet_url, revista_url")
@@ -77,6 +86,14 @@ export default async function RootLayout({
               .eq("user_id", currentUser.userId)
               .eq("is_read", false)
           : Promise.resolve({ count: 0 }),
+        currentUser
+          ? supabase
+              .from("user_tour_progress")
+              .select("dismissed, completed_at")
+              .eq("user_id", currentUser.userId)
+              .eq("tour_key", tourRole)
+              .maybeSingle()
+          : Promise.resolve({ data: null }),
       ]);
       if (settingsRes.data?.caramelo_welcome_message) {
         carameloWelcome = settingsRes.data.caramelo_welcome_message;
@@ -88,6 +105,11 @@ export default async function RootLayout({
         revistaUrl = settingsRes.data.revista_url;
       }
       unreadNotifications = notifRes.count ?? 0;
+      if (currentUser) {
+        tourCompleted = Boolean(
+          tourRes.data?.dismissed || tourRes.data?.completed_at
+        );
+      }
     } catch {
       unreadNotifications = 0;
     }
@@ -133,6 +155,13 @@ export default async function RootLayout({
         <MobileNav />
         <PwaServiceWorkerRegister />
         <PwaInstallBanner />
+        {currentUser && (
+          <GuidedTourWidget
+            userId={currentUser.userId}
+            tourRole={tourRole}
+            alreadyCompleted={tourCompleted}
+          />
+        )}
         <CookieConsentBanner />
         <CarameloWidget welcomeMessage={carameloWelcome} />
       </body>

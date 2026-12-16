@@ -61,6 +61,16 @@ export function Footer() {
           </h3>
           <ul className="mt-3 space-y-2 text-sm text-white/80">
             <li>
+              <Link href="/ajuda" className="hover:text-white">
+                Central de Ajuda
+              </Link>
+            </li>
+            <li>
+              <Link href="/contato" className="hover:text-white">
+                Fale Conosco e Sugestões
+              </Link>
+            </li>
+            <li>
               <Link href="/termos" className="hover:text-white">
                 Termos de Uso
               </Link>

@@ -7,7 +7,9 @@ import {
   Bell,
   BookOpen,
   Briefcase,
+  Compass,
   ExternalLink,
+  HelpCircle,
   LogOut,
   PawPrint,
   Search,
@@ -203,6 +205,25 @@ export function Header({
                       Painel Admin
                     </Link>
                   )}
+                  <Link
+                    href="/ajuda"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold text-[#3D0F57] hover:bg-[#EFE6F7]"
+                  >
+                    <HelpCircle className="h-4 w-4 text-[#FF7A00]" />
+                    Central de Ajuda
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      window.dispatchEvent(new Event("axpet:start-tour"));
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-bold text-[#3D0F57] hover:bg-[#EFE6F7] cursor-pointer"
+                  >
+                    <Compass className="h-4 w-4 text-[#FF7A00]" />
+                    Tour guiado
+                  </button>
                   <PwaHeaderInstallButton
                     variant="menu"
                     onAfterClick={() => setMenuOpen(false)}
