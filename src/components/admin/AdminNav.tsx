@@ -15,6 +15,7 @@ import {
   Megaphone,
   MessageSquareHeart,
   Settings,
+  ShieldAlert,
   Tags,
   Users,
 } from "lucide-react";
@@ -80,6 +81,7 @@ export function AdminNav({
     { href: "/admin/relatorios", label: "Relatórios", icon: BarChart3 },
     { href: "/admin/anuncios", label: "Anúncios", icon: Megaphone },
     { href: "/admin/caramelo", label: "Caramelo IA", icon: Bot },
+    { href: "/admin/caramelo-admin", label: "Caramelo Admin", icon: ShieldAlert },
     { href: "/admin/banners", label: "Banners Home", icon: ImageIcon },
     { href: "/admin/configuracoes", label: "Configurações", icon: Settings },
   ];

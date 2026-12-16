@@ -1,6 +1,6 @@
 # PROGRESSO — AXPET (Rede Social Pet)
 
-> **Última atualização:** 16/12/2026 — **Etapa C.11 (Caramelo IA + Base de Conhecimento editável no Admin) pronta para revisão**
+> **Última atualização:** 16/12/2026 — **Etapa C.12 (Caramelo Admin — Assistente Gerencial Seguro) pronta para revisão**
 > **Metas:** Prévia funcionando até **12/12/2026** | MVP completo até **20/12/2026**
 
 ## Legenda
@@ -147,8 +147,8 @@
 - `[x]` **C.11.2** Motor evoluído (serviços, produtos, eventos, FAQ, base de conhecimento e TelePet em sintomas) — *Aprovado e commitado*
 
 ### Etapa C.12 — Caramelo Admin
-- `[ ]` **C.12.1** SQL + consultas whitelist somente-leitura + travas de segurança obrigatórias
-- `[ ]` **C.12.2** Chat exclusivo no Admin com regras visíveis e histórico salvo no banco
+- `[x]` **C.12.1** SQL + consultas whitelist somente-leitura + travas de segurança obrigatórias — *Aprovado e commitado*
+- `[x]` **C.12.2** Chat exclusivo no Admin com regras visíveis e histórico salvo no banco — *Aprovado e commitado*
 
 ### Etapa C.13 — Teste Geral Ponta a Ponta (Mobile + Desktop)
 - `[ ]` **C.13.1** Regressão completa de tudo (antigo + novo), `tsc`, `eslint` e build Cloudflare
