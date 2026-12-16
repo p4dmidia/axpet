@@ -40,7 +40,10 @@ export default async function PagamentoPage({
 
   const checkoutData: CheckoutPaymentData = {
     id: payment.id,
-    reference_type: payment.reference_type as "appointment" | "order_group",
+    reference_type: payment.reference_type as
+      | "appointment"
+      | "order_group"
+      | "partner_plan",
     method: payment.method as "pix" | "credit_card" | "boleto",
     amount_total: Number(payment.amount_total || 0),
     platform_fee: Number(payment.platform_fee || 0),

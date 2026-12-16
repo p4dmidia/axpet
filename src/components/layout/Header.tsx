@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import {
+  Award,
   Bell,
   BookOpen,
   Briefcase,
@@ -205,6 +206,14 @@ export function Header({
                       Painel Admin
                     </Link>
                   )}
+                  <Link
+                    href="/parceiros"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold text-[#3D0F57] hover:bg-[#EFE6F7]"
+                  >
+                    <Award className="h-4 w-4 text-[#FF7A00]" />
+                    Seja um Parceiro
+                  </Link>
                   <Link
                     href="/ajuda"
                     onClick={() => setMenuOpen(false)}

@@ -77,6 +77,17 @@ export async function POST(request: Request) {
         .from("appointments")
         .update({ payment_status: entityPaymentStatus })
         .eq("id", payment.reference_id);
+    } else if (payment.reference_type === "partner_plan") {
+      if (nextStatus === "confirmed") {
+        await supabase
+          .from("partners")
+          .update({
+            status: "pending_approval",
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", payment.reference_id)
+          .eq("status", "pending_payment");
+      }
     } else {
       await supabase
         .from("orders")
@@ -88,9 +99,16 @@ export async function POST(request: Request) {
       await supabase.from("notifications").insert({
         user_id: payment.payer_id,
         title: "Pagamento confirmado!",
-        body: "Seu pagamento na AXPET foi confirmado com sucesso.",
+        body:
+          payment.reference_type === "partner_plan"
+            ? "Pagamento da adesão confirmado! Sua inscrição de parceiro foi enviada para análise."
+            : "Seu pagamento na AXPET foi confirmado com sucesso.",
         link_url:
-          payment.reference_type === "appointment" ? "/agenda" : "/pedidos",
+          payment.reference_type === "appointment"
+            ? "/agenda"
+            : payment.reference_type === "partner_plan"
+            ? "/parceiros"
+            : "/pedidos",
       });
     }
 

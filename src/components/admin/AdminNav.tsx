@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Award,
   BarChart3,
   CheckSquare,
   Flag,
@@ -21,11 +22,13 @@ export function AdminNav({
   openReportsCount = 0,
   pendingCommunityCount = 0,
   openSupportCount = 0,
+  pendingPartnersCount = 0,
 }: {
   pendingCount: number;
   openReportsCount?: number;
   pendingCommunityCount?: number;
   openSupportCount?: number;
+  pendingPartnersCount?: number;
 }) {
   const pathname = usePathname();
 
@@ -36,6 +39,12 @@ export function AdminNav({
       label: "Aprovações",
       icon: CheckSquare,
       badge: pendingCount,
+    },
+    {
+      href: "/admin/parceiros",
+      label: "Parceiros",
+      icon: Award,
+      badge: pendingPartnersCount,
     },
     { href: "/admin/usuarios", label: "Usuários", icon: Users },
     { href: "/admin/categorias", label: "Categorias", icon: Tags },

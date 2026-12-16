@@ -52,6 +52,11 @@ export function Footer() {
                 Cadastrar Empresa ou Profissional
               </Link>
             </li>
+            <li>
+              <Link href="/parceiros" className="font-bold text-[#FFB800] hover:text-white">
+                Seja um Parceiro (Exército AXPet)
+              </Link>
+            </li>
           </ul>
         </div>
 

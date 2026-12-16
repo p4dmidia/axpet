@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/Button";
 
 export interface CheckoutPaymentData {
   id: string;
-  reference_type: "appointment" | "order_group";
+  reference_type: "appointment" | "order_group" | "partner_plan";
   method: "pix" | "credit_card" | "boleto";
   amount_total: number;
   platform_fee: number;
@@ -46,10 +46,16 @@ export function PaymentCheckout({
   const [error, setError] = useState<string | null>(null);
 
   const destinationHref =
-    payment.reference_type === "appointment" ? "/agenda" : "/pedidos";
+    payment.reference_type === "appointment"
+      ? "/agenda"
+      : payment.reference_type === "partner_plan"
+      ? "/parceiros"
+      : "/pedidos";
   const destinationLabel =
     payment.reference_type === "appointment"
       ? "Ir para Minha Agenda"
+      : payment.reference_type === "partner_plan"
+      ? "Acompanhar minha inscrição"
       : "Ir para Meus Pedidos";
 
   async function handleCopyPix() {

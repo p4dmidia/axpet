@@ -58,6 +58,15 @@ export async function POST(
         .update({ payment_status: "paid" })
         .eq("id", payment.reference_id)
         .eq("tutor_id", user.id);
+    } else if (payment.reference_type === "partner_plan") {
+      await admin
+        .from("partners")
+        .update({
+          status: "pending_approval",
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", payment.reference_id)
+        .eq("status", "pending_payment");
     } else {
       await supabase
         .from("orders")
@@ -69,9 +78,16 @@ export async function POST(
     await supabase.from("notifications").insert({
       user_id: user.id,
       title: "Pagamento confirmado!",
-      body: "Seu pagamento (modo sandbox) foi confirmado com sucesso.",
+      body:
+        payment.reference_type === "partner_plan"
+          ? "Pagamento da taxa de adesão confirmado! Sua inscrição de parceiro foi enviada para análise."
+          : "Seu pagamento (modo sandbox) foi confirmado com sucesso.",
       link_url:
-        payment.reference_type === "appointment" ? "/agenda" : "/pedidos",
+        payment.reference_type === "appointment"
+          ? "/agenda"
+          : payment.reference_type === "partner_plan"
+          ? "/parceiros"
+          : "/pedidos",
     });
 
     return NextResponse.json({ status: "confirmed" });
