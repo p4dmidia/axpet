@@ -1,6 +1,6 @@
 # PROGRESSO — AXPET (Rede Social Pet)
 
-> **Última atualização:** 16/12/2026 — **Etapa C.9 (Anúncios e Destaques por Créditos) pronta para revisão**
+> **Última atualização:** 16/12/2026 — **Etapa C.10 (Frete Próprio + Entrega Rápida Uber/99) pronta para revisão**
 > **Metas:** Prévia funcionando até **12/12/2026** | MVP completo até **20/12/2026**
 
 ## Legenda
@@ -140,7 +140,7 @@
 - `[x]` **C.9.2** Compra/uso de créditos no Painel da Empresa + destaques na Home, Busca e Loja — *Aprovado e commitado*
 
 ### Etapa C.10 — Frete Próprio + Entrega Rápida (Uber/99)
-- `[ ]` **C.10.1** Regras de frete próprio por empresa + opção Entrega Rápida preparada no checkout
+- `[x]` **C.10.1** Regras de frete próprio por empresa + opção Entrega Rápida preparada no checkout — *Aprovado e commitado*
 
 ### Etapa C.11 — Caramelo IA para Usuários + Base de Conhecimento
 - `[ ]` **C.11.1** SQL + Base de conhecimento editável no Admin (texto, `.txt` e `.pdf`)

@@ -25,7 +25,9 @@ import {
 } from "@/lib/loyalty";
 
 const checkoutSchema = z.object({
-  deliveryByProvider: z.record(z.enum(["pickup", "local_delivery"])),
+  deliveryByProvider: z.record(
+    z.enum(["pickup", "local_delivery", "express_uber_99"])
+  ),
   deliveryAddress: z
     .object({
       zip: z.string().optional(),
@@ -85,7 +87,7 @@ export async function POST(request: Request) {
     const { data: products } = await supabase
       .from("products")
       .select(
-        "id, provider_id, name, price, promo_price, is_cachiblack, cachiblack_price, stock_qty, is_active, categories(commission_percent), providers(id, user_id, business_name, offers_pickup, offers_local_delivery, local_delivery_fee, asaas_wallet_id, loyalty_mode, cashback_percent, points_per_brl, club_discount_percent)"
+        "id, provider_id, name, price, promo_price, is_cachiblack, cachiblack_price, stock_qty, is_active, categories(commission_percent), providers(id, user_id, business_name, offers_pickup, offers_local_delivery, local_delivery_fee, free_shipping_min_order, offers_express_delivery, express_delivery_fee, asaas_wallet_id, loyalty_mode, cashback_percent, points_per_brl, club_discount_percent)"
       )
       .in("id", productIds)
       .eq("is_active", true);
@@ -125,7 +127,10 @@ export async function POST(request: Request) {
         cashbackPercent: number;
         pointsPerBrl: number;
         clubDiscountPercent: number;
-        deliveryMethod: "pickup" | "local_delivery";
+        deliveryMethod: "pickup" | "local_delivery" | "express_uber_99";
+        localDeliveryFee: number;
+        freeShippingMinOrder: number;
+        expressDeliveryFee: number;
         deliveryFee: number;
         items: {
           productId: string;
@@ -147,6 +152,9 @@ export async function POST(request: Request) {
         offers_pickup: boolean;
         offers_local_delivery: boolean;
         local_delivery_fee: number;
+        free_shipping_min_order?: number;
+        offers_express_delivery?: boolean;
+        express_delivery_fee?: number;
         asaas_wallet_id: string | null;
         loyalty_mode?: LoyaltyMode;
         cashback_percent?: number;
@@ -182,9 +190,14 @@ export async function POST(request: Request) {
           pointsPerBrl: Number(prov.points_per_brl || 0),
           clubDiscountPercent: Number(prov.club_discount_percent || 0),
           deliveryMethod: chosenMethod,
+          localDeliveryFee: Number(prov.local_delivery_fee || 0),
+          freeShippingMinOrder: Number(prov.free_shipping_min_order || 0),
+          expressDeliveryFee: Number(prov.express_delivery_fee || 0),
           deliveryFee:
             chosenMethod === "local_delivery"
               ? Number(prov.local_delivery_fee || 0)
+              : chosenMethod === "express_uber_99"
+              ? Number(prov.express_delivery_fee || 0)
               : 0,
           items: [],
         };
@@ -320,10 +333,16 @@ export async function POST(request: Request) {
         (acc, it) => acc + it.unitPrice * it.quantity,
         0
       );
+      const effectiveDeliveryFee =
+        g.deliveryMethod === "local_delivery" &&
+        g.freeShippingMinOrder > 0 &&
+        subtotal >= g.freeShippingMinOrder
+          ? 0
+          : g.deliveryFee;
       const existingWallet = walletByProvider.get(g.providerId);
       const loyalty = calculateLoyaltyCheckout({
         subtotal,
-        deliveryFee: g.deliveryFee,
+        deliveryFee: effectiveDeliveryFee,
         isClubMember,
         providerClubDiscountPercent: g.clubDiscountPercent,
         providerLoyaltyMode: g.loyaltyMode,
@@ -373,11 +392,12 @@ export async function POST(request: Request) {
           provider_id: g.providerId,
           delivery_method: g.deliveryMethod,
           delivery_address:
-            g.deliveryMethod === "local_delivery"
+            g.deliveryMethod === "local_delivery" ||
+            g.deliveryMethod === "express_uber_99"
               ? parsed.data.deliveryAddress ?? null
               : null,
           subtotal: roundMoney(subtotal),
-          delivery_fee: g.deliveryFee,
+          delivery_fee: effectiveDeliveryFee,
           total_amount: split.grossAmount,
           commission_amount: split.totalFeeAmount,
           provider_amount: split.providerNetAmount,

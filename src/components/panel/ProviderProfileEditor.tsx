@@ -50,6 +50,15 @@ export function ProviderProfileEditor({
   const [deliveryFee, setDeliveryFee] = useState(
     String(provider.local_delivery_fee ?? 0)
   );
+  const [freeShippingMin, setFreeShippingMin] = useState(
+    String(provider.free_shipping_min_order ?? 0)
+  );
+  const [offersExpress, setOffersExpress] = useState(
+    Boolean(provider.offers_express_delivery)
+  );
+  const [expressFee, setExpressFee] = useState(
+    String(provider.express_delivery_fee ?? 0)
+  );
   const [loyaltyMode, setLoyaltyMode] = useState<
     "none" | "points" | "cashback" | "both"
   >(provider.loyalty_mode ?? "none");
@@ -223,6 +232,15 @@ export function ProviderProfileEditor({
           offers_pickup: offersPickup,
           offers_local_delivery: offersLocalDelivery,
           local_delivery_fee: Math.max(0, Number(deliveryFee.replace(",", ".")) || 0),
+          free_shipping_min_order: Math.max(
+            0,
+            Number(freeShippingMin.replace(",", ".")) || 0
+          ),
+          offers_express_delivery: offersExpress,
+          express_delivery_fee: Math.max(
+            0,
+            Number(expressFee.replace(",", ".")) || 0
+          ),
           loyalty_mode: loyaltyMode,
           cashback_percent: Math.min(
             30,
@@ -514,16 +532,55 @@ export function ProviderProfileEditor({
               Entrega local
             </label>
             {offersLocalDelivery && (
+              <>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-[#3D0F57]">
+                    Taxa entrega (R$):
+                  </span>
+                  <input
+                    type="number"
+                    step="0.50"
+                    min="0"
+                    value={deliveryFee}
+                    onChange={(e) => setDeliveryFee(e.target.value)}
+                    className="h-10 w-28 rounded-xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-3 text-sm"
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-[#3D0F57]">
+                    Frete grátis acima de (R$, 0=desativado):
+                  </span>
+                  <input
+                    type="number"
+                    step="1"
+                    min="0"
+                    value={freeShippingMin}
+                    onChange={(e) => setFreeShippingMin(e.target.value)}
+                    className="h-10 w-28 rounded-xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-3 text-sm"
+                  />
+                </div>
+              </>
+            )}
+            <label className="flex cursor-pointer items-center gap-2 rounded-2xl border border-[#5B1A7E]/15 bg-[#FBF8FD] px-4 py-3 text-sm font-bold text-[#3D0F57]">
+              <input
+                type="checkbox"
+                checked={offersExpress}
+                onChange={(e) => setOffersExpress(e.target.checked)}
+                className="h-4 w-4 accent-[#FF7A00]"
+              />
+              Entrega Rápida (Uber Flash / 99 Entrega)
+            </label>
+            {offersExpress && (
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold text-[#3D0F57]">
-                  Taxa entrega (R$):
+                  Taxa Entrega Rápida (R$):
                 </span>
                 <input
                   type="number"
                   step="0.50"
                   min="0"
-                  value={deliveryFee}
-                  onChange={(e) => setDeliveryFee(e.target.value)}
+                  value={expressFee}
+                  onChange={(e) => setExpressFee(e.target.value)}
                   className="h-10 w-28 rounded-xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-3 text-sm"
                 />
               </div>

@@ -27,6 +27,9 @@ interface HydratedCartItem {
   offersPickup: boolean;
   offersLocalDelivery: boolean;
   localDeliveryFee: number;
+  freeShippingMinOrder?: number;
+  offersExpressDelivery?: boolean;
+  expressDeliveryFee?: number;
 }
 
 export function CartCheckoutView({
@@ -40,7 +43,7 @@ export function CartCheckoutView({
   const [items, setItems] = useState<HydratedCartItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [deliveryByProvider, setDeliveryByProvider] = useState<
-    Record<string, "pickup" | "local_delivery">
+    Record<string, "pickup" | "local_delivery" | "express_uber_99">
   >({});
   const [addressStreet, setAddressStreet] = useState("");
   const [addressNumber, setAddressNumber] = useState("");
@@ -61,12 +64,17 @@ export function CartCheckoutView({
       .then((data) => {
         const list = (data.items as HydratedCartItem[]) ?? [];
         setItems(list);
-        const defaults: Record<string, "pickup" | "local_delivery"> = {};
+        const defaults: Record<
+          string,
+          "pickup" | "local_delivery" | "express_uber_99"
+        > = {};
         for (const it of list) {
           if (!defaults[it.providerId]) {
             defaults[it.providerId] = it.offersPickup
               ? "pickup"
-              : "local_delivery";
+              : it.offersLocalDelivery
+              ? "local_delivery"
+              : "express_uber_99";
           }
         }
         setDeliveryByProvider(defaults);
@@ -84,6 +92,9 @@ export function CartCheckoutView({
         offersPickup: boolean;
         offersLocalDelivery: boolean;
         localDeliveryFee: number;
+        freeShippingMinOrder: number;
+        offersExpressDelivery: boolean;
+        expressDeliveryFee: number;
         items: HydratedCartItem[];
       }
     >();
@@ -97,6 +108,9 @@ export function CartCheckoutView({
           offersPickup: item.offersPickup,
           offersLocalDelivery: item.offersLocalDelivery,
           localDeliveryFee: item.localDeliveryFee,
+          freeShippingMinOrder: Number(item.freeShippingMinOrder || 0),
+          offersExpressDelivery: Boolean(item.offersExpressDelivery),
+          expressDeliveryFee: Number(item.expressDeliveryFee || 0),
           items: [],
         };
         map.set(item.providerId, g);
@@ -106,22 +120,32 @@ export function CartCheckoutView({
     return Array.from(map.values());
   }, [items]);
 
-  const needsAddress = grouped.some(
-    (g) => deliveryByProvider[g.providerId] === "local_delivery"
-  );
+  const needsAddress = grouped.some((g) => {
+    const m = deliveryByProvider[g.providerId];
+    return m === "local_delivery" || m === "express_uber_99";
+  });
 
   const subtotalAll = items.reduce(
     (acc, it) => acc + it.unitPrice * it.quantity,
     0
   );
-  const deliveryAll = grouped.reduce(
-    (acc, g) =>
-      acc +
-      (deliveryByProvider[g.providerId] === "local_delivery"
-        ? g.localDeliveryFee
-        : 0),
-    0
-  );
+  const deliveryAll = grouped.reduce((acc, g) => {
+    const method = deliveryByProvider[g.providerId];
+    const groupSub = g.items.reduce(
+      (s, it) => s + it.unitPrice * it.quantity,
+      0
+    );
+    if (method === "local_delivery") {
+      if (g.freeShippingMinOrder > 0 && groupSub >= g.freeShippingMinOrder) {
+        return acc;
+      }
+      return acc + g.localDeliveryFee;
+    }
+    if (method === "express_uber_99") {
+      return acc + g.expressDeliveryFee;
+    }
+    return acc;
+  }, 0);
   const grandTotal = subtotalAll + deliveryAll;
 
   async function updateQty(productId: string, quantity: number) {
@@ -326,23 +350,56 @@ export function CartCheckoutView({
                   Retirada na loja (Grátis)
                 </button>
               )}
-              {g.offersLocalDelivery && (
+              {g.offersLocalDelivery && (() => {
+                const groupSub = g.items.reduce(
+                  (s, it) => s + it.unitPrice * it.quantity,
+                  0
+                );
+                const qualifiesFree =
+                  g.freeShippingMinOrder > 0 &&
+                  groupSub >= g.freeShippingMinOrder;
+                return (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDeliveryByProvider((prev) => ({
+                        ...prev,
+                        [g.providerId]: "local_delivery",
+                      }))
+                    }
+                    className={cn(
+                      "rounded-full border-2 px-4 py-1.5 text-xs font-bold cursor-pointer",
+                      deliveryByProvider[g.providerId] === "local_delivery"
+                        ? "border-[#FF7A00] bg-[#FFF7EE] text-[#5B1A7E]"
+                        : "border-[#5B1A7E]/15 bg-white text-[#6E6A78]"
+                    )}
+                  >
+                    Entrega própria (
+                    {qualifiesFree
+                      ? "Frete Grátis!"
+                      : formatCurrencyBRL(g.localDeliveryFee)}
+                    )
+                  </button>
+                );
+              })()}
+              {g.offersExpressDelivery && (
                 <button
                   type="button"
                   onClick={() =>
                     setDeliveryByProvider((prev) => ({
                       ...prev,
-                      [g.providerId]: "local_delivery",
+                      [g.providerId]: "express_uber_99",
                     }))
                   }
                   className={cn(
                     "rounded-full border-2 px-4 py-1.5 text-xs font-bold cursor-pointer",
-                    deliveryByProvider[g.providerId] === "local_delivery"
+                    deliveryByProvider[g.providerId] === "express_uber_99"
                       ? "border-[#FF7A00] bg-[#FFF7EE] text-[#5B1A7E]"
                       : "border-[#5B1A7E]/15 bg-white text-[#6E6A78]"
                   )}
                 >
-                  Entrega local ({formatCurrencyBRL(g.localDeliveryFee)})
+                  Entrega Rápida Uber/99 (
+                  {formatCurrencyBRL(g.expressDeliveryFee)})
                 </button>
               )}
             </div>

@@ -26,6 +26,9 @@ export interface FullProvider {
   serves_at_home: boolean;
   offers_local_delivery: boolean;
   local_delivery_fee: number;
+  free_shipping_min_order?: number;
+  offers_express_delivery?: boolean;
+  express_delivery_fee?: number;
   offers_pickup: boolean;
   loyalty_mode?: "none" | "points" | "cashback" | "both";
   cashback_percent?: number;

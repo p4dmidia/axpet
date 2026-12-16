@@ -37,7 +37,7 @@ async function hydrateCart(entries: CartEntry[]) {
   const { data: products } = await supabase
     .from("products")
     .select(
-      "id, provider_id, name, price, promo_price, stock_qty, image_urls, is_active, providers(id, business_name, slug, offers_pickup, offers_local_delivery, local_delivery_fee)"
+      "id, provider_id, name, price, promo_price, is_cachiblack, cachiblack_price, stock_qty, image_urls, is_active, providers(id, business_name, slug, offers_pickup, offers_local_delivery, local_delivery_fee, free_shipping_min_order, offers_express_delivery, express_delivery_fee)"
     )
     .in("id", ids)
     .eq("is_active", true);
@@ -52,10 +52,17 @@ async function hydrateCart(entries: CartEntry[]) {
       offers_pickup: boolean;
       offers_local_delivery: boolean;
       local_delivery_fee: number;
+      free_shipping_min_order?: number;
+      offers_express_delivery?: boolean;
+      express_delivery_fee?: number;
     } | null;
 
     const unitPrice =
-      p.promo_price !== null && Number(p.promo_price) < Number(p.price)
+      p.is_cachiblack &&
+      p.cachiblack_price !== null &&
+      Number(p.cachiblack_price) < Number(p.price)
+        ? Number(p.cachiblack_price)
+        : p.promo_price !== null && Number(p.promo_price) < Number(p.price)
         ? Number(p.promo_price)
         : Number(p.price);
 
@@ -73,6 +80,9 @@ async function hydrateCart(entries: CartEntry[]) {
       offersPickup: prov?.offers_pickup ?? true,
       offersLocalDelivery: prov?.offers_local_delivery ?? false,
       localDeliveryFee: Number(prov?.local_delivery_fee ?? 0),
+      freeShippingMinOrder: Number(prov?.free_shipping_min_order ?? 0),
+      offersExpressDelivery: Boolean(prov?.offers_express_delivery ?? false),
+      expressDeliveryFee: Number(prov?.express_delivery_fee ?? 0),
     };
   });
 }
