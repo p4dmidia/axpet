@@ -128,6 +128,34 @@ export async function POST(request: Request) {
           })
           .eq("id", payment.reference_id);
       }
+    } else if (payment.reference_type === "ad_credits") {
+      if (nextStatus === "confirmed" && payment.provider_id) {
+        const { data: pkg } = await supabase
+          .from("ad_credit_packages")
+          .select("name, credits")
+          .eq("id", payment.reference_id)
+          .maybeSingle();
+        const { data: prov } = await supabase
+          .from("providers")
+          .select("id, ad_credits_balance")
+          .eq("id", payment.provider_id)
+          .maybeSingle();
+        if (pkg && prov) {
+          const nextBal =
+            Number(prov.ad_credits_balance || 0) + Number(pkg.credits || 0);
+          await supabase
+            .from("providers")
+            .update({ ad_credits_balance: nextBal })
+            .eq("id", prov.id);
+          await supabase.from("ad_credit_transactions").insert({
+            provider_id: prov.id,
+            payment_id: payment.id,
+            kind: "purchase",
+            credits_delta: Number(pkg.credits || 0),
+            description: `Compra de créditos — ${pkg.name} (+${pkg.credits})`,
+          });
+        }
+      }
     } else {
       await supabase
         .from("orders")
@@ -146,6 +174,8 @@ export async function POST(request: Request) {
             ? "Seus ingressos foram liberados com QR Code em Meus Ingressos!"
             : payment.reference_type === "club_subscription"
             ? "Clube AXPet ativado! Aproveite seus descontos exclusivos."
+            : payment.reference_type === "ad_credits"
+            ? "Seus créditos de anúncios foram creditados! Já pode ativar destaques."
             : "Seu pagamento na AXPET foi confirmado com sucesso.",
         link_url:
           payment.reference_type === "appointment"
@@ -156,6 +186,8 @@ export async function POST(request: Request) {
             ? "/ingressos"
             : payment.reference_type === "club_subscription"
             ? "/carteira"
+            : payment.reference_type === "ad_credits"
+            ? "/painel/anuncios"
             : "/pedidos",
       });
     }

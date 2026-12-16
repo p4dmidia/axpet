@@ -4,6 +4,7 @@ import {
   type SearchCategory,
   type SearchProviderItem,
 } from "@/components/search/ServicesExplorer";
+import { SponsoredShowcase } from "@/components/ads/SponsoredShowcase";
 
 export const dynamic = "force-dynamic";
 
@@ -131,6 +132,11 @@ export default async function ServicosPage({
           petshops avaliados perto de você.
         </p>
       </div>
+
+      <SponsoredShowcase
+        placementSlug="search_top"
+        heading="Profissionais em Destaque"
+      />
 
       <ServicesExplorer
         providers={enrichedProviders}

@@ -11,6 +11,7 @@ import {
   HelpCircle,
   Image as ImageIcon,
   LayoutDashboard,
+  Megaphone,
   MessageSquareHeart,
   Settings,
   Tags,
@@ -76,6 +77,7 @@ export function AdminNav({
       badge: openSupportCount,
     },
     { href: "/admin/relatorios", label: "Relatórios", icon: BarChart3 },
+    { href: "/admin/anuncios", label: "Anúncios", icon: Megaphone },
     { href: "/admin/banners", label: "Banners Home", icon: ImageIcon },
     { href: "/admin/configuracoes", label: "Configurações", icon: Settings },
   ];

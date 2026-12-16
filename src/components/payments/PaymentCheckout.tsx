@@ -23,7 +23,8 @@ export interface CheckoutPaymentData {
     | "order_group"
     | "partner_plan"
     | "event_order"
-    | "club_subscription";
+    | "club_subscription"
+    | "ad_credits";
   method: "pix" | "credit_card" | "boleto";
   amount_total: number;
   platform_fee: number;
@@ -59,6 +60,8 @@ export function PaymentCheckout({
       ? "/ingressos"
       : payment.reference_type === "club_subscription"
       ? "/carteira"
+      : payment.reference_type === "ad_credits"
+      ? "/painel/anuncios"
       : "/pedidos";
   const destinationLabel =
     payment.reference_type === "appointment"
@@ -69,6 +72,8 @@ export function PaymentCheckout({
       ? "Ver Meus Ingressos"
       : payment.reference_type === "club_subscription"
       ? "Abrir Minha Carteira e Clube"
+      : payment.reference_type === "ad_credits"
+      ? "Ir para Painel de Anúncios"
       : "Ir para Meus Pedidos";
 
   async function handleCopyPix() {

@@ -6,6 +6,7 @@ import {
   type ShopCategoryOpt,
   type ShopProductCard,
 } from "@/components/shop/ShopCatalog";
+import { SponsoredShowcase } from "@/components/ads/SponsoredShowcase";
 
 export const dynamic = "force-dynamic";
 
@@ -84,6 +85,11 @@ export default async function LojaPage() {
           Ver carrinho
         </Link>
       </div>
+
+      <SponsoredShowcase
+        placementSlug="shop_featured"
+        heading="Lojas e Produtos em Destaque"
+      />
 
       <ShopCatalog
         products={products}

@@ -89,6 +89,31 @@ export async function POST(
           updated_at: nowIso,
         })
         .eq("id", payment.reference_id);
+    } else if (payment.reference_type === "ad_credits") {
+      const { data: pkg } = await admin
+        .from("ad_credit_packages")
+        .select("name, credits")
+        .eq("id", payment.reference_id)
+        .maybeSingle();
+      const { data: prov } = await admin
+        .from("providers")
+        .select("id, ad_credits_balance")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (pkg && prov) {
+        const nextBal = Number(prov.ad_credits_balance || 0) + Number(pkg.credits || 0);
+        await admin
+          .from("providers")
+          .update({ ad_credits_balance: nextBal })
+          .eq("id", prov.id);
+        await admin.from("ad_credit_transactions").insert({
+          provider_id: prov.id,
+          payment_id: payment.id,
+          kind: "purchase",
+          credits_delta: Number(pkg.credits || 0),
+          description: `Compra de créditos — ${pkg.name} (+${pkg.credits})`,
+        });
+      }
     } else {
       await supabase
         .from("orders")
@@ -107,6 +132,8 @@ export async function POST(
           ? "Seus ingressos foram liberados com QR Code em Meus Ingressos!"
           : payment.reference_type === "club_subscription"
           ? "Bem-vindo ao Clube AXPet! Seus descontos exclusivos já estão ativos."
+          : payment.reference_type === "ad_credits"
+          ? "Seus créditos de anúncios foram creditados! Já pode ativar destaques."
           : "Seu pagamento (modo sandbox) foi confirmado com sucesso.",
       link_url:
         payment.reference_type === "appointment"
@@ -117,6 +144,8 @@ export async function POST(
           ? "/ingressos"
           : payment.reference_type === "club_subscription"
           ? "/carteira"
+          : payment.reference_type === "ad_credits"
+          ? "/painel/anuncios"
           : "/pedidos",
     });
 

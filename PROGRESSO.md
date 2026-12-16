@@ -1,6 +1,6 @@
 # PROGRESSO — AXPET (Rede Social Pet)
 
-> **Última atualização:** 16/12/2026 — **Etapa C.8 (Clube de Descontos, Pontos, Cashback e Cachiblack) pronta para revisão**
+> **Última atualização:** 16/12/2026 — **Etapa C.9 (Anúncios e Destaques por Créditos) pronta para revisão**
 > **Metas:** Prévia funcionando até **12/12/2026** | MVP completo até **20/12/2026**
 
 ## Legenda
@@ -136,8 +136,8 @@
 - `[x]` **C.8.2** Clube no Admin, escolha por empresa, Cachiblack, "Minha Carteira", checkout e teste real de contas — *Aprovado e commitado*
 
 ### Etapa C.9 — Anúncios e Destaques por Créditos
-- `[ ]` **C.9.1** SQL + gestão de espaços e pacotes de créditos no Admin
-- `[ ]` **C.9.2** Compra/uso de créditos no Painel da Empresa + destaques na Home, Busca e Loja
+- `[x]` **C.9.1** SQL + gestão de espaços e pacotes de créditos no Admin — *Aprovado e commitado*
+- `[x]` **C.9.2** Compra/uso de créditos no Painel da Empresa + destaques na Home, Busca e Loja — *Aprovado e commitado*
 
 ### Etapa C.10 — Frete Próprio + Entrega Rápida (Uber/99)
 - `[ ]` **C.10.1** Regras de frete próprio por empresa + opção Entrega Rápida preparada no checkout

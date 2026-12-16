@@ -8,6 +8,7 @@ import {
   Clock,
   ExternalLink,
   LayoutDashboard,
+  Megaphone,
   Package,
   ShoppingBag,
   Store,
@@ -38,6 +39,7 @@ export function PanelNav({
         ]
       : []),
     { href: "/painel/financeiro", label: "Financeiro", icon: Wallet },
+    { href: "/painel/anuncios", label: "Anúncios", icon: Megaphone },
     { href: "/painel/perfil", label: "Minha Página", icon: Store },
   ];
 

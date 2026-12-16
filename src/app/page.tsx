@@ -23,6 +23,7 @@ import {
 } from "@/components/home/NearbyProvidersSection";
 import { StoriesBar, type StoryItem } from "@/components/social/StoriesBar";
 import { OpenCarameloButton } from "@/components/caramelo/OpenCarameloButton";
+import { SponsoredShowcase } from "@/components/ads/SponsoredShowcase";
 
 export const dynamic = "force-dynamic";
 
@@ -283,6 +284,11 @@ export default async function HomePage() {
       )}
 
       {/* 3. Atalhos das 5 áreas */}
+      <SponsoredShowcase
+        placementSlug="home_featured"
+        heading="Destaques da Semana"
+      />
+
       <section aria-labelledby="areas-heading" className="space-y-4">
         <h2
           id="areas-heading"
