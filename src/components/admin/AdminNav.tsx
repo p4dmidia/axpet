@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   Award,
   BarChart3,
+  Calendar,
   CheckSquare,
   Flag,
   HelpCircle,
@@ -23,12 +24,14 @@ export function AdminNav({
   pendingCommunityCount = 0,
   openSupportCount = 0,
   pendingPartnersCount = 0,
+  pendingEventsCount = 0,
 }: {
   pendingCount: number;
   openReportsCount?: number;
   pendingCommunityCount?: number;
   openSupportCount?: number;
   pendingPartnersCount?: number;
+  pendingEventsCount?: number;
 }) {
   const pathname = usePathname();
 
@@ -45,6 +48,12 @@ export function AdminNav({
       label: "Parceiros",
       icon: Award,
       badge: pendingPartnersCount,
+    },
+    {
+      href: "/admin/eventos",
+      label: "Eventos",
+      icon: Calendar,
+      badge: pendingEventsCount,
     },
     { href: "/admin/usuarios", label: "Usuários", icon: Users },
     { href: "/admin/categorias", label: "Categorias", icon: Tags },

@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { Calendar, Ticket } from "lucide-react";
 import { getCurrentUserContext } from "@/lib/auth";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import {
@@ -165,7 +167,38 @@ export default async function ComunidadePage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-6 sm:py-8">
+    <div className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:py-8">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#5B1A7E]/15 bg-gradient-to-r from-[#EFE6F7] to-[#FFF7EE] p-4 sm:p-5">
+        <div className="flex items-center gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#5B1A7E] text-white">
+            <Calendar className="h-5 w-5 text-[#FFB800]" />
+          </span>
+          <div>
+            <p className="font-display text-base font-extrabold text-[#5B1A7E]">
+              Eventos Pet &amp; Ingressos
+            </p>
+            <p className="text-xs text-[#6E6A78]">
+              Encontros, feiras de adoção e palestras com ingresso em QR Code.
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/comunidade/eventos"
+            className="bg-brand-orange-gradient inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-xs font-extrabold text-white"
+          >
+            <Ticket className="h-3.5 w-3.5" />
+            Ver Eventos
+          </Link>
+          <Link
+            href="/comunidade/eventos/promotor"
+            className="inline-flex h-9 items-center rounded-full border border-[#5B1A7E]/25 bg-white px-4 text-xs font-extrabold text-[#5B1A7E] hover:bg-[#EFE6F7]"
+          >
+            Criar Evento
+          </Link>
+        </div>
+      </div>
+
       <CommunityFeed
         currentUser={
           currentUser

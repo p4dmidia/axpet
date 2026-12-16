@@ -98,6 +98,20 @@ export async function POST(request: Request) {
           .eq("id", payment.reference_id)
           .eq("status", "pending_payment");
       }
+    } else if (payment.reference_type === "event_order") {
+      if (nextStatus === "confirmed") {
+        await supabase
+          .from("event_tickets")
+          .update({ status: "valid" })
+          .eq("order_group_id", payment.reference_id)
+          .eq("status", "pending_payment");
+      } else if (nextStatus === "refunded" || nextStatus === "failed") {
+        await supabase
+          .from("event_tickets")
+          .update({ status: "cancelled" })
+          .eq("order_group_id", payment.reference_id)
+          .neq("status", "checked_in");
+      }
     } else {
       await supabase
         .from("orders")
@@ -112,12 +126,16 @@ export async function POST(request: Request) {
         body:
           payment.reference_type === "partner_plan"
             ? "Pagamento da adesão confirmado! Sua inscrição de parceiro foi enviada para análise."
+            : payment.reference_type === "event_order"
+            ? "Seus ingressos foram liberados com QR Code em Meus Ingressos!"
             : "Seu pagamento na AXPET foi confirmado com sucesso.",
         link_url:
           payment.reference_type === "appointment"
             ? "/agenda"
             : payment.reference_type === "partner_plan"
             ? "/parceiros"
+            : payment.reference_type === "event_order"
+            ? "/ingressos"
             : "/pedidos",
       });
     }

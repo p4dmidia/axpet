@@ -32,6 +32,9 @@ export interface PlatformSettingsData {
   partner_commission_release_days: number;
   partner_cookie_days: number;
   partner_inactive_forfeits_commission: boolean;
+  event_fee_percent: number;
+  event_fee_mode: "add" | "deduct";
+  event_payout_release_days: number;
   manual_provider_approval: boolean;
   allowed_pet_cnaes: string;
   story_duration_hours: number;
@@ -167,6 +170,12 @@ export function SettingsForm({
           partner_cookie_days: Math.max(
             1,
             Number(form.partner_cookie_days) || 30
+          ),
+          event_fee_percent: Math.max(0, Number(form.event_fee_percent) || 0),
+          event_fee_mode: form.event_fee_mode === "deduct" ? "deduct" : "add",
+          event_payout_release_days: Math.max(
+            0,
+            Number(form.event_payout_release_days) || 0
           ),
           story_duration_hours: Math.max(
             0,
@@ -540,6 +549,69 @@ export function SettingsForm({
             />
             Parceiro inativo perde comissão para a AXPet
           </label>
+        </div>
+      </section>
+
+      {/* Eventos e Ingressos (Comunidade Pet) */}
+      <section className="card-axpet space-y-4 p-6">
+        <div>
+          <h2 className="font-display text-xl font-extrabold text-[#5B1A7E]">
+            Eventos e Ingressos (Comunidade Pet)
+          </h2>
+          <p className="mt-1 text-xs text-[#6E6A78]">
+            Defina a taxa sobre ingressos pagos e se ela é somada ao comprador
+            ou descontada do repasse do promotor (0 = sem taxa).
+          </p>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Taxa sobre ingressos (%)
+            </label>
+            <input
+              type="number"
+              step="0.01"
+              min={0}
+              max={50}
+              value={form.event_fee_percent}
+              onChange={(e) =>
+                setField("event_fee_percent", Number(e.target.value))
+              }
+              className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Modo de cobrança da taxa
+            </label>
+            <select
+              value={form.event_fee_mode}
+              onChange={(e) =>
+                setField("event_fee_mode", e.target.value as "add" | "deduct")
+              }
+              className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
+            >
+              <option value="add">Somar ao comprador (ex.: R$ 50 → R$ 55)</option>
+              <option value="deduct">
+                Descontar do promotor (ex.: R$ 50 → promotor R$ 45)
+              </option>
+            </select>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Prazo liberação repasse promotor (dias)
+            </label>
+            <input
+              type="number"
+              min={0}
+              value={form.event_payout_release_days}
+              onChange={(e) =>
+                setField("event_payout_release_days", Number(e.target.value))
+              }
+              className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
+            />
+          </div>
         </div>
       </section>
 

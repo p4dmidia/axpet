@@ -17,6 +17,7 @@ export default async function AdminLayout({
     { count: pendingCommunityCount },
     { count: openSupportCount },
     { count: pendingPartnersCount },
+    { count: pendingEventsCount },
   ] = await Promise.all([
     supabase
       .from("providers")
@@ -38,6 +39,10 @@ export default async function AdminLayout({
       .from("partners")
       .select("id", { count: "exact", head: true })
       .eq("status", "pending_approval"),
+    supabase
+      .from("events")
+      .select("id", { count: "exact", head: true })
+      .eq("approval_status", "pending"),
   ]);
 
   return (
@@ -61,6 +66,7 @@ export default async function AdminLayout({
           pendingCommunityCount={pendingCommunityCount ?? 0}
           openSupportCount={openSupportCount ?? 0}
           pendingPartnersCount={pendingPartnersCount ?? 0}
+          pendingEventsCount={pendingEventsCount ?? 0}
         />
       </div>
 

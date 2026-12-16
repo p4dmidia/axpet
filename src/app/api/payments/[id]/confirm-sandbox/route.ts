@@ -69,6 +69,12 @@ export async function POST(
         })
         .eq("id", payment.reference_id)
         .eq("status", "pending_payment");
+    } else if (payment.reference_type === "event_order") {
+      await admin
+        .from("event_tickets")
+        .update({ status: "valid" })
+        .eq("order_group_id", payment.reference_id)
+        .eq("status", "pending_payment");
     } else {
       await supabase
         .from("orders")
@@ -83,12 +89,16 @@ export async function POST(
       body:
         payment.reference_type === "partner_plan"
           ? "Pagamento da taxa de adesão confirmado! Sua inscrição de parceiro foi enviada para análise."
+          : payment.reference_type === "event_order"
+          ? "Seus ingressos foram liberados com QR Code em Meus Ingressos!"
           : "Seu pagamento (modo sandbox) foi confirmado com sucesso.",
       link_url:
         payment.reference_type === "appointment"
           ? "/agenda"
           : payment.reference_type === "partner_plan"
           ? "/parceiros"
+          : payment.reference_type === "event_order"
+          ? "/ingressos"
           : "/pedidos",
     });
 

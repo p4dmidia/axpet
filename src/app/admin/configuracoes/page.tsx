@@ -57,6 +57,11 @@ export default async function AdminConfiguracoesPage() {
     partner_inactive_forfeits_commission: Boolean(
       data?.partner_inactive_forfeits_commission ?? true
     ),
+    event_fee_percent: Number(data?.event_fee_percent ?? 10),
+    event_fee_mode: (data?.event_fee_mode === "deduct" ? "deduct" : "add") as
+      | "add"
+      | "deduct",
+    event_payout_release_days: Number(data?.event_payout_release_days ?? 3),
     manual_provider_approval: Boolean(data?.manual_provider_approval ?? true),
     allowed_pet_cnaes:
       data?.allowed_pet_cnaes ??

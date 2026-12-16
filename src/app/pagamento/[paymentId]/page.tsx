@@ -43,7 +43,8 @@ export default async function PagamentoPage({
     reference_type: payment.reference_type as
       | "appointment"
       | "order_group"
-      | "partner_plan",
+      | "partner_plan"
+      | "event_order",
     method: payment.method as "pix" | "credit_card" | "boleto",
     amount_total: Number(payment.amount_total || 0),
     platform_fee: Number(payment.platform_fee || 0),
