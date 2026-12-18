@@ -635,15 +635,15 @@ export function SettingsForm({
         </div>
       </section>
 
-      {/* Clube de Descontos, Fidelidade e Cachiblack */}
+      {/* Clube de Descontos, Fidelidade e Ofertas Relâmpago (Black Pet) */}
       <section className="card-axpet space-y-4 p-6">
         <div>
           <h2 className="font-display text-xl font-extrabold text-[#5B1A7E]">
-            Clube de Descontos, Pontos, Cashback e Cachiblack
+            Clube de Descontos, Pontos, Cashback e Ofertas Relâmpago (Black Pet)
           </h2>
           <p className="mt-1 text-xs text-[#6E6A78]">
             Configure o preço mensal do Clube AXPet, valor de cada ponto, limite
-            de resgate por compra (0 = sem limite) e a vitrine Cachiblack.
+            de resgate por compra (0 = sem limite) e a vitrine Black Pet.
           </p>
         </div>
 
@@ -714,7 +714,7 @@ export function SettingsForm({
         <div className="grid gap-4 sm:grid-cols-3">
           <div className="sm:col-span-2">
             <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
-              Título da vitrine Cachiblack (/cachiblack)
+              Título da vitrine Ofertas Relâmpago / Black Pet
             </label>
             <input
               type="text"
@@ -740,7 +740,7 @@ export function SettingsForm({
                 onChange={(e) => setField("cachiblack_active", e.target.checked)}
                 className="h-4 w-4 accent-[#FF7A00]"
               />
-              Vitrine Cachiblack ativa
+              Vitrine Ofertas Relâmpago (Black Pet) ativa
             </label>
           </div>
         </div>

@@ -6,9 +6,9 @@ import { formatCurrencyBRL } from "@/lib/utils";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Cachiblack AXPet — Ofertas Relâmpago",
+  title: "Black Pet — Ofertas Relâmpago AXPET",
   description:
-    "Ofertas especiais por tempo limitado em produtos pet selecionados na AXPET.",
+    "Ofertas relâmpago exclusivas por tempo limitado em produtos pet selecionados na AXPET.",
 };
 
 export default async function CachiblackPage() {
@@ -32,8 +32,11 @@ export default async function CachiblackPage() {
       .limit(48),
   ]);
 
+  const rawTitle = (settings?.cachiblack_title || "").trim();
   const title =
-    settings?.cachiblack_title || "Cachiblack AXPet — Ofertas Relâmpago";
+    !rawTitle || rawTitle.toLowerCase().includes("cachiblack")
+      ? "Black Pet — Ofertas Relâmpago"
+      : rawTitle;
   const isActive = Boolean(settings?.cachiblack_active ?? true);
 
   return (
@@ -60,7 +63,7 @@ export default async function CachiblackPage() {
         <div className="card-axpet p-10 text-center space-y-3">
           <Sparkles className="mx-auto h-10 w-10 text-[#FF7A00]" />
           <h2 className="font-display text-2xl font-extrabold text-[#5B1A7E]">
-            A próxima edição do Cachiblack está sendo preparada!
+            A próxima edição do Black Pet está sendo preparada!
           </h2>
           <Link
             href="/loja"
@@ -73,11 +76,11 @@ export default async function CachiblackPage() {
         <div className="card-axpet p-10 text-center space-y-3">
           <Flame className="mx-auto h-10 w-10 text-[#FF7A00]" />
           <h2 className="font-display text-xl font-extrabold text-[#5B1A7E]">
-            Nenhuma oferta Cachiblack ativa no momento
+            Nenhuma oferta relâmpago ativa no momento
           </h2>
           <p className="text-sm text-[#6E6A78]">
-            As lojas podem incluir produtos na campanha Cachiblack pelo Painel
-            de Produtos.
+            As lojas podem incluir produtos nas Ofertas Relâmpago (Black Pet)
+            pelo Painel de Produtos.
           </p>
           <Link
             href="/loja"

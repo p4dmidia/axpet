@@ -48,6 +48,7 @@ export function RegisterFlow({
   const [accountType, setAccountType] = useState<MainAccountType>("tutor");
   const [docKind, setDocKind] = useState<DocKind>("cpf");
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [cepLoading, setCepLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [emailConfirmationNotice, setEmailConfirmationNotice] = useState(false);
@@ -84,6 +85,30 @@ export function RegisterFlow({
     setTimeout(() => {
       errorBoxRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     }, 50);
+  }
+
+  async function handleGoogleRegister() {
+    setError(null);
+    setGoogleLoading(true);
+    try {
+      const supabase = createClient();
+      const targetNext =
+        accountType === "provider" ? "/ativar-profissional" : "/perfil";
+      const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(
+        targetNext
+      )}`;
+      const { error: oauthErr } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo },
+      });
+      if (oauthErr) {
+        showError(translateAuthError(oauthErr.message));
+        setGoogleLoading(false);
+      }
+    } catch {
+      showError("Não foi possível iniciar o cadastro com Google.");
+      setGoogleLoading(false);
+    }
   }
 
   function toggleCategory(id: string) {
@@ -412,6 +437,44 @@ export function RegisterFlow({
             </p>
           </div>
         </button>
+      </div>
+
+      {/* Cadastro rápido com Google (direciona conforme o perfil selecionado) */}
+      <div className="mt-5 space-y-2">
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full"
+          loading={googleLoading}
+          disabled={loading}
+          onClick={handleGoogleRegister}
+        >
+          <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              fill="#EA4335"
+              d="M12 10.2v3.9h5.4c-.2 1.3-1.5 3.8-5.4 3.8-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.3 14.6 2.4 12 2.4 6.7 2.4 2.4 6.7 2.4 12S6.7 21.6 12 21.6c6.9 0 9.6-4.8 9.6-7.3 0-.5-.1-.9-.1-1.3H12z"
+            />
+          </svg>
+          {accountType === "provider"
+            ? "Continuar com Google como Profissional / Empresa"
+            : "Continuar com Google como Tutor"}
+        </Button>
+        <p className="text-center text-[11px] text-[#6E6A78]">
+          {accountType === "provider"
+            ? "Após entrar com o Google, você completará seu CPF/CNPJ e dados comerciais."
+            : "Cria sua conta de Tutor em 1 clique usando seu e-mail do Google."}
+        </p>
+
+        <div className="relative py-1">
+          <div className="absolute inset-0 flex items-center">
+            <div className="w-full border-t border-[#5B1A7E]/10" />
+          </div>
+          <div className="relative flex justify-center text-xs">
+            <span className="bg-white px-3 text-[#6E6A78]">
+              ou cadastre-se com e-mail e senha
+            </span>
+          </div>
+        </div>
       </div>
 
       {error && (

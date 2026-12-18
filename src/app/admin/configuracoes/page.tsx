@@ -70,7 +70,10 @@ export default async function AdminConfiguracoesPage() {
     loyalty_point_value_brl: Number(data?.loyalty_point_value_brl ?? 0.05),
     loyalty_max_redeem_percent: Number(data?.loyalty_max_redeem_percent ?? 50),
     cachiblack_title:
-      data?.cachiblack_title ?? "Cachiblack AXPet — Ofertas Relâmpago",
+      data?.cachiblack_title &&
+      !String(data.cachiblack_title).toLowerCase().includes("cachiblack")
+        ? data.cachiblack_title
+        : "Black Pet — Ofertas Relâmpago",
     cachiblack_active: Boolean(data?.cachiblack_active ?? true),
     manual_provider_approval: Boolean(data?.manual_provider_approval ?? true),
     allowed_pet_cnaes:

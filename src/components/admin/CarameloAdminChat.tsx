@@ -18,7 +18,7 @@ const QUICK_PROMPTS = [
   "Como está o faturamento e as taxas do ecossistema?",
   "Situação do Programa de Parceiros e comissões",
   "Quantos eventos e ingressos temos?",
-  "Assinaturas recorrentes, Clube AXPet e Cachiblack",
+  "Assinaturas recorrentes, Clube AXPet e Ofertas Relâmpago (Black Pet)",
   "Quais são as pendências de aprovação e suporte?",
 ];
 

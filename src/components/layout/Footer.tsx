@@ -39,7 +39,7 @@ export function Footer() {
             </li>
             <li>
               <Link href="/cachiblack" className="font-bold text-[#FFB800] hover:text-white">
-                Cachiblack (Ofertas Relâmpago)
+                Black Pet (Ofertas Relâmpago)
               </Link>
             </li>
             <li>

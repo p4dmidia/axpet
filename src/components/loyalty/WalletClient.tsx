@@ -196,7 +196,7 @@ export function WalletClient({
             <Flame className="h-4 w-4 text-[#FF7A00]" />
           </div>
           <p className="font-display mt-2 text-lg font-extrabold text-[#3D0F57]">
-            Ver vitrine Cachiblack →
+            Ver vitrine Black Pet →
           </p>
         </Link>
       </div>

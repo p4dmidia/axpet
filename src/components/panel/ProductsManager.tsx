@@ -707,7 +707,7 @@ export function ProductsManager({
                     )}
                     {p.is_cachiblack && (
                       <p className="mt-1 ml-1 inline-flex items-center gap-1 rounded-full bg-[#3D0F57] px-2.5 py-0.5 text-[10px] font-extrabold text-[#FFB800]">
-                        Cachiblack{" "}
+                        Black Pet{" "}
                         {p.cachiblack_price
                           ? formatCurrencyBRL(Number(p.cachiblack_price))
                           : ""}
@@ -722,9 +722,9 @@ export function ProductsManager({
                       variant="ghost"
                       loading={busyId === p.id}
                       onClick={() => handleToggleCachiblack(p)}
-                      title="Incluir ou remover da vitrine Cachiblack (15% OFF por 7 dias)"
+                      title="Incluir ou remover da vitrine Ofertas Relâmpago / Black Pet (15% OFF por 7 dias)"
                     >
-                      {p.is_cachiblack ? "Sair Cachiblack" : "Cachiblack"}
+                      {p.is_cachiblack ? "Sair Black Pet" : "Black Pet"}
                     </Button>
                     <Button
                       type="button"
