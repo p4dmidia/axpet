@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
+  BookOpen,
+  Compass,
   Send,
   Sparkles,
   X,
@@ -27,8 +29,10 @@ const QUICK_PROMPTS = [
 
 export function CarameloWidget({
   welcomeMessage,
+  isLoggedIn = false,
 }: {
   welcomeMessage: string;
+  isLoggedIn?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -150,6 +154,31 @@ export function CarameloWidget({
             >
               <X className="h-4 w-4" />
             </button>
+          </div>
+
+          {/* Ações rápidas do Caramelo: Fazer Tour + Biblioteca de Ajuda */}
+          <div className="flex items-center gap-1.5 border-b border-[#5B1A7E]/10 bg-white px-3 py-2">
+            {isLoggedIn && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  window.dispatchEvent(new Event("axpet:start-tour"));
+                }}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#FFF7EE] border border-[#FF7A00]/30 px-2.5 py-1.5 text-[11px] font-extrabold text-[#D66300] hover:bg-[#FF7A00] hover:text-white transition-colors cursor-pointer"
+              >
+                <Compass className="h-3.5 w-3.5" />
+                Fazer tour!
+              </button>
+            )}
+            <Link
+              href="/ajuda"
+              onClick={() => setOpen(false)}
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#EFE6F7] px-2.5 py-1.5 text-[11px] font-extrabold text-[#5B1A7E] hover:bg-[#5B1A7E] hover:text-white transition-colors"
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              Biblioteca de Ajuda
+            </Link>
           </div>
 
           {/* Mensagens */}

@@ -10,8 +10,10 @@ import {
   Briefcase,
   Compass,
   ExternalLink,
+  Headset,
   HelpCircle,
   LogOut,
+  MessageSquare,
   PawPrint,
   RefreshCw,
   Search,
@@ -45,6 +47,7 @@ export function Header({
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [supportMenuOpen, setSupportMenuOpen] = useState(false);
 
   function handleSearch(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -126,6 +129,69 @@ export function Header({
             </a>
           )}
           <PwaHeaderInstallButton variant="pill" />
+
+          {/* Botão de Suporte e Ajuda no topo da tela (Tour + Biblioteca de Ajuda + Fale Conosco) */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                setSupportMenuOpen((prev) => !prev);
+                setMenuOpen(false);
+              }}
+              aria-label="Suporte, Tour e Biblioteca de Ajuda"
+              title="Suporte, Tour e Biblioteca de Ajuda"
+              className="flex h-10 w-10 items-center justify-center rounded-full text-[#5B1A7E] transition-colors hover:bg-[#EFE6F7] cursor-pointer"
+            >
+              <Headset className="h-5 w-5" />
+            </button>
+
+            {supportMenuOpen && (
+              <div className="card-axpet absolute right-0 mt-2 w-60 p-2 shadow-lg">
+                <p className="px-3 py-1.5 text-[10px] font-extrabold tracking-wide text-[#6E6A78] uppercase">
+                  Suporte &amp; Ajuda
+                </p>
+                {user ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSupportMenuOpen(false);
+                      window.dispatchEvent(new Event("axpet:start-tour"));
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-bold text-[#3D0F57] hover:bg-[#EFE6F7] cursor-pointer"
+                  >
+                    <Compass className="h-4 w-4 text-[#FF7A00]" />
+                    Fazer Tour Guiado
+                  </button>
+                ) : (
+                  <Link
+                    href="/entrar"
+                    onClick={() => setSupportMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold text-[#3D0F57] hover:bg-[#EFE6F7]"
+                  >
+                    <Compass className="h-4 w-4 text-[#FF7A00]" />
+                    Entrar para fazer Tour
+                  </Link>
+                )}
+                <Link
+                  href="/ajuda"
+                  onClick={() => setSupportMenuOpen(false)}
+                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold text-[#3D0F57] hover:bg-[#EFE6F7]"
+                >
+                  <BookOpen className="h-4 w-4 text-[#5B1A7E]" />
+                  Biblioteca de Ajuda
+                </Link>
+                <Link
+                  href="/contato"
+                  onClick={() => setSupportMenuOpen(false)}
+                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold text-[#3D0F57] hover:bg-[#EFE6F7]"
+                >
+                  <MessageSquare className="h-4 w-4 text-[#22A861]" />
+                  Fale Conosco e Sugestões
+                </Link>
+              </div>
+            )}
+          </div>
+
           <Link
             href="/notificacoes"
             aria-label={
@@ -156,7 +222,10 @@ export function Header({
             <div className="relative">
               <button
                 type="button"
-                onClick={() => setMenuOpen((prev) => !prev)}
+                onClick={() => {
+                  setMenuOpen((prev) => !prev);
+                  setSupportMenuOpen(false);
+                }}
                 className="inline-flex h-10 items-center gap-2 rounded-full border border-[#5B1A7E]/20 bg-[#EFE6F7] px-3.5 text-sm font-bold text-[#5B1A7E] transition-colors hover:bg-[#5B1A7E] hover:text-white cursor-pointer"
               >
                 <User className="h-4 w-4" />

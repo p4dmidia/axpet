@@ -158,12 +158,16 @@ export default async function RootLayout({
         {currentUser && (
           <GuidedTourWidget
             userId={currentUser.userId}
+            userName={currentUser.profile.full_name}
             tourRole={tourRole}
             alreadyCompleted={tourCompleted}
           />
         )}
         <CookieConsentBanner />
-        <CarameloWidget welcomeMessage={carameloWelcome} />
+        <CarameloWidget
+          welcomeMessage={carameloWelcome}
+          isLoggedIn={Boolean(currentUser)}
+        />
       </body>
     </html>
   );
