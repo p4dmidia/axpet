@@ -13,9 +13,11 @@ import {
   Send,
   Share2,
   ShoppingBag,
+  Sparkles,
   Store,
   UserCheck,
   UserPlus,
+  Users,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { formatDateTimeBR } from "@/lib/appointment-labels";
@@ -30,11 +32,17 @@ export interface FeedComment {
 
 export interface FeedPostItem {
   id: string;
+  postType?: "feed" | "reel";
   authorKind: "pet" | "provider";
   targetId: string;
   authorName: string;
   authorHref: string;
   authorAvatar: string | null;
+  petSpecies?: string | null;
+  petBreed?: string | null;
+  providerCity?: string | null;
+  recommendationScore?: number;
+  recommendationReason?: string;
   caption: string | null;
   mediaUrl: string;
   mediaType: "image" | "video";
@@ -56,7 +64,27 @@ export function FeedClient({
   initialPosts: FeedPostItem[];
 }) {
   const router = useRouter();
+  const [activeTab, setActiveTab] = useState<"for_you" | "following">("for_you");
   const [posts, setPosts] = useState(initialPosts);
+
+  function recordSignal(
+    action: "like" | "save" | "comment" | "follow",
+    post: FeedPostItem
+  ) {
+    if (!currentUserId || !post.targetId) return;
+    fetch("/api/social/signal", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action,
+        authorKind: post.authorKind,
+        targetId: post.targetId,
+        petSpecies: post.petSpecies ?? null,
+        petBreed: post.petBreed ?? null,
+        providerCity: post.providerCity ?? null,
+      }),
+    }).catch(() => {});
+  }
   const [openCommentsId, setOpenCommentsId] = useState<string | null>(null);
   const [commentsMap, setCommentsMap] = useState<Record<string, FeedComment[]>>(
     {}
@@ -95,6 +123,7 @@ export function FeedClient({
       await supabase
         .from("post_likes")
         .insert({ post_id: post.id, user_id: currentUserId! });
+      recordSignal("like", post);
     } else {
       await supabase
         .from("post_likes")
@@ -121,6 +150,7 @@ export function FeedClient({
       await supabase
         .from("post_saves")
         .insert({ post_id: post.id, user_id: currentUserId! });
+      recordSignal("save", post);
     } else {
       await supabase
         .from("post_saves")
@@ -149,6 +179,7 @@ export function FeedClient({
         target_type: post.authorKind,
         target_id: post.targetId,
       });
+      recordSignal("follow", post);
     } else {
       await supabase
         .from("follows")
@@ -226,6 +257,7 @@ export function FeedClient({
           )
         );
         setCommentText("");
+        recordSignal("comment", post);
       }
     } finally {
       setSendingComment(false);
@@ -254,31 +286,91 @@ export function FeedClient({
     setTimeout(() => setCopiedId(null), 2000);
   }
 
-  if (posts.length === 0) {
-    return (
-      <div className="card-axpet p-10 text-center">
-        <PawPrint className="mx-auto h-10 w-10 text-[#FF7A00]" />
-        <h2 className="font-display mt-3 text-2xl font-extrabold text-[#5B1A7E]">
-          O feed está esperando a primeira foto!
-        </h2>
-        <Link
-          href="/postar"
-          className="bg-brand-orange-gradient mt-5 inline-flex h-11 items-center rounded-full px-6 text-sm font-bold text-white"
-        >
-          Publicar agora
-        </Link>
-      </div>
-    );
-  }
+  const visiblePosts =
+    activeTab === "following"
+      ? posts
+          .filter((p) => p.followedByMe)
+          .sort(
+            (a, b) =>
+              new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+          )
+      : posts;
 
   return (
-    <div className="space-y-6">
-      {posts.map((post) => (
+    <div className="space-y-5">
+      {/* Abas estilo Instagram / TikTok: Para seu Pet (For You) | Seguindo */}
+      <div className="grid grid-cols-2 gap-2 rounded-full border border-[#5B1A7E]/15 bg-white p-1 shadow-xs">
+        <button
+          type="button"
+          onClick={() => setActiveTab("for_you")}
+          className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-full text-xs font-extrabold transition-colors cursor-pointer ${
+            activeTab === "for_you"
+              ? "bg-[#5B1A7E] text-white shadow-sm"
+              : "text-[#5B1A7E] hover:bg-[#EFE6F7]"
+          }`}
+        >
+          <Sparkles className="h-4 w-4 text-[#FFB800]" />
+          Para seu Pet
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("following")}
+          className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-full text-xs font-extrabold transition-colors cursor-pointer ${
+            activeTab === "following"
+              ? "bg-[#5B1A7E] text-white shadow-sm"
+              : "text-[#5B1A7E] hover:bg-[#EFE6F7]"
+          }`}
+        >
+          <Users className="h-4 w-4" />
+          Seguindo ({posts.filter((p) => p.followedByMe).length})
+        </button>
+      </div>
+
+      {visiblePosts.length === 0 ? (
+        <div className="card-axpet p-10 text-center space-y-3">
+          <PawPrint className="mx-auto h-10 w-10 text-[#FF7A00]" />
+          <h2 className="font-display text-xl font-extrabold text-[#5B1A7E]">
+            {activeTab === "following"
+              ? "Você ainda não segue nenhum pet ou página com publicações"
+              : "O feed está esperando a primeira foto!"}
+          </h2>
+          {activeTab === "following" ? (
+            <button
+              type="button"
+              onClick={() => setActiveTab("for_you")}
+              className="bg-brand-orange-gradient inline-flex h-10 items-center rounded-full px-5 text-xs font-extrabold text-white cursor-pointer"
+            >
+              Explorar aba Para seu Pet
+            </button>
+          ) : (
+            <Link
+              href="/postar"
+              className="bg-brand-orange-gradient inline-flex h-11 items-center rounded-full px-6 text-sm font-bold text-white"
+            >
+              Publicar agora
+            </Link>
+          )}
+        </div>
+      ) : (
+        visiblePosts.map((post) => (
         <article
           key={post.id}
           id={`post-${post.id}`}
           className="card-axpet overflow-hidden"
         >
+          {activeTab === "for_you" && post.recommendationReason && (
+            <div className="flex items-center justify-between border-b border-[#5B1A7E]/10 bg-[#FBF8FD] px-4 py-1.5 text-[11px] font-bold text-[#5B1A7E]">
+              <span className="inline-flex items-center gap-1">
+                <Sparkles className="h-3 w-3 text-[#FF7A00]" />
+                {post.recommendationReason}
+              </span>
+              {post.postType === "reel" && (
+                <span className="rounded-full bg-[#EFE6F7] px-2 py-0.5 text-[10px] font-extrabold text-[#5B1A7E]">
+                  Reel
+                </span>
+              )}
+            </div>
+          )}
           {/* Cabeçalho do post */}
           <div className="flex items-center justify-between gap-3 p-4">
             <Link href={post.authorHref} className="flex items-center gap-3">
@@ -531,7 +623,8 @@ export function FeedClient({
             )}
           </div>
         </article>
-      ))}
+      ))
+      )}
     </div>
   );
 }
