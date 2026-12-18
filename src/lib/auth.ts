@@ -29,19 +29,28 @@ export interface CurrentUserContext {
   provider: UserProvider | null;
 }
 
+export const getAuthUser = cache(async () => {
+  if (!isSupabaseConfigured()) return null;
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error,
+    } = await supabase.auth.getUser();
+    if (error || !user) return null;
+    return user;
+  } catch {
+    return null;
+  }
+});
+
 export const getCurrentUserContext = cache(
   async (): Promise<CurrentUserContext | null> => {
-    if (!isSupabaseConfigured()) return null;
+    const user = await getAuthUser();
+    if (!user) return null;
 
     try {
       const supabase = await createClient();
-      const {
-        data: { user },
-        error,
-      } = await supabase.auth.getUser();
-
-      if (error || !user) return null;
-
       const [{ data: profile }, { data: provider }] = await Promise.all([
         supabase
           .from("profiles")

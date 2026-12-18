@@ -44,7 +44,10 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  await supabase.auth.getUser();
+  // getSession() lê o cookie localmente (0ms) e só chama a rede do Supabase Auth
+  // quando o access_token realmente precisa ser renovado (~1x por hora).
+  // A validação segura do JWT no servidor continua sendo feita por getUser() nas rotas e Server Components.
+  await supabase.auth.getSession();
 
   return supabaseResponse;
 }

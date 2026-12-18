@@ -9,7 +9,7 @@ import { CookieConsentBanner } from "@/components/legal/CookieConsentBanner";
 import { PwaServiceWorkerRegister } from "@/components/pwa/PwaServiceWorkerRegister";
 import { PwaInstallBanner } from "@/components/pwa/PwaInstallBanner";
 import { GuidedTourWidget } from "@/components/tour/GuidedTourWidget";
-import { getCurrentUserContext } from "@/lib/auth";
+import { getAuthUser, getCurrentUserContext } from "@/lib/auth";
 import { getRuntimeEnv } from "@/lib/env";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 
@@ -63,8 +63,10 @@ export default async function RootLayout({
   let tourCompleted = true;
 
   const supabaseReady = isSupabaseConfigured();
-  const [currentUser, settingsRes] = await Promise.all([
-    getCurrentUserContext(),
+
+  // Passo 1 (paralelo): valida sessão + lê configurações globais
+  const [authUser, settingsRes] = await Promise.all([
+    getAuthUser(),
     supabaseReady
       ? createClient()
           .then((sb) =>
@@ -78,13 +80,6 @@ export default async function RootLayout({
       : Promise.resolve({ data: null }),
   ]);
 
-  const tourRole: "tutor" | "provider" | "company" =
-    currentUser?.provider?.type === "company"
-      ? "company"
-      : currentUser?.provider
-      ? "provider"
-      : "tutor";
-
   if (settingsRes?.data?.caramelo_welcome_message) {
     carameloWelcome = settingsRes.data.caramelo_welcome_message;
   }
@@ -95,25 +90,40 @@ export default async function RootLayout({
     revistaUrl = settingsRes.data.revista_url;
   }
 
-  if (supabaseReady && currentUser) {
+  // Passo 2 (TUDO em paralelo): perfil/provider + notificações + progresso do tour
+  let currentUser = null;
+  let tourRole: "tutor" | "provider" | "company" = "tutor";
+
+  if (supabaseReady && authUser) {
     try {
       const supabase = await createClient();
-      const [notifRes, tourRes] = await Promise.all([
+      const [ctx, notifRes, tourRowsRes] = await Promise.all([
+        getCurrentUserContext(),
         supabase
           .from("notifications")
           .select("id", { count: "exact", head: true })
-          .eq("user_id", currentUser.userId)
+          .eq("user_id", authUser.id)
           .eq("is_read", false),
         supabase
           .from("user_tour_progress")
-          .select("dismissed, completed_at")
-          .eq("user_id", currentUser.userId)
-          .eq("tour_key", tourRole)
-          .maybeSingle(),
+          .select("tour_key, dismissed, completed_at")
+          .eq("user_id", authUser.id),
       ]);
+
+      currentUser = ctx;
+      tourRole =
+        currentUser?.provider?.type === "company"
+          ? "company"
+          : currentUser?.provider
+          ? "provider"
+          : "tutor";
       unreadNotifications = notifRes.count ?? 0;
+
+      const matchingTour = (tourRowsRes.data ?? []).find(
+        (t) => t.tour_key === tourRole
+      );
       tourCompleted = Boolean(
-        tourRes.data?.dismissed || tourRes.data?.completed_at
+        matchingTour?.dismissed || matchingTour?.completed_at
       );
     } catch {
       unreadNotifications = 0;
