@@ -55,13 +55,28 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const currentUser = await getCurrentUserContext();
   let unreadNotifications = 0;
   let carameloWelcome =
     "Oi! Eu sou o Caramelo IA 🐾 Como posso ajudar você e seu pet hoje?";
   let telepetUrl = "";
   let revistaUrl = "";
   let tourCompleted = true;
+
+  const supabaseReady = isSupabaseConfigured();
+  const [currentUser, settingsRes] = await Promise.all([
+    getCurrentUserContext(),
+    supabaseReady
+      ? createClient()
+          .then((sb) =>
+            sb
+              .from("platform_settings")
+              .select("caramelo_welcome_message, telepet_url, revista_url")
+              .eq("id", 1)
+              .maybeSingle()
+          )
+          .catch(() => ({ data: null }))
+      : Promise.resolve({ data: null }),
+  ]);
 
   const tourRole: "tutor" | "provider" | "company" =
     currentUser?.provider?.type === "company"
@@ -70,46 +85,36 @@ export default async function RootLayout({
       ? "provider"
       : "tutor";
 
-  if (isSupabaseConfigured()) {
+  if (settingsRes?.data?.caramelo_welcome_message) {
+    carameloWelcome = settingsRes.data.caramelo_welcome_message;
+  }
+  if (settingsRes?.data?.telepet_url) {
+    telepetUrl = settingsRes.data.telepet_url;
+  }
+  if (settingsRes?.data?.revista_url) {
+    revistaUrl = settingsRes.data.revista_url;
+  }
+
+  if (supabaseReady && currentUser) {
     try {
       const supabase = await createClient();
-      const [settingsRes, notifRes, tourRes] = await Promise.all([
+      const [notifRes, tourRes] = await Promise.all([
         supabase
-          .from("platform_settings")
-          .select("caramelo_welcome_message, telepet_url, revista_url")
-          .eq("id", 1)
+          .from("notifications")
+          .select("id", { count: "exact", head: true })
+          .eq("user_id", currentUser.userId)
+          .eq("is_read", false),
+        supabase
+          .from("user_tour_progress")
+          .select("dismissed, completed_at")
+          .eq("user_id", currentUser.userId)
+          .eq("tour_key", tourRole)
           .maybeSingle(),
-        currentUser
-          ? supabase
-              .from("notifications")
-              .select("id", { count: "exact", head: true })
-              .eq("user_id", currentUser.userId)
-              .eq("is_read", false)
-          : Promise.resolve({ count: 0 }),
-        currentUser
-          ? supabase
-              .from("user_tour_progress")
-              .select("dismissed, completed_at")
-              .eq("user_id", currentUser.userId)
-              .eq("tour_key", tourRole)
-              .maybeSingle()
-          : Promise.resolve({ data: null }),
       ]);
-      if (settingsRes.data?.caramelo_welcome_message) {
-        carameloWelcome = settingsRes.data.caramelo_welcome_message;
-      }
-      if (settingsRes.data?.telepet_url) {
-        telepetUrl = settingsRes.data.telepet_url;
-      }
-      if (settingsRes.data?.revista_url) {
-        revistaUrl = settingsRes.data.revista_url;
-      }
       unreadNotifications = notifRes.count ?? 0;
-      if (currentUser) {
-        tourCompleted = Boolean(
-          tourRes.data?.dismissed || tourRes.data?.completed_at
-        );
-      }
+      tourCompleted = Boolean(
+        tourRes.data?.dismissed || tourRes.data?.completed_at
+      );
     } catch {
       unreadNotifications = 0;
     }

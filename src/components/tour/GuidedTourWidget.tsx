@@ -7,6 +7,7 @@ import {
   ArrowRight,
   CheckCircle2,
   Compass,
+  Loader2,
   Pause,
   Play,
   Sparkles,
@@ -151,6 +152,7 @@ export function GuidedTourWidget({
     alreadyCompleted ? "closed" : "welcome"
   );
   const [stepIdx, setStepIdx] = useState(0);
+  const [pendingStepIdx, setPendingStepIdx] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
 
   const tour = TOURS[tourRole];
@@ -158,9 +160,30 @@ export function GuidedTourWidget({
   const isLast = stepIdx === tour.steps.length - 1;
   const firstName = (userName || "").trim().split(" ")[0] || "Tutor";
 
+  // Pré-carrega as rotas do tour em segundo plano para a navegação ficar instantânea
+  useEffect(() => {
+    if (mode === "welcome" || mode === "active") {
+      for (const s of tour.steps) {
+        router.prefetch(s.href);
+      }
+    }
+  }, [mode, tour.steps, router]);
+
+  // Só muda o conteúdo do tour DEPOIS que a nova tela realmente carregou
+  useEffect(() => {
+    if (pendingStepIdx === null) return;
+    const target = tour.steps[pendingStepIdx];
+    if (target && pathname === target.href) {
+      setStepIdx(pendingStepIdx);
+      setMode("active");
+      setPendingStepIdx(null);
+    }
+  }, [pathname, pendingStepIdx, tour.steps]);
+
   useEffect(() => {
     const handleStart = () => {
       setStepIdx(0);
+      setPendingStepIdx(null);
       setMode("welcome");
     };
     window.addEventListener("axpet:start-tour", handleStart);
@@ -192,20 +215,25 @@ export function GuidedTourWidget({
 
   function goToStep(nextIdx: number) {
     const target = tour.steps[nextIdx];
-    if (!target) return;
-    setStepIdx(nextIdx);
-    setMode("active");
-    if (pathname !== target.href) {
-      router.push(target.href);
+    if (!target || pendingStepIdx !== null) return;
+    if (pathname === target.href) {
+      setStepIdx(nextIdx);
+      setMode("active");
+      return;
     }
+    setPendingStepIdx(nextIdx);
+    router.push(target.href);
   }
 
   function handleResume() {
     const target = tour.steps[stepIdx];
-    setMode("active");
-    if (target && pathname !== target.href) {
-      router.push(target.href);
+    if (!target) return;
+    if (pathname === target.href) {
+      setMode("active");
+      return;
     }
+    setPendingStepIdx(stepIdx);
+    router.push(target.href);
   }
 
   // Estado PAUSADO: pílula discreta no canto inferior esquerdo para retomar de onde parou
@@ -296,11 +324,21 @@ export function GuidedTourWidget({
             </button>
             <button
               type="button"
+              disabled={pendingStepIdx !== null}
               onClick={() => goToStep(0)}
-              className="bg-brand-orange-gradient inline-flex h-10 items-center gap-1.5 rounded-full px-5 text-xs font-extrabold text-white shadow-sm cursor-pointer"
+              className="bg-brand-orange-gradient inline-flex h-10 items-center gap-1.5 rounded-full px-5 text-xs font-extrabold text-white shadow-sm cursor-pointer disabled:opacity-70"
             >
-              <Compass className="h-4 w-4" />
-              Começar tour guiado
+              {pendingStepIdx !== null ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Abrindo tela...
+                </>
+              ) : (
+                <>
+                  <Compass className="h-4 w-4" />
+                  Começar tour guiado
+                </>
+              )}
             </button>
           </div>
         </div>
@@ -379,8 +417,9 @@ export function GuidedTourWidget({
             {stepIdx > 0 && (
               <button
                 type="button"
+                disabled={pendingStepIdx !== null}
                 onClick={() => goToStep(stepIdx - 1)}
-                className="inline-flex h-8 items-center gap-1 rounded-full border border-[#5B1A7E]/20 px-3 text-[11px] font-bold text-[#5B1A7E] cursor-pointer"
+                className="inline-flex h-8 items-center gap-1 rounded-full border border-[#5B1A7E]/20 px-3 text-[11px] font-bold text-[#5B1A7E] cursor-pointer disabled:opacity-50"
               >
                 <ArrowLeft className="h-3 w-3" />
                 Voltar
@@ -389,7 +428,7 @@ export function GuidedTourWidget({
             {isLast ? (
               <button
                 type="button"
-                disabled={saving}
+                disabled={saving || pendingStepIdx !== null}
                 onClick={() => persistProgress(false)}
                 className="bg-brand-orange-gradient inline-flex h-8 items-center gap-1 rounded-full px-4 text-[11px] font-extrabold text-white shadow-sm cursor-pointer disabled:opacity-60"
               >
@@ -399,11 +438,21 @@ export function GuidedTourWidget({
             ) : (
               <button
                 type="button"
+                disabled={pendingStepIdx !== null}
                 onClick={() => goToStep(stepIdx + 1)}
-                className="bg-brand-orange-gradient inline-flex h-8 items-center gap-1 rounded-full px-4 text-[11px] font-extrabold text-white shadow-sm cursor-pointer"
+                className="bg-brand-orange-gradient inline-flex h-8 items-center gap-1 rounded-full px-4 text-[11px] font-extrabold text-white shadow-sm cursor-pointer disabled:opacity-70"
               >
-                Próximo
-                <ArrowRight className="h-3 w-3" />
+                {pendingStepIdx !== null ? (
+                  <>
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                    Abrindo...
+                  </>
+                ) : (
+                  <>
+                    Próximo
+                    <ArrowRight className="h-3 w-3" />
+                  </>
+                )}
               </button>
             )}
           </div>

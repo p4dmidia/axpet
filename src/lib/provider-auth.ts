@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { getCurrentUserContext } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -40,7 +41,7 @@ export interface FullProvider {
   rating_count: number;
 }
 
-export async function requireProviderContext() {
+export const requireProviderContext = cache(async () => {
   const user = await getCurrentUserContext();
   if (!user) {
     redirect("/entrar?next=/painel");
@@ -61,7 +62,7 @@ export async function requireProviderContext() {
     user,
     provider: provider as FullProvider,
   };
-}
+});
 
 export const DAY_NAMES = [
   "Domingo",

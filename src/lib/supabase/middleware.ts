@@ -14,6 +14,19 @@ export async function updateSession(request: NextRequest) {
     return supabaseResponse;
   }
 
+  // Otimização: se não há cookie de sessão do Supabase ou é apenas prefetch do Next.js,
+  // evita round-trip desnecessário ao servidor Auth em toda navegação.
+  const isPrefetch =
+    request.headers.get("next-router-prefetch") === "1" ||
+    request.headers.get("purpose") === "prefetch";
+  const hasAuthCookie = request.cookies
+    .getAll()
+    .some((c) => c.name.startsWith("sb-") && c.name.includes("auth-token"));
+
+  if (isPrefetch || !hasAuthCookie) {
+    return supabaseResponse;
+  }
+
   const supabase = createServerClient(url, key, {
     cookies: {
       getAll() {
