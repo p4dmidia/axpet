@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Check, Package, Truck, XCircle } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
 import { ORDER_STATUS_META } from "@/lib/order-labels";
 import { formatDateTimeBR } from "@/lib/appointment-labels";
 import { formatCurrencyBRL } from "@/lib/utils";
@@ -30,33 +29,30 @@ export function ProviderOrdersManager({
   const router = useRouter();
   const [orders, setOrders] = useState(initialOrders);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   async function changeStatus(
     order: ProviderOrderRow,
     nextStatus: "preparing" | "ready_or_shipped" | "delivered" | "cancelled"
   ) {
     setBusyId(order.id);
+    setErrorMsg(null);
     try {
-      const supabase = createClient();
-      const { error } = await supabase
-        .from("orders")
-        .update({ status: nextStatus, updated_at: new Date().toISOString() })
-        .eq("id", order.id);
-
-      if (!error) {
-        const label = ORDER_STATUS_META[nextStatus]?.label ?? nextStatus;
-        await supabase.from("notifications").insert({
-          user_id: order.tutor_id,
-          title: `Pedido atualizado: ${label}`,
-          body: `Seu pedido na loja AXPET agora está com status "${label}".`,
-          link_url: "/pedidos",
-        });
-
-        setOrders((prev) =>
-          prev.map((o) => (o.id === order.id ? { ...o, status: nextStatus } : o))
-        );
-        router.refresh();
+      const res = await fetch(`/api/orders/${order.id}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setErrorMsg(data.error || "Não foi possível atualizar o pedido.");
+        return;
       }
+
+      setOrders((prev) =>
+        prev.map((o) => (o.id === order.id ? { ...o, status: nextStatus } : o))
+      );
+      router.refresh();
     } finally {
       setBusyId(null);
     }
@@ -72,6 +68,11 @@ export function ProviderOrdersManager({
 
   return (
     <div className="space-y-4">
+      {errorMsg && (
+        <div className="rounded-2xl border border-[#E5484D]/30 bg-[#E5484D]/10 px-4 py-3 text-sm font-semibold text-[#E5484D]">
+          {errorMsg}
+        </div>
+      )}
       {orders.map((ord) => {
         const meta = ORDER_STATUS_META[ord.status] ?? ORDER_STATUS_META.new;
         return (

@@ -17,3 +17,48 @@ CREATE POLICY "caramelo_kb_select_active_or_admin"
   USING ((is_active = true) OR public.is_admin());
 
 NOTIFY pgrst, 'reload schema';
+
+-- ============================================================================
+-- ROLLBACK ETAPA 3
+-- ============================================================================
+DROP TRIGGER IF EXISTS trg_guard_profiles_update ON public.profiles;
+DROP TRIGGER IF EXISTS trg_guard_providers_update ON public.providers;
+DROP TRIGGER IF EXISTS trg_guard_orders_update ON public.orders;
+DROP TRIGGER IF EXISTS trg_guard_appointments_update ON public.appointments;
+DROP TRIGGER IF EXISTS trg_guard_payments_insert ON public.payments;
+DROP TRIGGER IF EXISTS trg_guard_club_memberships_write ON public.club_memberships;
+DROP TRIGGER IF EXISTS trg_guard_event_tickets_write ON public.event_tickets;
+DROP TRIGGER IF EXISTS trg_guard_product_subscriptions_update ON public.product_subscriptions;
+DROP TRIGGER IF EXISTS trg_guard_partners_write ON public.partners;
+
+DROP FUNCTION IF EXISTS public.guard_profiles_update();
+DROP FUNCTION IF EXISTS public.guard_providers_update();
+DROP FUNCTION IF EXISTS public.guard_orders_update();
+DROP FUNCTION IF EXISTS public.guard_appointments_update();
+DROP FUNCTION IF EXISTS public.guard_payments_insert();
+DROP FUNCTION IF EXISTS public.guard_club_memberships_write();
+DROP FUNCTION IF EXISTS public.guard_event_tickets_write();
+DROP FUNCTION IF EXISTS public.guard_product_subscriptions_update();
+DROP FUNCTION IF EXISTS public.guard_partners_write();
+DROP FUNCTION IF EXISTS public.is_security_bypass();
+
+DROP POLICY IF EXISTS "payments_update_parties" ON public.payments;
+CREATE POLICY "payments_update_parties"
+  ON public.payments
+  FOR UPDATE
+  USING ((payer_id = auth.uid()) OR public.is_admin());
+
+DROP POLICY IF EXISTS "sale_splits_insert_auth" ON public.sale_splits;
+CREATE POLICY "sale_splits_insert_auth"
+  ON public.sale_splits
+  FOR INSERT
+  WITH CHECK ((auth.uid() IS NOT NULL) OR public.is_admin());
+
+DROP POLICY IF EXISTS "notifications_insert_own_or_admin" ON public.notifications;
+DROP POLICY IF EXISTS "notifications_insert_auth" ON public.notifications;
+CREATE POLICY "notifications_insert_auth"
+  ON public.notifications
+  FOR INSERT
+  WITH CHECK (auth.uid() IS NOT NULL);
+
+NOTIFY pgrst, 'reload schema';
