@@ -51,7 +51,9 @@ export default async function PainelAnunciosPage() {
       .order("created_at", { ascending: false }),
     supabase
       .from("ad_campaigns")
-      .select("id, placement_slug, target_type, title, days, credits_spent, status, ends_at")
+      .select(
+        "id, placement_slug, target_type, title, headline, target_city, target_species, days, credits_spent, impressions_count, clicks_count, status, ends_at"
+      )
       .eq("provider_id", provider.id)
       .order("created_at", { ascending: false })
       .limit(30),

@@ -3,7 +3,11 @@ import { Film, Plus } from "lucide-react";
 import { getCurrentUserContext } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { StoriesBar, type StoryItem } from "@/components/social/StoriesBar";
-import { FeedClient, type FeedPostItem } from "@/components/social/FeedClient";
+import {
+  FeedClient,
+  type FeedNativeAdItem,
+  type FeedPostItem,
+} from "@/components/social/FeedClient";
 import {
   scorePostForUser,
   type InterestSignalRow,
@@ -36,6 +40,8 @@ export default async function FeedPage() {
     followsRes,
     myPetsRes,
     signalsRes,
+    adPlacementRes,
+    feedAdsRes,
   ] = await Promise.all([
     supabase
       .from("stories")
@@ -79,6 +85,21 @@ export default async function FeedPage() {
           .order("weight", { ascending: false })
           .limit(60)
       : Promise.resolve({ data: [] }),
+    supabase
+      .from("ad_placements")
+      .select("frequency_every, is_active")
+      .eq("slug", "feed_native")
+      .maybeSingle(),
+    supabase
+      .from("ad_campaigns")
+      .select(
+        "id, title, headline, target_type, target_id, target_species, target_city, impressions_count, providers(business_name, slug, logo_url, address_city, address_state, approval_status)"
+      )
+      .eq("placement_slug", "feed_native")
+      .eq("status", "active")
+      .gte("ends_at", new Date().toISOString())
+      .order("impressions_count", { ascending: true })
+      .limit(6),
   ]);
 
   const likedSet = new Set((likesRes.data ?? []).map((r) => r.post_id));
@@ -217,6 +238,62 @@ export default async function FeedPage() {
     })
     .sort((a, b) => (b.recommendationScore ?? 0) - (a.recommendationScore ?? 0));
 
+  // Anúncios nativos do Feed (prioriza espécie do pet do usuário + rotação justa)
+  const feedAdFrequency = Math.max(
+    1,
+    Number(adPlacementRes.data?.frequency_every ?? 7)
+  );
+  const feedAdsEnabled = adPlacementRes.data?.is_active !== false;
+  const nativeAds: FeedNativeAdItem[] = feedAdsEnabled
+    ? (feedAdsRes.data ?? [])
+        .filter((row) => {
+          const prov = row.providers as unknown as {
+            approval_status?: string;
+          } | null;
+          return prov?.approval_status === "approved";
+        })
+        .sort((a, b) => {
+          const aMatch =
+            a.target_species !== "all" &&
+            taste.ownPetSpecies.includes(norm(a.target_species as string))
+              ? 1
+              : 0;
+          const bMatch =
+            b.target_species !== "all" &&
+            taste.ownPetSpecies.includes(norm(b.target_species as string))
+              ? 1
+              : 0;
+          if (bMatch !== aMatch) return bMatch - aMatch;
+          return (
+            Number(a.impressions_count || 0) - Number(b.impressions_count || 0)
+          );
+        })
+        .map((row) => {
+          const prov = row.providers as unknown as {
+            business_name: string;
+            slug: string;
+            logo_url: string | null;
+            address_city: string | null;
+            address_state: string | null;
+          };
+          return {
+            campaignId: row.id as string,
+            providerName: prov.business_name,
+            providerLogo: prov.logo_url,
+            headline:
+              (row.headline as string) ||
+              `Conheça ${prov.business_name} na AXPET!`,
+            cityLabel: [prov.address_city, prov.address_state]
+              .filter(Boolean)
+              .join("/"),
+            href:
+              row.target_type === "product" && row.target_id
+                ? `/loja/produto/${row.target_id}`
+                : `/profissional/${prov.slug}`,
+          };
+        })
+    : [];
+
   return (
     <div className="mx-auto max-w-2xl space-y-6 px-4 py-6 sm:py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -245,6 +322,8 @@ export default async function FeedPage() {
       <FeedClient
         currentUserId={user?.userId ?? null}
         initialPosts={rankedPosts}
+        nativeAds={nativeAds}
+        adFrequencyEvery={feedAdFrequency}
       />
     </div>
   );

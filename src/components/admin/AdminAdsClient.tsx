@@ -23,6 +23,8 @@ export interface AdPlacementRow {
   name: string;
   description: string;
   credits_per_day: number;
+  max_slots?: number;
+  frequency_every?: number;
   is_active: boolean;
 }
 
@@ -32,8 +34,13 @@ export interface AdminCampaignItem {
   placement_slug: string;
   target_type: string;
   title: string;
+  headline?: string;
+  target_city?: string;
+  target_species?: string;
   days: number;
   credits_spent: number;
+  impressions_count?: number;
+  clicks_count?: number;
   status: string;
   ends_at: string;
 }
@@ -71,6 +78,8 @@ export function AdminAdsClient({
           name: pl.name.trim(),
           description: pl.description.trim(),
           credits_per_day: Math.max(0, Number(pl.credits_per_day) || 0),
+          max_slots: Math.max(1, Number(pl.max_slots ?? 4) || 4),
+          frequency_every: Math.max(1, Number(pl.frequency_every ?? 7) || 7),
           is_active: pl.is_active,
         })
         .eq("id", pl.id);
@@ -165,78 +174,108 @@ export function AdminAdsClient({
           Espaços de Destaque (custo em créditos por dia)
         </h3>
         <div className="space-y-3">
-          {placements.map((pl) => (
-            <div
-              key={pl.id}
-              className="grid gap-3 rounded-2xl border border-[#5B1A7E]/15 bg-[#FBF8FD] p-4 sm:grid-cols-12 sm:items-end"
-            >
-              <div className="sm:col-span-4">
-                <label className="mb-1 block text-[11px] font-bold text-[#6E6A78]">
-                  Espaço ({pl.slug})
+          {placements.map((pl) => {
+            const isSocialNative = pl.slug.endsWith("_native");
+            return (
+              <div
+                key={pl.id}
+                className="grid gap-3 rounded-2xl border border-[#5B1A7E]/15 bg-[#FBF8FD] p-4 sm:grid-cols-12 sm:items-end"
+              >
+                <div className="sm:col-span-4">
+                  <label className="mb-1 block text-[11px] font-bold text-[#6E6A78]">
+                    Espaço ({pl.slug})
+                  </label>
+                  <input
+                    type="text"
+                    value={pl.name}
+                    onChange={(e) =>
+                      setPlacements((prev) =>
+                        prev.map((x) =>
+                          x.id === pl.id ? { ...x, name: e.target.value } : x
+                        )
+                      )
+                    }
+                    className="h-9 w-full rounded-xl border border-[#5B1A7E]/20 bg-white px-3 text-xs font-bold"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-[11px] font-bold text-[#6E6A78]">
+                    Créd./dia (0=grátis)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={pl.credits_per_day}
+                    onChange={(e) =>
+                      setPlacements((prev) =>
+                        prev.map((x) =>
+                          x.id === pl.id
+                            ? { ...x, credits_per_day: Number(e.target.value) }
+                            : x
+                        )
+                      )
+                    }
+                    className="h-9 w-full rounded-xl border border-[#5B1A7E]/20 bg-white px-3 text-xs font-bold"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-[11px] font-bold text-[#6E6A78]">
+                    {isSocialNative ? "A cada X posts" : "Vagas no slide"}
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={30}
+                    value={
+                      isSocialNative
+                        ? pl.frequency_every ?? 7
+                        : pl.max_slots ?? 4
+                    }
+                    onChange={(e) =>
+                      setPlacements((prev) =>
+                        prev.map((x) =>
+                          x.id === pl.id
+                            ? isSocialNative
+                              ? { ...x, frequency_every: Number(e.target.value) }
+                              : { ...x, max_slots: Number(e.target.value) }
+                            : x
+                        )
+                      )
+                    }
+                    className="h-9 w-full rounded-xl border border-[#5B1A7E]/20 bg-white px-3 text-xs font-bold"
+                  />
+                </div>
+                <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#3D0F57] sm:col-span-2">
+                  <input
+                    type="checkbox"
+                    checked={pl.is_active}
+                    onChange={(e) =>
+                      setPlacements((prev) =>
+                        prev.map((x) =>
+                          x.id === pl.id
+                            ? { ...x, is_active: e.target.checked }
+                            : x
+                        )
+                      )
+                    }
+                    className="h-4 w-4 accent-[#FF7A00]"
+                  />
+                  Ativo
                 </label>
-                <input
-                  type="text"
-                  value={pl.name}
-                  onChange={(e) =>
-                    setPlacements((prev) =>
-                      prev.map((x) =>
-                        x.id === pl.id ? { ...x, name: e.target.value } : x
-                      )
-                    )
-                  }
-                  className="h-9 w-full rounded-xl border border-[#5B1A7E]/20 bg-white px-3 text-xs font-bold"
-                />
+                <div className="sm:col-span-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    loading={busyId === pl.id}
+                    onClick={() => savePlacement(pl)}
+                  >
+                    <Save className="h-3.5 w-3.5" />
+                    Salvar
+                  </Button>
+                </div>
               </div>
-              <div className="sm:col-span-3">
-                <label className="mb-1 block text-[11px] font-bold text-[#6E6A78]">
-                  Créditos / dia (0 = grátis)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={pl.credits_per_day}
-                  onChange={(e) =>
-                    setPlacements((prev) =>
-                      prev.map((x) =>
-                        x.id === pl.id
-                          ? { ...x, credits_per_day: Number(e.target.value) }
-                          : x
-                      )
-                    )
-                  }
-                  className="h-9 w-full rounded-xl border border-[#5B1A7E]/20 bg-white px-3 text-xs font-bold"
-                />
-              </div>
-              <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#3D0F57] sm:col-span-3">
-                <input
-                  type="checkbox"
-                  checked={pl.is_active}
-                  onChange={(e) =>
-                    setPlacements((prev) =>
-                      prev.map((x) =>
-                        x.id === pl.id
-                          ? { ...x, is_active: e.target.checked }
-                          : x
-                      )
-                    )
-                  }
-                  className="h-4 w-4 accent-[#FF7A00]"
-                />
-                Ativo
-              </label>
-              <div className="sm:col-span-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  loading={busyId === pl.id}
-                  onClick={() => savePlacement(pl)}
-                >
-                  <Save className="h-3.5 w-3.5" />
-                  Salvar
-                </Button>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </section>
 
@@ -391,25 +430,35 @@ export function AdminAdsClient({
           </p>
         ) : (
           <div className="space-y-2">
-            {initialCampaigns.map((c) => (
-              <div
-                key={c.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#5B1A7E]/12 bg-[#FBF8FD] p-3 text-xs"
-              >
-                <div>
-                  <p className="font-bold text-[#3D0F57]">
-                    {c.provider_name} — {c.placement_slug} ({c.days} dia(s))
-                  </p>
-                  <p className="text-[#6E6A78]">
-                    {c.credits_spent} créditos • Até{" "}
-                    {new Date(c.ends_at).toLocaleDateString("pt-BR")}
-                  </p>
+            {initialCampaigns.map((c) => {
+              const imp = c.impressions_count ?? 0;
+              const clk = c.clicks_count ?? 0;
+              const ctr = imp > 0 ? ((clk / imp) * 100).toFixed(1) : "0.0";
+              return (
+                <div
+                  key={c.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#5B1A7E]/12 bg-[#FBF8FD] p-3 text-xs"
+                >
+                  <div>
+                    <p className="font-bold text-[#3D0F57]">
+                      {c.provider_name} — {c.placement_slug} ({c.days} dia(s))
+                      {c.target_city ? ` • ${c.target_city}` : ""}
+                      {c.target_species && c.target_species !== "all"
+                        ? ` • ${c.target_species}`
+                        : ""}
+                    </p>
+                    <p className="text-[#6E6A78]">
+                      {c.credits_spent} créditos • {imp} views • {clk} cliques (
+                      {ctr}% CTR) • Até{" "}
+                      {new Date(c.ends_at).toLocaleDateString("pt-BR")}
+                    </p>
+                  </div>
+                  <span className="rounded-full bg-[#22A861]/15 px-2.5 py-0.5 text-[10px] font-extrabold text-[#197A46]">
+                    {c.status}
+                  </span>
                 </div>
-                <span className="rounded-full bg-[#22A861]/15 px-2.5 py-0.5 text-[10px] font-extrabold text-[#197A46]">
-                  {c.status}
-                </span>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>

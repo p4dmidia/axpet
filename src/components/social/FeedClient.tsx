@@ -22,6 +22,16 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { formatDateTimeBR } from "@/lib/appointment-labels";
 import { Button } from "@/components/ui/Button";
+import { TrackedAdLink } from "@/components/ads/TrackedAdLink";
+
+export interface FeedNativeAdItem {
+  campaignId: string;
+  providerName: string;
+  providerLogo: string | null;
+  headline: string;
+  cityLabel: string;
+  href: string;
+}
 
 export interface FeedComment {
   id: string;
@@ -59,9 +69,13 @@ export interface FeedPostItem {
 export function FeedClient({
   currentUserId,
   initialPosts,
+  nativeAds = [],
+  adFrequencyEvery = 7,
 }: {
   currentUserId: string | null;
   initialPosts: FeedPostItem[];
+  nativeAds?: FeedNativeAdItem[];
+  adFrequencyEvery?: number;
 }) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<"for_you" | "following">("for_you");
@@ -352,9 +366,21 @@ export function FeedClient({
           )}
         </div>
       ) : (
-        visiblePosts.map((post) => (
+        visiblePosts.map((post, idx) => {
+          const shouldShowAdAfter =
+            activeTab === "for_you" &&
+            nativeAds.length > 0 &&
+            ((idx + 1) % Math.max(1, adFrequencyEvery) === 0 ||
+              (visiblePosts.length < adFrequencyEvery && idx === Math.min(1, visiblePosts.length - 1)));
+          const adItem = shouldShowAdAfter
+            ? nativeAds[
+                Math.floor(idx / Math.max(1, adFrequencyEvery)) % nativeAds.length
+              ]
+            : null;
+
+          return (
+          <div key={post.id} className="space-y-5">
         <article
-          key={post.id}
           id={`post-${post.id}`}
           className="card-axpet overflow-hidden"
         >
@@ -623,7 +649,46 @@ export function FeedClient({
             )}
           </div>
         </article>
-      ))
+
+        {adItem && (
+          <TrackedAdLink
+            campaignId={adItem.campaignId}
+            href={adItem.href}
+            className="card-axpet flex items-center justify-between gap-4 border-2 border-[#FFB800]/50 bg-gradient-to-r from-[#FFFBF2] to-[#FBF8FD] p-4 transition-transform hover:-translate-y-0.5"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#EFE6F7]">
+                {adItem.providerLogo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={adItem.providerLogo}
+                    alt={adItem.providerName}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <Store className="h-6 w-6 text-[#5B1A7E]" />
+                )}
+              </div>
+              <div className="min-w-0">
+                <span className="inline-block rounded-full bg-[#FFF7E6] px-2 py-0.5 text-[10px] font-extrabold text-[#9A6B00]">
+                  Patrocinado
+                </span>
+                <p className="truncate text-sm font-extrabold text-[#3D0F57]">
+                  {adItem.providerName}
+                </p>
+                <p className="truncate text-xs font-semibold text-[#5B1A7E]">
+                  {adItem.headline}
+                </p>
+              </div>
+            </div>
+            <span className="bg-brand-orange-gradient shrink-0 rounded-full px-4 py-2 text-xs font-extrabold text-white">
+              Conferir
+            </span>
+          </TrackedAdLink>
+        )}
+          </div>
+          );
+        })
       )}
     </div>
   );

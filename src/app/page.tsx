@@ -245,6 +245,12 @@ export default async function HomePage() {
         )
       )}
 
+      {/* 1.5. Anúncio Patrocinado no Topo da Home (só exibe se houver campanha ativa) */}
+      <SponsoredShowcase
+        placementSlug="home_banner"
+        heading="Destaque no Topo"
+      />
+
       {/* 2. Banners dinâmicos do Admin ou Hero oficial */}
       {banners.length > 0 ? (
         <HomeBannerCarousel banners={banners} />

@@ -3,10 +3,24 @@ import { z } from "zod";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 
 const createCampaignSchema = z.object({
-  placementSlug: z.enum(["home_featured", "search_top", "shop_featured"]),
+  placementSlug: z.enum([
+    "home_banner",
+    "home_featured",
+    "search_top",
+    "shop_featured",
+    "feed_native",
+    "stories_native",
+    "reels_native",
+  ]),
   targetType: z.enum(["provider", "product"]).default("provider"),
   targetId: z.string().uuid().optional().nullable(),
   title: z.string().trim().max(120).optional().default(""),
+  headline: z.string().trim().max(140).optional().default(""),
+  targetCity: z.string().trim().max(80).optional().default(""),
+  targetSpecies: z
+    .enum(["all", "dog", "cat", "bird", "other"])
+    .optional()
+    .default("all"),
   days: z.number().int().min(1).max(90),
 });
 
@@ -84,6 +98,9 @@ export async function POST(request: Request) {
         target_type: parsed.data.targetType,
         target_id: parsed.data.targetId || provider.id,
         title: parsed.data.title || provider.business_name,
+        headline: parsed.data.headline,
+        target_city: parsed.data.targetCity,
+        target_species: parsed.data.targetSpecies,
         days: parsed.data.days,
         credits_spent: totalCredits,
         status: "active",

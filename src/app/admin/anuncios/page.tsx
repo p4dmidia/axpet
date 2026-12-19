@@ -27,7 +27,7 @@ export default async function AdminAnunciosPage() {
       supabase
         .from("ad_campaigns")
         .select(
-          "id, placement_slug, target_type, title, days, credits_spent, status, ends_at, providers(business_name)"
+          "id, placement_slug, target_type, title, headline, target_city, target_species, days, credits_spent, impressions_count, clicks_count, status, ends_at, providers(business_name)"
         )
         .order("created_at", { ascending: false })
         .limit(50),
@@ -41,8 +41,13 @@ export default async function AdminAnunciosPage() {
       placement_slug: c.placement_slug as string,
       target_type: c.target_type as string,
       title: (c.title as string) || "",
+      headline: (c.headline as string) || "",
+      target_city: (c.target_city as string) || "",
+      target_species: (c.target_species as string) || "all",
       days: Number(c.days || 1),
       credits_spent: Number(c.credits_spent || 0),
+      impressions_count: Number(c.impressions_count || 0),
+      clicks_count: Number(c.clicks_count || 0),
       status: c.status as string,
       ends_at: c.ends_at as string,
     };

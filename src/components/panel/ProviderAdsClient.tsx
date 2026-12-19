@@ -7,8 +7,11 @@ import {
   CheckCircle2,
   Coins,
   Megaphone,
+  PauseCircle,
+  PlayCircle,
   Sparkles,
 } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/Button";
 import { formatCurrencyBRL } from "@/lib/utils";
 import type {
@@ -21,8 +24,13 @@ export interface ProviderCampaignRow {
   placement_slug: string;
   target_type: string;
   title: string;
+  headline?: string;
+  target_city?: string;
+  target_species?: string;
   days: number;
   credits_spent: number;
+  impressions_count?: number;
+  clicks_count?: number;
   status: string;
   ends_at: string;
 }
@@ -60,8 +68,14 @@ export function ProviderAdsClient({
     placements[0]?.slug ?? "home_featured"
   );
   const [days, setDays] = useState(7);
+  const [headline, setHeadline] = useState("");
+  const [targetCity, setTargetCity] = useState("");
+  const [targetSpecies, setTargetSpecies] = useState<
+    "all" | "dog" | "cat" | "bird" | "other"
+  >("all");
   const [targetProductId, setTargetProductId] = useState(products[0]?.id ?? "");
   const [creating, setCreating] = useState(false);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
 
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -114,6 +128,9 @@ export function ProviderAdsClient({
           placementSlug: selectedPlacement.slug,
           targetType: isShop ? "product" : "provider",
           targetId: isShop ? targetProductId : null,
+          headline: headline.trim(),
+          targetCity: targetCity.trim(),
+          targetSpecies,
           days,
         }),
       });
@@ -122,6 +139,7 @@ export function ProviderAdsClient({
         setError(data.error || "Não foi possível ativar o destaque.");
         return;
       }
+      setHeadline("");
       setSuccess(
         `Destaque "${selectedPlacement.name}" ativado por ${days} dia(s)!`
       );
@@ -130,6 +148,21 @@ export function ProviderAdsClient({
       setError("Erro de conexão ao ativar destaque.");
     } finally {
       setCreating(false);
+    }
+  }
+
+  async function handleToggleCampaign(c: ProviderCampaignRow) {
+    setTogglingId(c.id);
+    try {
+      const nextStatus = c.status === "active" ? "paused" : "active";
+      const supabase = createClient();
+      await supabase
+        .from("ad_campaigns")
+        .update({ status: nextStatus })
+        .eq("id", c.id);
+      router.refresh();
+    } finally {
+      setTogglingId(null);
     }
   }
 
@@ -228,6 +261,55 @@ export function ProviderAdsClient({
             )}
           </div>
 
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div>
+              <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+                Chamada do anúncio (opcional)
+              </label>
+              <input
+                type="text"
+                maxLength={140}
+                value={headline}
+                onChange={(e) => setHeadline(e.target.value)}
+                placeholder="Ex.: Banho & Tosa com 15% OFF esta semana!"
+                className="h-10 w-full rounded-xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-3 text-xs"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+                Cidade alvo (vazio = todas)
+              </label>
+              <input
+                type="text"
+                maxLength={80}
+                value={targetCity}
+                onChange={(e) => setTargetCity(e.target.value)}
+                placeholder="Ex.: São Paulo"
+                className="h-10 w-full rounded-xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-3 text-xs"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+                Público (espécie do pet)
+              </label>
+              <select
+                value={targetSpecies}
+                onChange={(e) =>
+                  setTargetSpecies(
+                    e.target.value as "all" | "dog" | "cat" | "bird" | "other"
+                  )
+                }
+                className="h-10 w-full rounded-xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-3 text-xs font-bold"
+              >
+                <option value="all">Todos os pets</option>
+                <option value="dog">Tutores de Cães</option>
+                <option value="cat">Tutores de Gatos</option>
+                <option value="bird">Tutores de Aves</option>
+                <option value="other">Outros pets</option>
+              </select>
+            </div>
+          </div>
+
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#FBF8FD] p-4 text-xs">
             <span>
               Custo total:{" "}
@@ -320,24 +402,49 @@ export function ProviderAdsClient({
             </p>
           ) : (
             <div className="space-y-2">
-              {campaigns.map((c) => (
-                <div
-                  key={c.id}
-                  className="flex items-center justify-between rounded-2xl bg-[#FBF8FD] p-3 text-xs"
-                >
-                  <div>
-                    <p className="font-bold text-[#3D0F57]">
-                      {c.placement_slug} • {c.days} dia(s)
-                    </p>
-                    <p className="text-[#6E6A78]">
-                      Até {new Date(c.ends_at).toLocaleDateString("pt-BR")}
-                    </p>
+              {campaigns.map((c) => {
+                const imp = c.impressions_count ?? 0;
+                const clk = c.clicks_count ?? 0;
+                const ctr = imp > 0 ? ((clk / imp) * 100).toFixed(1) : "0.0";
+                return (
+                  <div
+                    key={c.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#FBF8FD] p-3 text-xs"
+                  >
+                    <div>
+                      <p className="font-bold text-[#3D0F57]">
+                        {c.placement_slug} • {c.days} dia(s) •{" "}
+                        <span className="text-[#FF7A00]">
+                          -{c.credits_spent} créd.
+                        </span>
+                      </p>
+                      <p className="text-[#6E6A78]">
+                        {imp} views • {clk} cliques ({ctr}% CTR) • Até{" "}
+                        {new Date(c.ends_at).toLocaleDateString("pt-BR")}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      loading={togglingId === c.id}
+                      onClick={() => handleToggleCampaign(c)}
+                    >
+                      {c.status === "active" ? (
+                        <>
+                          <PauseCircle className="h-3.5 w-3.5" />
+                          Pausar
+                        </>
+                      ) : (
+                        <>
+                          <PlayCircle className="h-3.5 w-3.5" />
+                          Retomar
+                        </>
+                      )}
+                    </Button>
                   </div>
-                  <span className="font-extrabold text-[#FF7A00]">
-                    -{c.credits_spent} créd.
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>
