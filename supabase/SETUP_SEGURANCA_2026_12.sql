@@ -78,7 +78,7 @@ CREATE OR REPLACE FUNCTION public.is_security_bypass()
 RETURNS boolean
 LANGUAGE plpgsql
 STABLE
-SECURITY DEFINER
+SECURITY INVOKER
 AS $$
 BEGIN
   IF auth.role() = 'service_role'
@@ -94,7 +94,7 @@ $$;
 CREATE OR REPLACE FUNCTION public.guard_profiles_update()
 RETURNS trigger
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 AS $$
 BEGIN
   IF public.is_security_bypass() THEN
@@ -123,7 +123,7 @@ CREATE TRIGGER trg_guard_profiles_update
 CREATE OR REPLACE FUNCTION public.guard_providers_update()
 RETURNS trigger
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 AS $$
 BEGIN
   IF public.is_security_bypass() THEN
@@ -160,7 +160,7 @@ CREATE TRIGGER trg_guard_providers_update
 CREATE OR REPLACE FUNCTION public.guard_orders_update()
 RETURNS trigger
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 AS $$
 DECLARE
   is_provider_owner boolean;
@@ -207,7 +207,7 @@ CREATE TRIGGER trg_guard_orders_update
 CREATE OR REPLACE FUNCTION public.guard_appointments_update()
 RETURNS trigger
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 AS $$
 DECLARE
   is_provider_owner boolean;
@@ -253,7 +253,7 @@ DROP POLICY IF EXISTS "payments_update_parties" ON public.payments;
 CREATE OR REPLACE FUNCTION public.guard_payments_insert()
 RETURNS trigger
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 AS $$
 BEGIN
   IF public.is_security_bypass() THEN
@@ -274,7 +274,7 @@ CREATE TRIGGER trg_guard_payments_insert
 CREATE OR REPLACE FUNCTION public.guard_club_memberships_write()
 RETURNS trigger
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 AS $$
 BEGIN
   IF public.is_security_bypass() THEN
@@ -308,7 +308,7 @@ CREATE TRIGGER trg_guard_club_memberships_write
 CREATE OR REPLACE FUNCTION public.guard_event_tickets_write()
 RETURNS trigger
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 AS $$
 BEGIN
   IF public.is_security_bypass() THEN
@@ -347,7 +347,7 @@ CREATE TRIGGER trg_guard_event_tickets_write
 CREATE OR REPLACE FUNCTION public.guard_product_subscriptions_update()
 RETURNS trigger
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 AS $$
 BEGIN
   IF public.is_security_bypass() THEN
@@ -377,7 +377,7 @@ CREATE TRIGGER trg_guard_product_subscriptions_update
 CREATE OR REPLACE FUNCTION public.guard_partners_write()
 RETURNS trigger
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 AS $$
 BEGIN
   IF public.is_security_bypass() THEN
@@ -468,7 +468,7 @@ CREATE OR REPLACE FUNCTION public.check_rate_limit(
 )
 RETURNS boolean
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 AS $$
 DECLARE
   v_hits int;
