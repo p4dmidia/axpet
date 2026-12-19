@@ -1,5 +1,5 @@
 import { requireAdminContext } from "@/lib/admin-auth";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/server";
 import { type CommunityTopic } from "@/lib/community-labels";
 import {
   CommunityModerationManager,
@@ -15,7 +15,7 @@ export const metadata = {
 
 export default async function AdminComunidadePage() {
   const adminUser = await requireAdminContext();
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   const [membersRes, postsRes] = await Promise.all([
     supabase

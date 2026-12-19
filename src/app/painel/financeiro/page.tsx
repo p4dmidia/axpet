@@ -1,5 +1,5 @@
 import { requireProviderContext } from "@/lib/provider-auth";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 import {
   FinancialDashboard,
   type ProviderPaymentRow,
@@ -14,6 +14,7 @@ export const metadata = {
 export default async function PainelFinanceiroPage() {
   const { user, provider } = await requireProviderContext();
   const supabase = await createClient();
+  const adminClient = createAdminClient();
 
   const [paymentsRes, settingsRes, provWalletRes] = await Promise.all([
     supabase
@@ -29,7 +30,7 @@ export default async function PainelFinanceiroPage() {
       .select("payout_release_days")
       .eq("id", 1)
       .maybeSingle(),
-    supabase
+    adminClient
       .from("providers")
       .select("asaas_wallet_id")
       .eq("id", provider.id)

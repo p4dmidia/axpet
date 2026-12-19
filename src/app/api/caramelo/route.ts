@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { getRuntimeEnv } from "@/lib/env";
 
 const chatSchema = z.object({
@@ -149,7 +149,7 @@ export async function POST(request: Request) {
         .select("title, content, audience")
         .eq("is_active", true)
         .limit(25),
-      supabase
+      createAdminClient()
         .from("caramelo_knowledge_docs")
         .select("title, category, content")
         .eq("is_active", true)

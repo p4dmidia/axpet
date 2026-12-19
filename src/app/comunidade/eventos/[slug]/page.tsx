@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Calendar, MapPin, User, Video } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 import {
   EventDetailClient,
   type PublicEventLot,
@@ -47,7 +47,8 @@ export default async function EventDetailPage({
   let defaultName = "";
   let defaultEmail = user?.email ?? "";
   if (user) {
-    const { data: prof } = await supabase
+    const adminClient = createAdminClient();
+    const { data: prof } = await adminClient
       .from("profiles")
       .select("full_name, email")
       .eq("id", user.id)

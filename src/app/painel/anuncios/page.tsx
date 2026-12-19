@@ -1,5 +1,5 @@
 import { requireProviderContext } from "@/lib/provider-auth";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 import {
   ProviderAdsClient,
   type ProviderAdTxRow,
@@ -19,6 +19,7 @@ export const metadata = {
 export default async function PainelAnunciosPage() {
   const { provider } = await requireProviderContext();
   const supabase = await createClient();
+  const adminClient = createAdminClient();
 
   const [
     { data: provRow },
@@ -28,7 +29,7 @@ export default async function PainelAnunciosPage() {
     { data: campaigns },
     { data: txs },
   ] = await Promise.all([
-    supabase
+    adminClient
       .from("providers")
       .select("ad_credits_balance")
       .eq("id", provider.id)

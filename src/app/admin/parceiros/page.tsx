@@ -1,5 +1,5 @@
 import { requireAdminContext } from "@/lib/admin-auth";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/server";
 import {
   AdminPartnersClient,
   type AdminCommissionItem,
@@ -20,7 +20,7 @@ export const metadata = {
 
 export default async function AdminParceirosPage() {
   await requireAdminContext();
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   const [
     { data: partnersData },

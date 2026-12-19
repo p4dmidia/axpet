@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { getCurrentUserContext } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/server";
 
 export interface FullProvider {
   id: string;
@@ -47,8 +47,8 @@ export const requireProviderContext = cache(async () => {
     redirect("/entrar?next=/painel");
   }
 
-  const supabase = await createClient();
-  const { data: provider } = await supabase
+  const admin = createAdminClient();
+  const { data: provider } = await admin
     .from("providers")
     .select("*")
     .eq("user_id", user.userId)

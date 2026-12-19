@@ -1,5 +1,5 @@
 import { requireAdminContext } from "@/lib/admin-auth";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/server";
 import {
   ApprovalsManager,
   type AdminProviderRow,
@@ -13,7 +13,7 @@ export const metadata = {
 
 export default async function AdminAprovacoesPage() {
   await requireAdminContext();
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   const { data } = await supabase
     .from("providers")

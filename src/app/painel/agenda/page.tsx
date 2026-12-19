@@ -1,5 +1,5 @@
 import { requireProviderContext } from "@/lib/provider-auth";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 import {
   ProviderAgendaManager,
   type ProviderAppointmentItem,
@@ -14,8 +14,9 @@ export const metadata = {
 export default async function PainelAgendaPage() {
   const { user, provider } = await requireProviderContext();
   const supabase = await createClient();
+  const adminClient = createAdminClient();
 
-  const { data: appts } = await supabase
+  const { data: appts } = await adminClient
     .from("appointments")
     .select(
       "id, starts_at, ends_at, status, price_total, provider_amount, commission_percent, notes, share_health_card, pet_id, profiles!appointments_tutor_id_fkey(full_name, phone), pets(name, breed, birth_date, health_notes), services(name), provider_staff(name)"
