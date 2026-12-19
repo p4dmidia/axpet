@@ -74,3 +74,14 @@ NOTIFY pgrst, 'reload schema';
 -- ============================================================================
 DROP FUNCTION IF EXISTS public.check_rate_limit(text, int, int);
 NOTIFY pgrst, 'reload schema';
+
+-- ============================================================================
+-- ROLLBACK COMPLEMENTO ETAPA 8 (product_subs_insert_tutor)
+-- ============================================================================
+DROP POLICY IF EXISTS "product_subs_insert_tutor" ON public.product_subscriptions;
+CREATE POLICY "product_subs_insert_tutor"
+  ON public.product_subscriptions
+  FOR INSERT
+  WITH CHECK ((tutor_id = auth.uid()) OR public.is_admin());
+
+NOTIFY pgrst, 'reload schema';

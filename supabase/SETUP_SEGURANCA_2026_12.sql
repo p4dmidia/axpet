@@ -514,3 +514,11 @@ ALTER TABLE public.user_tour_progress
   ADD COLUMN IF NOT EXISTS is_paused boolean NOT NULL DEFAULT false;
 
 NOTIFY pgrst, 'reload schema';
+
+-- ============================================================================
+-- ETAPA 8 (COMPLEMENTO) — REMOVER INSERT DIRETO DE CLIENTE EM product_subscriptions
+-- A criação de assinatura já é feita exclusivamente no servidor (/api/subscriptions/create)
+-- ============================================================================
+DROP POLICY IF EXISTS "product_subs_insert_tutor" ON public.product_subscriptions;
+
+NOTIFY pgrst, 'reload schema';
