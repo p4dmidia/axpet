@@ -6,6 +6,7 @@ import {
   isMelhorEnvioConfigured,
   normalizeCep,
 } from "@/lib/melhor-envio";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 const quoteSchema = z.object({
   providerId: z.string().uuid(),
@@ -22,6 +23,22 @@ const quoteSchema = z.object({
 
 export async function POST(request: Request) {
   try {
+    const ip = getClientIp(request);
+    const allowed = await checkRateLimit({
+      bucket: `shipping:ip:${ip}`,
+      maxHits: 30,
+      windowSeconds: 600,
+    });
+    if (!allowed) {
+      return NextResponse.json(
+        {
+          error:
+            "Muitas cotações de frete em sequência. Aguarde alguns minutos e tente novamente.",
+        },
+        { status: 429 }
+      );
+    }
+
     if (!isMelhorEnvioConfigured()) {
       return NextResponse.json(
         { error: "Cotação via Melhor Envio não está configurada." },

@@ -448,3 +448,52 @@ CREATE POLICY "payment_webhook_events_admin_only"
 GRANT ALL ON public.payment_webhook_events TO service_role;
 
 NOTIFY pgrst, 'reload schema';
+
+-- ============================================================================
+-- ETAPA 5 — RATE LIMITING POR IP / USUÁRIO E DEDUPE DE ANÚNCIOS
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS public.api_rate_limits (
+  bucket text PRIMARY KEY,
+  hits int NOT NULL DEFAULT 1,
+  window_start timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.api_rate_limits ENABLE ROW LEVEL SECURITY;
+GRANT ALL ON public.api_rate_limits TO service_role;
+
+CREATE OR REPLACE FUNCTION public.check_rate_limit(
+  p_bucket text,
+  p_max_hits int,
+  p_window_seconds int
+)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+  v_hits int;
+  v_start timestamptz;
+BEGIN
+  INSERT INTO public.api_rate_limits (bucket, hits, window_start)
+  VALUES (p_bucket, 1, now())
+  ON CONFLICT (bucket) DO UPDATE
+    SET hits = CASE
+          WHEN public.api_rate_limits.window_start + make_interval(secs => p_window_seconds) <= now()
+            THEN 1
+          ELSE public.api_rate_limits.hits + 1
+        END,
+        window_start = CASE
+          WHEN public.api_rate_limits.window_start + make_interval(secs => p_window_seconds) <= now()
+            THEN now()
+          ELSE public.api_rate_limits.window_start
+        END
+  RETURNING hits, window_start INTO v_hits, v_start;
+
+  RETURN v_hits <= p_max_hits;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.check_rate_limit(text, int, int) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.check_rate_limit(text, int, int) TO service_role;
+
+NOTIFY pgrst, 'reload schema';

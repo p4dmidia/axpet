@@ -68,3 +68,9 @@ NOTIFY pgrst, 'reload schema';
 -- ============================================================================
 DROP POLICY IF EXISTS "payment_webhook_events_admin_only" ON public.payment_webhook_events;
 NOTIFY pgrst, 'reload schema';
+
+-- ============================================================================
+-- ROLLBACK ETAPA 5 (sem DROP TABLE)
+-- ============================================================================
+DROP FUNCTION IF EXISTS public.check_rate_limit(text, int, int);
+NOTIFY pgrst, 'reload schema';
