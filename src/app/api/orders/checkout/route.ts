@@ -23,11 +23,22 @@ import {
   calculateLoyaltyCheckout,
   type LoyaltyMode,
 } from "@/lib/loyalty";
+import {
+  calculateMelhorEnvioQuotes,
+  normalizeCep,
+} from "@/lib/melhor-envio";
 
 const checkoutSchema = z.object({
   deliveryByProvider: z.record(
-    z.enum(["pickup", "local_delivery", "express_uber_99"])
+    z.enum(["pickup", "local_delivery", "express_uber_99", "melhor_envio"])
   ),
+  melhorEnvioByProvider: z
+    .record(
+      z.object({
+        serviceId: z.number().int().positive(),
+      })
+    )
+    .optional(),
   deliveryAddress: z
     .object({
       zip: z.string().optional(),
@@ -87,7 +98,7 @@ export async function POST(request: Request) {
     const { data: products } = await supabase
       .from("products")
       .select(
-        "id, provider_id, name, price, promo_price, is_cachiblack, cachiblack_price, stock_qty, is_active, categories(commission_percent), providers(id, user_id, business_name, offers_pickup, offers_local_delivery, local_delivery_fee, free_shipping_min_order, offers_express_delivery, express_delivery_fee, asaas_wallet_id, loyalty_mode, cashback_percent, points_per_brl, club_discount_percent)"
+        "id, provider_id, name, price, promo_price, is_cachiblack, cachiblack_price, stock_qty, is_active, categories(commission_percent), providers(id, user_id, business_name, address_zip, offers_pickup, offers_local_delivery, local_delivery_fee, free_shipping_min_order, offers_express_delivery, express_delivery_fee, asaas_wallet_id, loyalty_mode, cashback_percent, points_per_brl, club_discount_percent)"
       )
       .in("id", productIds)
       .eq("is_active", true);
@@ -122,12 +133,17 @@ export async function POST(request: Request) {
         providerId: string;
         providerUserId: string;
         providerName: string;
+        addressZip: string | null;
         walletId: string | null;
         loyaltyMode: LoyaltyMode;
         cashbackPercent: number;
         pointsPerBrl: number;
         clubDiscountPercent: number;
-        deliveryMethod: "pickup" | "local_delivery" | "express_uber_99";
+        deliveryMethod:
+          | "pickup"
+          | "local_delivery"
+          | "express_uber_99"
+          | "melhor_envio";
         localDeliveryFee: number;
         freeShippingMinOrder: number;
         expressDeliveryFee: number;
@@ -149,6 +165,7 @@ export async function POST(request: Request) {
         id: string;
         user_id: string;
         business_name: string;
+        address_zip?: string | null;
         offers_pickup: boolean;
         offers_local_delivery: boolean;
         local_delivery_fee: number;
@@ -184,6 +201,7 @@ export async function POST(request: Request) {
           providerId: p.provider_id,
           providerUserId: prov.user_id,
           providerName: prov.business_name,
+          addressZip: prov.address_zip ?? null,
           walletId: prov.asaas_wallet_id,
           loyaltyMode: prov.loyalty_mode ?? "none",
           cashbackPercent: Number(prov.cashback_percent || 0),
@@ -333,12 +351,53 @@ export async function POST(request: Request) {
         (acc, it) => acc + it.unitPrice * it.quantity,
         0
       );
-      const effectiveDeliveryFee =
+      let effectiveDeliveryFee =
         g.deliveryMethod === "local_delivery" &&
         g.freeShippingMinOrder > 0 &&
         subtotal >= g.freeShippingMinOrder
           ? 0
           : g.deliveryFee;
+      let shippingServiceName: string | null = null;
+      let shippingCompany: string | null = null;
+      let shippingEstimatedDays: number | null = null;
+
+      if (g.deliveryMethod === "melhor_envio") {
+        const toZip = normalizeCep(parsed.data.deliveryAddress?.zip);
+        if (toZip.length !== 8) {
+          return NextResponse.json(
+            {
+              error: `Informe um CEP válido para calcular o frete Melhor Envio de ${g.providerName}.`,
+            },
+            { status: 400 }
+          );
+        }
+        const fromZip = normalizeCep(g.addressZip) || "01310100";
+        const quotes = await calculateMelhorEnvioQuotes({
+          fromPostalCode: fromZip,
+          toPostalCode: toZip,
+          items: g.items.map((it) => ({
+            id: it.productId,
+            quantity: it.quantity,
+            insuranceValue: it.unitPrice,
+          })),
+        });
+        const requestedId =
+          parsed.data.melhorEnvioByProvider?.[g.providerId]?.serviceId;
+        const chosen =
+          quotes.find((q) => q.id === requestedId) ?? quotes[0] ?? null;
+        if (!chosen) {
+          return NextResponse.json(
+            {
+              error: `Nenhuma transportadora Melhor Envio disponível para o CEP informado na loja ${g.providerName}.`,
+            },
+            { status: 400 }
+          );
+        }
+        effectiveDeliveryFee = chosen.price;
+        shippingServiceName = chosen.name;
+        shippingCompany = chosen.company;
+        shippingEstimatedDays = chosen.deliveryDays;
+      }
       const existingWallet = walletByProvider.get(g.providerId);
       const loyalty = calculateLoyaltyCheckout({
         subtotal,
@@ -384,26 +443,35 @@ export async function POST(request: Request) {
       grandTotalFee = roundMoney(grandTotalFee + split.totalFeeAmount);
       grandProviderNet = roundMoney(grandProviderNet + split.providerNetAmount);
 
+      const orderInsertPayload: Record<string, unknown> = {
+        checkout_group_id: checkoutGroupId,
+        tutor_id: user.id,
+        provider_id: g.providerId,
+        delivery_method: g.deliveryMethod,
+        delivery_address:
+          g.deliveryMethod === "local_delivery" ||
+          g.deliveryMethod === "express_uber_99" ||
+          g.deliveryMethod === "melhor_envio"
+            ? parsed.data.deliveryAddress ?? null
+            : null,
+        subtotal: roundMoney(subtotal),
+        delivery_fee: effectiveDeliveryFee,
+        total_amount: split.grossAmount,
+        commission_amount: split.totalFeeAmount,
+        provider_amount: split.providerNetAmount,
+        status: "new",
+        payment_status: "pending",
+      };
+
+      if (shippingServiceName) {
+        orderInsertPayload.shipping_service_name = shippingServiceName;
+        orderInsertPayload.shipping_company = shippingCompany;
+        orderInsertPayload.shipping_estimated_days = shippingEstimatedDays;
+      }
+
       const { data: createdOrder, error: ordErr } = await supabase
         .from("orders")
-        .insert({
-          checkout_group_id: checkoutGroupId,
-          tutor_id: user.id,
-          provider_id: g.providerId,
-          delivery_method: g.deliveryMethod,
-          delivery_address:
-            g.deliveryMethod === "local_delivery" ||
-            g.deliveryMethod === "express_uber_99"
-              ? parsed.data.deliveryAddress ?? null
-              : null,
-          subtotal: roundMoney(subtotal),
-          delivery_fee: effectiveDeliveryFee,
-          total_amount: split.grossAmount,
-          commission_amount: split.totalFeeAmount,
-          provider_amount: split.providerNetAmount,
-          status: "new",
-          payment_status: "pending",
-        })
+        .insert(orderInsertPayload)
         .select("id")
         .single();
 

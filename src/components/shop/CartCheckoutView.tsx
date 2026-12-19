@@ -5,10 +5,12 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
+  Loader2,
   Package,
   ShoppingBag,
   Store,
   Trash2,
+  Truck,
 } from "lucide-react";
 import { cn, formatCurrencyBRL } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
@@ -32,6 +34,20 @@ interface HydratedCartItem {
   expressDeliveryFee?: number;
 }
 
+type DeliveryMethod =
+  | "pickup"
+  | "local_delivery"
+  | "express_uber_99"
+  | "melhor_envio";
+
+interface MelhorEnvioOption {
+  id: number;
+  name: string;
+  company: string;
+  price: number;
+  deliveryDays: number;
+}
+
 export function CartCheckoutView({
   isLoggedIn,
   initialPartnerCode = "",
@@ -43,8 +59,19 @@ export function CartCheckoutView({
   const [items, setItems] = useState<HydratedCartItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [deliveryByProvider, setDeliveryByProvider] = useState<
-    Record<string, "pickup" | "local_delivery" | "express_uber_99">
+    Record<string, DeliveryMethod>
   >({});
+  const [melhorEnvioQuotes, setMelhorEnvioQuotes] = useState<
+    Record<string, MelhorEnvioOption[]>
+  >({});
+  const [melhorEnvioSelected, setMelhorEnvioSelected] = useState<
+    Record<string, MelhorEnvioOption>
+  >({});
+  const [quotingProvider, setQuotingProvider] = useState<string | null>(null);
+  const [quoteErrorByProvider, setQuoteErrorByProvider] = useState<
+    Record<string, string | null>
+  >({});
+  const [addressZip, setAddressZip] = useState("");
   const [addressStreet, setAddressStreet] = useState("");
   const [addressNumber, setAddressNumber] = useState("");
   const [addressNeighborhood, setAddressNeighborhood] = useState("");
@@ -64,10 +91,7 @@ export function CartCheckoutView({
       .then((data) => {
         const list = (data.items as HydratedCartItem[]) ?? [];
         setItems(list);
-        const defaults: Record<
-          string,
-          "pickup" | "local_delivery" | "express_uber_99"
-        > = {};
+        const defaults: Record<string, DeliveryMethod> = {};
         for (const it of list) {
           if (!defaults[it.providerId]) {
             defaults[it.providerId] = it.offersPickup
@@ -122,7 +146,11 @@ export function CartCheckoutView({
 
   const needsAddress = grouped.some((g) => {
     const m = deliveryByProvider[g.providerId];
-    return m === "local_delivery" || m === "express_uber_99";
+    return (
+      m === "local_delivery" ||
+      m === "express_uber_99" ||
+      m === "melhor_envio"
+    );
   });
 
   const subtotalAll = items.reduce(
@@ -144,9 +172,71 @@ export function CartCheckoutView({
     if (method === "express_uber_99") {
       return acc + g.expressDeliveryFee;
     }
+    if (method === "melhor_envio") {
+      return acc + (melhorEnvioSelected[g.providerId]?.price ?? 0);
+    }
     return acc;
   }, 0);
   const grandTotal = subtotalAll + deliveryAll;
+
+  async function calculateMelhorEnvioForGroup(
+    providerId: string,
+    groupItems: HydratedCartItem[]
+  ) {
+    const cleanZip = addressZip.replace(/\D/g, "");
+    if (cleanZip.length !== 8) {
+      setQuoteErrorByProvider((prev) => ({
+        ...prev,
+        [providerId]: "Digite um CEP válido com 8 números para calcular.",
+      }));
+      return;
+    }
+    setQuotingProvider(providerId);
+    setQuoteErrorByProvider((prev) => ({ ...prev, [providerId]: null }));
+    try {
+      const res = await fetch("/api/shipping/quote", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          providerId,
+          toZip: cleanZip,
+          items: groupItems.map((it) => ({
+            productId: it.productId,
+            quantity: it.quantity,
+          })),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setQuoteErrorByProvider((prev) => ({
+          ...prev,
+          [providerId]: data.error || "Não foi possível cotar o frete.",
+        }));
+        return;
+      }
+      const opts = (data.options as MelhorEnvioOption[]) ?? [];
+      setMelhorEnvioQuotes((prev) => ({ ...prev, [providerId]: opts }));
+      if (opts.length > 0) {
+        setMelhorEnvioSelected((prev) => ({
+          ...prev,
+          [providerId]: opts[0],
+        }));
+      } else {
+        setQuoteErrorByProvider((prev) => ({
+          ...prev,
+          [providerId]:
+            "Nenhuma transportadora disponível para este CEP no momento.",
+        }));
+      }
+    } catch {
+      setQuoteErrorByProvider((prev) => ({
+        ...prev,
+        [providerId]: "Erro de conexão ao consultar o Melhor Envio.",
+      }));
+    } finally {
+      setQuotingProvider(null);
+    }
+  }
 
   async function updateQty(productId: string, quantity: number) {
     const res = await fetch("/api/cart", {
@@ -170,8 +260,30 @@ export function CartCheckoutView({
     }
 
     if (needsAddress && (!addressStreet.trim() || !addressNumber.trim())) {
-      setError("Informe rua e número para a entrega local.");
+      setError("Informe rua e número para a entrega.");
       return;
+    }
+
+    for (const g of grouped) {
+      if (deliveryByProvider[g.providerId] === "melhor_envio") {
+        if (addressZip.replace(/\D/g, "").length !== 8) {
+          setError("Informe o CEP de entrega (8 dígitos) para o Melhor Envio.");
+          return;
+        }
+        if (!melhorEnvioSelected[g.providerId]) {
+          setError(
+            `Clique em "Calcular frete" e escolha uma opção de envio para ${g.providerName}.`
+          );
+          return;
+        }
+      }
+    }
+
+    const melhorEnvioByProvider: Record<string, { serviceId: number }> = {};
+    for (const [provId, opt] of Object.entries(melhorEnvioSelected)) {
+      if (deliveryByProvider[provId] === "melhor_envio" && opt) {
+        melhorEnvioByProvider[provId] = { serviceId: opt.id };
+      }
     }
 
     setSubmitting(true);
@@ -181,8 +293,10 @@ export function CartCheckoutView({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           deliveryByProvider,
+          melhorEnvioByProvider,
           deliveryAddress: needsAddress
             ? {
+                zip: addressZip.trim() || undefined,
                 street: addressStreet.trim(),
                 number: addressNumber.trim(),
                 neighborhood: addressNeighborhood.trim(),
@@ -402,16 +516,121 @@ export function CartCheckoutView({
                   {formatCurrencyBRL(g.expressDeliveryFee)})
                 </button>
               )}
+              <button
+                type="button"
+                onClick={() =>
+                  setDeliveryByProvider((prev) => ({
+                    ...prev,
+                    [g.providerId]: "melhor_envio",
+                  }))
+                }
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-full border-2 px-4 py-1.5 text-xs font-bold cursor-pointer",
+                  deliveryByProvider[g.providerId] === "melhor_envio"
+                    ? "border-[#FF7A00] bg-[#FFF7EE] text-[#5B1A7E]"
+                    : "border-[#5B1A7E]/15 bg-white text-[#6E6A78]"
+                )}
+              >
+                <Truck className="h-3.5 w-3.5 text-[#FF7A00]" />
+                Correios / Transportadora (Melhor Envio)
+              </button>
             </div>
+
+            {deliveryByProvider[g.providerId] === "melhor_envio" && (
+              <div className="space-y-3 rounded-2xl border border-[#5B1A7E]/15 bg-[#FBF8FD] p-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={9}
+                    placeholder="Digite seu CEP (ex: 01310-100)"
+                    value={addressZip}
+                    onChange={(e) => setAddressZip(e.target.value)}
+                    className="h-9 w-52 rounded-xl border border-[#5B1A7E]/20 bg-white px-3 text-xs font-semibold"
+                  />
+                  <button
+                    type="button"
+                    disabled={quotingProvider === g.providerId}
+                    onClick={() =>
+                      calculateMelhorEnvioForGroup(g.providerId, g.items)
+                    }
+                    className="bg-brand-orange-gradient inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-xs font-extrabold text-white cursor-pointer disabled:opacity-60"
+                  >
+                    {quotingProvider === g.providerId ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        Cotando...
+                      </>
+                    ) : (
+                      "Calcular frete"
+                    )}
+                  </button>
+                </div>
+
+                {quoteErrorByProvider[g.providerId] && (
+                  <p className="text-xs font-semibold text-[#E5484D]">
+                    {quoteErrorByProvider[g.providerId]}
+                  </p>
+                )}
+
+                {(melhorEnvioQuotes[g.providerId] ?? []).length > 0 && (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {(melhorEnvioQuotes[g.providerId] ?? []).map((opt) => {
+                      const active =
+                        melhorEnvioSelected[g.providerId]?.id === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() =>
+                            setMelhorEnvioSelected((prev) => ({
+                              ...prev,
+                              [g.providerId]: opt,
+                            }))
+                          }
+                          className={cn(
+                            "flex items-center justify-between rounded-xl border-2 px-3 py-2 text-left text-xs transition-colors cursor-pointer",
+                            active
+                              ? "border-[#FF7A00] bg-white text-[#5B1A7E]"
+                              : "border-[#5B1A7E]/10 bg-white/70 text-[#6E6A78] hover:border-[#5B1A7E]/30"
+                          )}
+                        >
+                          <div>
+                            <p className="font-extrabold text-[#5B1A7E]">
+                              {opt.company} — {opt.name}
+                            </p>
+                            <p className="text-[11px] text-[#6E6A78]">
+                              Prazo estimado: {opt.deliveryDays} dia(s) útil(eis)
+                            </p>
+                          </div>
+                          <span className="font-extrabold text-[#FF7A00]">
+                            {formatCurrencyBRL(opt.price)}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
           </section>
         ))}
 
         {needsAddress && (
           <section className="card-axpet space-y-3 p-5">
             <h2 className="font-display text-lg font-extrabold text-[#5B1A7E]">
-              Endereço para entrega local
+              Endereço para entrega
             </h2>
             <div className="grid gap-3 sm:grid-cols-3">
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={9}
+                placeholder="CEP (ex: 01310-100)"
+                value={addressZip}
+                onChange={(e) => setAddressZip(e.target.value)}
+                className="h-10 rounded-xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-3 text-sm"
+              />
               <input
                 type="text"
                 placeholder="Rua / Avenida *"
