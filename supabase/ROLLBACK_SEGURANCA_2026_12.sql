@@ -62,3 +62,9 @@ CREATE POLICY "notifications_insert_auth"
   WITH CHECK (auth.uid() IS NOT NULL);
 
 NOTIFY pgrst, 'reload schema';
+
+-- ============================================================================
+-- ROLLBACK ETAPA 4 (sem DROP TABLE; apenas remove policy se necessário)
+-- ============================================================================
+DROP POLICY IF EXISTS "payment_webhook_events_admin_only" ON public.payment_webhook_events;
+NOTIFY pgrst, 'reload schema';

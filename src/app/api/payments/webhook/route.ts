@@ -27,6 +27,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     const event = body?.event as string | undefined;
     const gatewayId = body?.payment?.id as string | undefined;
+    const rawEventId = body?.id ? String(body.id) : null;
 
     if (!event || !gatewayId) {
       return NextResponse.json({ ok: true });
@@ -34,9 +35,23 @@ export async function POST(request: Request) {
 
     const supabase = createAdminClient();
 
+    // 1. Deduplicação de evento por event_key (id do evento Asaas ou gatewayId:event)
+    const eventKey = rawEventId ? `evt:${rawEventId}` : `${gatewayId}:${event}`;
+    const { error: dedupErr } = await supabase
+      .from("payment_webhook_events")
+      .insert({
+        event_key: eventKey,
+        gateway_payment_id: gatewayId,
+        event_type: event,
+      });
+
+    if (dedupErr && dedupErr.code === "23505") {
+      return NextResponse.json({ ok: true, duplicate: true });
+    }
+
     const { data: payment } = await supabase
       .from("payments")
-      .select("id, payer_id, provider_id, reference_type, reference_id")
+      .select("id, payer_id, provider_id, reference_type, reference_id, status")
       .eq("gateway_payment_id", gatewayId)
       .maybeSingle();
 
@@ -57,10 +72,18 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true });
     }
 
-    await supabase
+    // 2. Transição atômica: só aplica efeitos se o status realmente mudou
+    // (impede créditos em dobro quando Asaas envia PAYMENT_CONFIRMED e depois PAYMENT_RECEIVED)
+    const { data: updatedRows } = await supabase
       .from("payments")
       .update({ status: nextStatus, updated_at: new Date().toISOString() })
-      .eq("id", payment.id);
+      .eq("id", payment.id)
+      .neq("status", nextStatus)
+      .select("id");
+
+    if (!updatedRows || updatedRows.length === 0) {
+      return NextResponse.json({ ok: true, alreadyProcessed: true });
+    }
 
     if (nextStatus === "confirmed" || nextStatus === "refunded") {
       await supabase

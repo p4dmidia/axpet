@@ -12,7 +12,8 @@ export type RuntimeEnvKey =
   | "RESEND_API_KEY"
   | "CRON_SECRET"
   | "MELHOR_ENVIO_TOKEN"
-  | "MELHOR_ENVIO_ENV";
+  | "MELHOR_ENVIO_ENV"
+  | "ALLOW_SANDBOX";
 
 export function getRuntimeEnv(key: RuntimeEnvKey): string | undefined {
   try {

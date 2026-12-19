@@ -424,3 +424,27 @@ CREATE POLICY "notifications_insert_own_or_admin"
   WITH CHECK ((user_id = auth.uid()) OR public.is_admin());
 
 NOTIFY pgrst, 'reload schema';
+
+-- ============================================================================
+-- ETAPA 4 — IDEMPOTÊNCIA DE WEBHOOKS DE PAGAMENTO
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS public.payment_webhook_events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  event_key text NOT NULL UNIQUE,
+  gateway_payment_id text NOT NULL,
+  event_type text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.payment_webhook_events ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "payment_webhook_events_admin_only" ON public.payment_webhook_events;
+CREATE POLICY "payment_webhook_events_admin_only"
+  ON public.payment_webhook_events
+  FOR ALL
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
+
+GRANT ALL ON public.payment_webhook_events TO service_role;
+
+NOTIFY pgrst, 'reload schema';
