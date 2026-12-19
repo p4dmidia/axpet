@@ -669,7 +669,7 @@ export function SettingsForm({
             </label>
             <input
               type="number"
-              step="0.5"
+              step="any"
               min={0}
               max={50}
               value={form.club_default_discount_percent}
@@ -685,8 +685,8 @@ export function SettingsForm({
             </label>
             <input
               type="number"
-              step="0.01"
-              min={0.001}
+              step="any"
+              min={0}
               value={form.loyalty_point_value_brl}
               onChange={(e) =>
                 setField("loyalty_point_value_brl", Number(e.target.value))

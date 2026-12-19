@@ -65,6 +65,16 @@ export async function PATCH(
     }
 
     const nextStatus = parsed.data.status;
+    if (nextStatus === "delivered" && order.payment_status !== "paid") {
+      return NextResponse.json(
+        {
+          error:
+            "Só é possível marcar o pedido como entregue após a confirmação do pagamento.",
+        },
+        { status: 400 }
+      );
+    }
+
     const { error: updErr } = await admin
       .from("orders")
       .update({

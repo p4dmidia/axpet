@@ -119,6 +119,10 @@ export function ProviderOrdersManager({
               <span className="text-xs font-bold text-[#6E6A78]">
                 {ord.delivery_method === "pickup"
                   ? "Retirada na loja"
+                  : ord.delivery_method === "melhor_envio"
+                  ? "Correios / Transportadora (Melhor Envio)"
+                  : ord.delivery_method === "express_uber_99"
+                  ? "Entrega Rápida Uber/99"
                   : "Entrega local"}
               </span>
 
@@ -145,18 +149,23 @@ export function ProviderOrdersManager({
                     Enviar / Pronto p/ retirada
                   </Button>
                 )}
-                {ord.status === "ready_or_shipped" && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    loading={busyId === ord.id}
-                    onClick={() => changeStatus(ord, "delivered")}
-                  >
-                    <Check className="h-4 w-4" />
-                    Marcar como entregue
-                  </Button>
-                )}
+                {ord.status === "ready_or_shipped" &&
+                  (ord.payment_status === "paid" ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      loading={busyId === ord.id}
+                      onClick={() => changeStatus(ord, "delivered")}
+                    >
+                      <Check className="h-4 w-4" />
+                      Marcar como entregue
+                    </Button>
+                  ) : (
+                    <span className="inline-flex items-center rounded-full bg-[#FFB800]/20 px-3 py-1.5 text-[11px] font-bold text-[#8A4B00]">
+                      Aguardando pagamento para entregar
+                    </span>
+                  ))}
                 {["new", "preparing"].includes(ord.status) && (
                   <Button
                     type="button"
