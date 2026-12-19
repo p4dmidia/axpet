@@ -92,7 +92,7 @@ export default async function RootLayout({
 
   // Passo 2 (TUDO em paralelo): perfil/provider + notificações + progresso do tour
   let currentUser = null;
-  let tourRole: "tutor" | "provider" | "company" = "tutor";
+  let tourRole: "tutor" | "provider" | "company" | "admin" = "tutor";
 
   if (supabaseReady && authUser) {
     try {
@@ -111,12 +111,13 @@ export default async function RootLayout({
       ]);
 
       currentUser = ctx;
-      tourRole =
-        currentUser?.provider?.type === "company"
-          ? "company"
-          : currentUser?.provider
-          ? "provider"
-          : "tutor";
+      tourRole = currentUser?.profile.is_admin
+        ? "admin"
+        : currentUser?.provider?.type === "company"
+        ? "company"
+        : currentUser?.provider
+        ? "provider"
+        : "tutor";
       unreadNotifications = notifRes.count ?? 0;
 
       const matchingTour = (tourRowsRes.data ?? []).find(

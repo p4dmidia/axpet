@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
-type TourRole = "tutor" | "provider" | "company";
+type TourRole = "tutor" | "provider" | "company" | "admin";
 
 interface TourStep {
   title: string;
@@ -132,6 +132,55 @@ const TOURS: Record<
       },
     ],
   },
+  admin: {
+    label: "Tour do Administrador",
+    welcomeSubtitle:
+      "Vou te guiar pelas principais telas do Painel Administrativo da AXPET. Você pode pausar em qualquer passo para configurar ou moderar algo e retomar de onde parou!",
+    steps: [
+      {
+        title: "1. Visão Geral da Plataforma",
+        description:
+          "Aqui na Visão Geral você acompanha os números principais da AXPET: tutores, pets, profissionais, pedidos, agendamentos e alertas pendentes.",
+        href: "/admin",
+      },
+      {
+        title: "2. Aprovações de Empresas e Profissionais",
+        description:
+          "Aqui em Aprovações você analisa novos cadastros de profissionais e petshops, valida dados e CNPJ/CNAE, e aprova ou recusa em um clique.",
+        href: "/admin/aprovacoes",
+      },
+      {
+        title: "3. Parceiros (Exército AXPet) e Comissões",
+        description:
+          "Aqui em Parceiros você aprova influenciadores/embaixadores, acompanha a árvore de indicações em 3 níveis e marca comissões como pagas.",
+        href: "/admin/parceiros",
+      },
+      {
+        title: "4. Eventos Pet, Comunidade e Suporte",
+        description:
+          "Nas abas Eventos, Comunidade, Denúncias e Fale Conosco você aprova eventos com ingressos QR Code, modera publicações e responde chamados dos usuários.",
+        href: "/admin/suporte",
+      },
+      {
+        title: "5. Anúncios, Créditos e Banners da Home",
+        description:
+          "Aqui em Anúncios você define o preço em créditos/dia (ou 0 = grátis), limite de vagas, frequência no feed e pacotes à venda. Em Banners Home você gerencia os slides principais.",
+        href: "/admin/anuncios",
+      },
+      {
+        title: "6. Base de Conhecimento do Caramelo IA",
+        description:
+          "Aqui em Caramelo IA você cadastra textos ou PDFs com regras e informações da AXPET que a IA usa para responder clientes. Na aba Caramelo Admin você consulta métricas em linguagem natural.",
+        href: "/admin/caramelo",
+      },
+      {
+        title: "7. Configurações Gerais e Relatórios",
+        description:
+          "Aqui em Configurações você ajusta taxas da plataforma, percentuais do MMN (até 10%), prazos, links do TelePet/Revista e aprovação automática. Em Relatórios exporta os dados.",
+        href: "/admin/configuracoes",
+      },
+    ],
+  },
 };
 
 export function GuidedTourWidget({
@@ -158,7 +207,9 @@ export function GuidedTourWidget({
   const tour = TOURS[tourRole];
   const currentStep = tour.steps[stepIdx];
   const isLast = stepIdx === tour.steps.length - 1;
-  const firstName = (userName || "").trim().split(" ")[0] || "Tutor";
+  const firstName =
+    (userName || "").trim().split(" ")[0] ||
+    (tourRole === "admin" ? "Admin" : "Tutor");
 
   // Pré-carrega as rotas do tour em segundo plano para a navegação ficar instantânea
   useEffect(() => {
@@ -190,7 +241,10 @@ export function GuidedTourWidget({
     return () => window.removeEventListener("axpet:start-tour", handleStart);
   }, []);
 
-  if (mode === "closed" || pathname?.startsWith("/admin")) {
+  if (mode === "closed") {
+    return null;
+  }
+  if (tourRole !== "admin" && pathname?.startsWith("/admin")) {
     return null;
   }
 
