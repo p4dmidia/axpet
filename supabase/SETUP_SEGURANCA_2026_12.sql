@@ -418,6 +418,7 @@ DROP POLICY IF EXISTS "sale_splits_insert_auth" ON public.sale_splits;
 
 -- 3.11. notifications: INSERT apenas para o próprio usuário (ou Admin); outras pessoas só via servidor
 DROP POLICY IF EXISTS "notifications_insert_auth" ON public.notifications;
+DROP POLICY IF EXISTS "notifications_insert_own_or_admin" ON public.notifications;
 CREATE POLICY "notifications_insert_own_or_admin"
   ON public.notifications
   FOR INSERT
