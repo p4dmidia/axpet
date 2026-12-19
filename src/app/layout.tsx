@@ -61,6 +61,8 @@ export default async function RootLayout({
   let telepetUrl = "";
   let revistaUrl = "";
   let tourCompleted = true;
+  let tourInitialStep = 0;
+  let tourInitialPaused = false;
 
   const supabaseReady = isSupabaseConfigured();
 
@@ -106,7 +108,7 @@ export default async function RootLayout({
           .eq("is_read", false),
         supabase
           .from("user_tour_progress")
-          .select("tour_key, dismissed, completed_at")
+          .select("*")
           .eq("user_id", authUser.id),
       ]);
 
@@ -122,10 +124,20 @@ export default async function RootLayout({
 
       const matchingTour = (tourRowsRes.data ?? []).find(
         (t) => t.tour_key === tourRole
-      );
+      ) as
+        | {
+            tour_key: string;
+            dismissed?: boolean;
+            completed_at?: string | null;
+            last_step_index?: number | null;
+            is_paused?: boolean | null;
+          }
+        | undefined;
       tourCompleted = Boolean(
         matchingTour?.dismissed || matchingTour?.completed_at
       );
+      tourInitialStep = Number(matchingTour?.last_step_index ?? 0) || 0;
+      tourInitialPaused = Boolean(matchingTour?.is_paused) && !tourCompleted;
     } catch {
       unreadNotifications = 0;
     }
@@ -177,6 +189,8 @@ export default async function RootLayout({
             userName={currentUser.profile.full_name}
             tourRole={tourRole}
             alreadyCompleted={tourCompleted}
+            initialStepIndex={tourInitialStep}
+            initialPaused={tourInitialPaused}
           />
         )}
         <CookieConsentBanner />
