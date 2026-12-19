@@ -33,7 +33,13 @@ export default async function ProfissionalPublicPage({
   const supabase = await createClient();
 
   const [{ data: provider }, currentUser] = await Promise.all([
-    supabase.from("providers").select("*").eq("slug", slug).maybeSingle(),
+    supabase
+      .from("providers")
+      .select(
+        "id, user_id, type, business_name, slug, description, logo_url, cover_url, gallery_urls, whatsapp, address_zip, address_street, address_number, address_complement, address_neighborhood, address_city, address_state, serves_at_home, offers_local_delivery, local_delivery_fee, free_shipping_min_order, offers_express_delivery, express_delivery_fee, offers_pickup, approval_status, rating_avg, rating_count, loyalty_mode, cashback_percent, points_per_brl, club_discount_percent"
+      )
+      .eq("slug", slug)
+      .maybeSingle(),
     getCurrentUserContext(),
   ]);
 
@@ -252,10 +258,10 @@ export default async function ProfissionalPublicPage({
                 {fullAddress}
               </span>
             )}
-            {provider.phone && (
+            {provider.whatsapp && (
               <span className="inline-flex items-center gap-1.5">
                 <Phone className="h-4 w-4 text-[#FF7A00]" />
-                {provider.phone}
+                {provider.whatsapp}
               </span>
             )}
           </div>

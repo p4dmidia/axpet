@@ -1,5 +1,9 @@
 import { cache } from "react";
-import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import {
+  createAdminClient,
+  createClient,
+  isSupabaseConfigured,
+} from "@/lib/supabase/server";
 
 export interface UserProfile {
   id: string;
@@ -50,16 +54,16 @@ export const getCurrentUserContext = cache(
     if (!user) return null;
 
     try {
-      const supabase = await createClient();
+      const admin = createAdminClient();
       const [{ data: profile }, { data: provider }] = await Promise.all([
-        supabase
+        admin
           .from("profiles")
           .select(
             "id, full_name, email, phone, avatar_url, is_tutor, is_provider, is_admin, is_blocked"
           )
           .eq("id", user.id)
           .maybeSingle(),
-        supabase
+        admin
           .from("providers")
           .select(
             "id, type, business_name, slug, approval_status, rejection_reason"

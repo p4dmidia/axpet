@@ -95,7 +95,8 @@ export async function POST(request: Request) {
     }
 
     const productIds = entries.map((e) => e.productId);
-    const { data: products } = await supabase
+    const serviceClient = createAdminClient();
+    const { data: products } = await serviceClient
       .from("products")
       .select(
         "id, provider_id, name, price, promo_price, is_cachiblack, cachiblack_price, stock_qty, is_active, categories(commission_percent), providers(id, user_id, business_name, address_zip, offers_pickup, offers_local_delivery, local_delivery_fee, free_shipping_min_order, offers_express_delivery, express_delivery_fee, asaas_wallet_id, loyalty_mode, cashback_percent, points_per_brl, club_discount_percent)"
@@ -233,7 +234,6 @@ export async function POST(request: Request) {
     }
 
     const checkoutGroupId = crypto.randomUUID();
-    const serviceClient = createAdminClient();
 
     // Busca taxas do ecossistema, regras MMN, fidelidade, clube e carteiras do tutor
     const [{ data: settings }, { data: profile }, { data: clubRow }, { data: walletRows }] =
@@ -245,7 +245,7 @@ export async function POST(request: Request) {
           )
           .eq("id", 1)
           .maybeSingle(),
-        supabase
+        serviceClient
           .from("profiles")
           .select("full_name, email")
           .eq("id", user.id)

@@ -1,17 +1,17 @@
 import { NextResponse } from "next/server";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
-import { isAsaasConfigured } from "@/lib/asaas";
+import { getRuntimeEnv } from "@/lib/env";
 import { releaseDueCommissionsByPayment } from "@/lib/partner-commissions";
 
 export async function POST(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  if (isAsaasConfigured()) {
+  if (getRuntimeEnv("ALLOW_SANDBOX") !== "true") {
     return NextResponse.json(
       {
         error:
-          "Confirmação sandbox desativada pois a integração real com o Asaas está ativa.",
+          "Confirmação sandbox desativada em produção (ALLOW_SANDBOX != true).",
       },
       { status: 403 }
     );
@@ -28,11 +28,24 @@ export async function POST(
       return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
     }
 
-    const { data: payment } = await supabase
+    const admin = createAdminClient();
+    const { data: actorProfile } = await admin
+      .from("profiles")
+      .select("is_admin")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (!actorProfile?.is_admin) {
+      return NextResponse.json(
+        { error: "Apenas administradores podem confirmar pagamentos sandbox." },
+        { status: 403 }
+      );
+    }
+
+    const { data: payment } = await admin
       .from("payments")
-      .select("id, payer_id, reference_type, reference_id, status")
+      .select("id, payer_id, provider_id, reference_type, reference_id, status")
       .eq("id", id)
-      .eq("payer_id", user.id)
       .maybeSingle();
 
     if (!payment) {
@@ -42,12 +55,17 @@ export async function POST(
       );
     }
 
-    await supabase
+    const { data: transitioned } = await admin
       .from("payments")
       .update({ status: "confirmed", updated_at: new Date().toISOString() })
-      .eq("id", payment.id);
+      .eq("id", payment.id)
+      .neq("status", "confirmed")
+      .select("id");
 
-    const admin = createAdminClient();
+    if (!transitioned || transitioned.length === 0) {
+      return NextResponse.json({ ok: true, alreadyConfirmed: true });
+    }
+
     await admin
       .from("sale_splits")
       .update({ status: "confirmed" })
@@ -55,11 +73,10 @@ export async function POST(
     await releaseDueCommissionsByPayment(admin, payment.id);
 
     if (payment.reference_type === "appointment") {
-      await supabase
+      await admin
         .from("appointments")
         .update({ payment_status: "paid" })
-        .eq("id", payment.reference_id)
-        .eq("tutor_id", user.id);
+        .eq("id", payment.reference_id);
     } else if (payment.reference_type === "partner_plan") {
       await admin
         .from("partners")
@@ -98,7 +115,7 @@ export async function POST(
       const { data: prov } = await admin
         .from("providers")
         .select("id, ad_credits_balance")
-        .eq("user_id", user.id)
+        .eq("id", payment.provider_id)
         .maybeSingle();
       if (pkg && prov) {
         const nextBal = Number(prov.ad_credits_balance || 0) + Number(pkg.credits || 0);
@@ -115,15 +132,14 @@ export async function POST(
         });
       }
     } else {
-      await supabase
+      await admin
         .from("orders")
         .update({ payment_status: "paid" })
-        .eq("checkout_group_id", payment.reference_id)
-        .eq("tutor_id", user.id);
+        .eq("checkout_group_id", payment.reference_id);
     }
 
-    await supabase.from("notifications").insert({
-      user_id: user.id,
+    await admin.from("notifications").insert({
+      user_id: payment.payer_id,
       title: "Pagamento confirmado!",
       body:
         payment.reference_type === "partner_plan"

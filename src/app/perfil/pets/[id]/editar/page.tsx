@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { getCurrentUserContext } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { checkPetGuardianAccess } from "@/lib/pet-guardians";
 import { PetForm } from "@/components/pets/PetForm";
 import {
@@ -33,6 +33,7 @@ export default async function EditarPetPage({
   }
 
   const supabase = await createClient();
+  const adminClient = createAdminClient();
   const [{ data: pet }, { data: coTutorRows }] = await Promise.all([
     supabase
       .from("pets")
@@ -41,7 +42,7 @@ export default async function EditarPetPage({
       )
       .eq("id", id)
       .maybeSingle(),
-    supabase
+    adminClient
       .from("pet_tutors")
       .select(
         "id, tutor_id, status, profiles!pet_tutors_tutor_id_fkey(full_name, email)"

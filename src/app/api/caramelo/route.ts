@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { getRuntimeEnv } from "@/lib/env";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 const chatSchema = z.object({
   message: z.string().min(1).max(1000),
@@ -83,6 +84,43 @@ function scoreOverlap(query: string, text: string): number {
 
 export async function POST(request: Request) {
   try {
+    const ip = getClientIp(request);
+    const ipAllowed = await checkRateLimit({
+      bucket: `caramelo:ip:${ip}`,
+      maxHits: 20,
+      windowSeconds: 600,
+    });
+    if (!ipAllowed) {
+      return NextResponse.json(
+        {
+          error:
+            "Muitas mensagens em poucos minutos! Aguarde alguns instantes antes de falar novamente com o Caramelo IA.",
+        },
+        { status: 429 }
+      );
+    }
+
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser().catch(() => ({ data: { user: null } }));
+    if (user?.id) {
+      const userAllowed = await checkRateLimit({
+        bucket: `caramelo:user:${user.id}`,
+        maxHits: 20,
+        windowSeconds: 600,
+      });
+      if (!userAllowed) {
+        return NextResponse.json(
+          {
+            error:
+              "Você atingiu o limite temporário de mensagens do Caramelo IA. Tente novamente em alguns minutos!",
+          },
+          { status: 429 }
+        );
+      }
+    }
+
     const body = await request.json();
     const parsed = chatSchema.safeParse(body);
     if (!parsed.success) {
@@ -96,7 +134,6 @@ export async function POST(request: Request) {
     const normMsg = normalize(message);
     const vetAlert = hasVetSymptoms(message);
 
-    const supabase = await createClient();
     const [
       settingsRes,
       providersRes,
@@ -149,7 +186,7 @@ export async function POST(request: Request) {
         .select("title, content, audience")
         .eq("is_active", true)
         .limit(25),
-      supabase
+      createAdminClient()
         .from("caramelo_knowledge_docs")
         .select("title, category, content")
         .eq("is_active", true)

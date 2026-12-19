@@ -1,5 +1,5 @@
 import { requireAdminContext } from "@/lib/admin-auth";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/server";
 import {
   UsersManager,
   type AdminUserRow,
@@ -13,7 +13,7 @@ export const metadata = {
 
 export default async function AdminUsuariosPage() {
   const admin = await requireAdminContext();
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   const { data } = await supabase
     .from("profiles")

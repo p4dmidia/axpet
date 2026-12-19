@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 const signalSchema = z.object({
   action: z.enum(["like", "save", "comment", "follow", "view"]),
@@ -29,6 +30,19 @@ function norm(val?: string | null): string {
 
 export async function POST(request: Request) {
   try {
+    const ip = getClientIp(request);
+    const allowed = await checkRateLimit({
+      bucket: `signal:ip:${ip}`,
+      maxHits: 60,
+      windowSeconds: 600,
+    });
+    if (!allowed) {
+      return NextResponse.json(
+        { error: "Muitas interações em pouco tempo. Aguarde alguns minutos." },
+        { status: 429 }
+      );
+    }
+
     const supabase = await createClient();
     const {
       data: { user },

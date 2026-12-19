@@ -49,6 +49,7 @@ export async function POST(request: Request) {
     const { reference_type, reference_id, method, partner_code } = parsed.data;
 
     // Busca taxas do ecossistema, regras MMN e prazo de liberação na Config
+    const serviceClient = createAdminClient();
     const [{ data: settings }, { data: profile }] = await Promise.all([
       supabase
         .from("platform_settings")
@@ -57,7 +58,7 @@ export async function POST(request: Request) {
         )
         .eq("id", 1)
         .maybeSingle(),
-      supabase
+      serviceClient
         .from("profiles")
         .select("full_name, email")
         .eq("id", user.id)
@@ -93,7 +94,7 @@ export async function POST(request: Request) {
     let description = "Pagamento AXPET";
 
     if (reference_type === "appointment") {
-      const { data: appt } = await supabase
+      const { data: appt } = await serviceClient
         .from("appointments")
         .select(
           "id, tutor_id, provider_id, price_total, providers(business_name, asaas_wallet_id), services(name)"

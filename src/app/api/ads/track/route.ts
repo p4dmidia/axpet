@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 const trackSchema = z.object({
   campaignId: z.string().uuid(),
@@ -9,6 +10,19 @@ const trackSchema = z.object({
 
 export async function POST(request: Request) {
   try {
+    const ip = getClientIp(request);
+    const burstAllowed = await checkRateLimit({
+      bucket: `adtrack:burst:${ip}`,
+      maxHits: 120,
+      windowSeconds: 600,
+    });
+    if (!burstAllowed) {
+      return NextResponse.json(
+        { ok: false, error: "Muitas requisições em pouco tempo." },
+        { status: 429 }
+      );
+    }
+
     const body = await request.json();
     const parsed = trackSchema.safeParse(body);
     if (!parsed.success) {
@@ -17,6 +31,16 @@ export async function POST(request: Request) {
 
     const admin = createAdminClient();
     const { campaignId, event } = parsed.data;
+
+    // Máximo de 1 impressão e 1 clique por campanha, por IP, a cada 30 minutos
+    const uniqueHit = await checkRateLimit({
+      bucket: `adtrack:${campaignId}:${event}:${ip}`,
+      maxHits: 1,
+      windowSeconds: 1800,
+    });
+    if (!uniqueHit) {
+      return NextResponse.json({ ok: true, deduplicated: true });
+    }
 
     const { data: camp } = await admin
       .from("ad_campaigns")

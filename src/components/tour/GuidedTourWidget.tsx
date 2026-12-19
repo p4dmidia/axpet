@@ -160,19 +160,34 @@ export function GuidedTourWidget({
       };
       const { error } = await supabase
         .from("user_tour_progress")
-        .upsert(payload);
+        .upsert(payload, { onConflict: "user_id,tour_key" });
       // Fallback caso as colunas novas ainda não existam no banco
       if (error) {
-        await supabase.from("user_tour_progress").upsert({
-          user_id: userId,
-          tour_key: tourRole,
-          dismissed: options.dismissed,
-          completed_at: options.completed ? new Date().toISOString() : null,
-          updated_at: new Date().toISOString(),
-        });
+        console.error(
+          "[GuidedTourWidget] Falha ao salvar progresso completo do tour:",
+          error
+        );
+        const { error: fallbackErr } = await supabase
+          .from("user_tour_progress")
+          .upsert(
+            {
+              user_id: userId,
+              tour_key: tourRole,
+              dismissed: options.dismissed,
+              completed_at: options.completed ? new Date().toISOString() : null,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: "user_id,tour_key" }
+          );
+        if (fallbackErr) {
+          console.error(
+            "[GuidedTourWidget] Falha no fallback de user_tour_progress:",
+            fallbackErr
+          );
+        }
       }
-    } catch {
-      // ignora erro temporário
+    } catch (err) {
+      console.error("[GuidedTourWidget] Erro inesperado ao salvar tour:", err);
     } finally {
       setSaving(false);
       if (!options.paused) {

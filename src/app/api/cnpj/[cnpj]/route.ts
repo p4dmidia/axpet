@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { onlyDigits } from "@/lib/formatters";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import {
   formatCnaeCode,
   isValidCnpj,
@@ -32,10 +33,27 @@ export interface CnpjCheckResponse {
 }
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ cnpj: string }> }
 ) {
   try {
+    const ip = getClientIp(request);
+    const allowed = await checkRateLimit({
+      bucket: `cnpj:ip:${ip}`,
+      maxHits: 15,
+      windowSeconds: 600,
+    });
+    if (!allowed) {
+      return NextResponse.json(
+        {
+          valid: false,
+          error:
+            "Limite temporário de consultas de CNPJ atingido. Tente novamente em alguns minutos.",
+        },
+        { status: 429 }
+      );
+    }
+
     const { cnpj: rawCnpj } = await params;
     const digits = onlyDigits(rawCnpj);
 

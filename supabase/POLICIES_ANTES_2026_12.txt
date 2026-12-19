@@ -1,0 +1,39 @@
+-- Snapshot das policies atuais em produção (2026-12-19) — obtido via pg_policies no Supabase SQL Editor
+-- Primeiras 100 linhas (public.ad_campaigns até public.products):
+schemaname,tablename,policyname,permissive,roles,cmd,qual,with_check
+public,ad_campaigns,ad_campaigns_manage_owner_or_admin,PERMISSIVE,{public},ALL,"(is_admin() OR (EXISTS ( SELECT 1 FROM providers pr WHERE ((pr.id = ad_campaigns.provider_id) AND (pr.user_id = auth.uid())))))","(is_admin() OR (EXISTS ( SELECT 1 FROM providers pr WHERE ((pr.id = ad_campaigns.provider_id) AND (pr.user_id = auth.uid())))))"
+public,ad_campaigns,ad_campaigns_select_public_or_owner,PERMISSIVE,{public},SELECT,"(((status = 'active'::text) AND (ends_at >= now())) OR is_admin() OR (EXISTS ( SELECT 1 FROM providers pr WHERE ((pr.id = ad_campaigns.provider_id) AND (pr.user_id = auth.uid())))))",null
+public,ad_credit_packages,ad_packages_admin,PERMISSIVE,{public},ALL,is_admin(),is_admin()
+public,ad_credit_packages,ad_packages_select,PERMISSIVE,{public},SELECT,((is_active = true) OR is_admin()),null
+public,ad_credit_transactions,ad_credit_tx_select_owner_or_admin,PERMISSIVE,{public},SELECT,"(is_admin() OR (EXISTS ( SELECT 1 FROM providers pr WHERE ((pr.id = ad_credit_transactions.provider_id) AND (pr.user_id = auth.uid())))))",null
+public,ad_placements,ad_placements_admin,PERMISSIVE,{public},ALL,is_admin(),is_admin()
+public,ad_placements,ad_placements_select,PERMISSIVE,{public},SELECT,true,null
+public,appointments,appointments_insert_tutor,PERMISSIVE,{public},INSERT,null,(tutor_id = auth.uid())
+public,appointments,appointments_select_parties,PERMISSIVE,{public},SELECT,"((tutor_id = auth.uid()) OR (EXISTS ( SELECT 1 FROM providers p WHERE ((p.id = appointments.provider_id) AND (p.user_id = auth.uid())))) OR is_admin())",null
+public,appointments,appointments_update_parties,PERMISSIVE,{public},UPDATE,"((tutor_id = auth.uid()) OR (EXISTS ( SELECT 1 FROM providers p WHERE ((p.id = appointments.provider_id) AND (p.user_id = auth.uid())))) OR is_admin())",null
+public,caramelo_admin_logs,caramelo_admin_logs_admin_only,PERMISSIVE,{public},ALL,is_admin(),is_admin()
+public,caramelo_knowledge_docs,caramelo_kb_admin_all,PERMISSIVE,{public},ALL,is_admin(),is_admin()
+public,caramelo_knowledge_docs,caramelo_kb_select_active_or_admin,PERMISSIVE,{public},SELECT,((is_active = true) OR is_admin()),null
+public,categories,categories_select_public,PERMISSIVE,{public},SELECT,((is_active = true) OR is_admin()),null
+public,categories,categories_write_admin,PERMISSIVE,{public},ALL,is_admin(),null
+public,club_memberships,club_manage_own_or_admin,PERMISSIVE,{public},ALL,((user_id = auth.uid()) OR is_admin()),((user_id = auth.uid()) OR is_admin())
+public,club_memberships,club_select_own_or_admin,PERMISSIVE,{public},SELECT,((user_id = auth.uid()) OR is_admin()),null
+public,event_tickets,event_tickets_insert_buyer,PERMISSIVE,{public},INSERT,null,((buyer_id = auth.uid()) OR is_admin())
+public,event_tickets,event_tickets_select_parties,PERMISSIVE,{public},SELECT,"((buyer_id = auth.uid()) OR is_admin() OR (EXISTS ( SELECT 1 FROM (events ev JOIN event_promoters ep ON ((ep.id = ev.promoter_id))) WHERE ((ev.id = event_tickets.event_id) AND (ep.user_id = auth.uid())))))",null
+public,event_tickets,event_tickets_update_promoter_or_admin,PERMISSIVE,{public},UPDATE,"(is_admin() OR (EXISTS ( SELECT 1 FROM (events ev JOIN event_promoters ep ON ((ep.id = ev.promoter_id))) WHERE ((ev.id = event_tickets.event_id) AND (ep.user_id = auth.uid())))))","(is_admin() OR (EXISTS ( SELECT 1 FROM (events ev JOIN event_promoters ep ON ((ep.id = ev.promoter_id))) WHERE ((ev.id = event_tickets.event_id) AND (ep.user_id = auth.uid())))))"
+public,notifications,notifications_insert_auth,PERMISSIVE,{public},INSERT,null,(auth.uid() IS NOT NULL)
+public,notifications,notifications_select_own,PERMISSIVE,{public},SELECT,(user_id = auth.uid()),null
+public,notifications,notifications_update_own,PERMISSIVE,{public},UPDATE,(user_id = auth.uid()),null
+public,orders,orders_insert_tutor,PERMISSIVE,{public},INSERT,null,(tutor_id = auth.uid())
+public,orders,orders_select_parties,PERMISSIVE,{public},SELECT,"((tutor_id = auth.uid()) OR (EXISTS ( SELECT 1 FROM providers p WHERE ((p.id = orders.provider_id) AND (p.user_id = auth.uid())))) OR is_admin())",null
+public,orders,orders_update_parties,PERMISSIVE,{public},UPDATE,"((tutor_id = auth.uid()) OR (EXISTS ( SELECT 1 FROM providers p WHERE ((p.id = orders.provider_id) AND (p.user_id = auth.uid())))) OR is_admin())",null
+public,partners,partners_delete_admin,PERMISSIVE,{public},DELETE,is_admin(),null
+public,partners,partners_insert_own,PERMISSIVE,{public},INSERT,null,((user_id = auth.uid()) OR is_admin())
+public,partners,partners_select_own_or_admin,PERMISSIVE,{public},SELECT,((user_id = auth.uid()) OR is_admin()),null
+public,partners,partners_update_own_or_admin,PERMISSIVE,{public},UPDATE,((user_id = auth.uid()) OR is_admin()),((user_id = auth.uid()) OR is_admin())
+public,payments,payments_insert_payer,PERMISSIVE,{public},INSERT,null,(payer_id = auth.uid())
+public,payments,payments_select_parties,PERMISSIVE,{public},SELECT,"((payer_id = auth.uid()) OR (EXISTS ( SELECT 1 FROM providers p WHERE ((p.id = payments.provider_id) AND (p.user_id = auth.uid())))) OR is_admin())",null
+public,payments,payments_update_parties,PERMISSIVE,{public},UPDATE,((payer_id = auth.uid()) OR is_admin()),null
+public,product_subscriptions,product_subs_insert_tutor,PERMISSIVE,{public},INSERT,null,((tutor_id = auth.uid()) OR is_admin())
+public,product_subscriptions,product_subs_select_parties,PERMISSIVE,{public},SELECT,"((tutor_id = auth.uid()) OR is_admin() OR (EXISTS ( SELECT 1 FROM providers pr WHERE ((pr.id = product_subscriptions.provider_id) AND (pr.user_id = auth.uid())))))",null
+public,product_subscriptions,product_subs_update_tutor_or_admin,PERMISSIVE,{public},UPDATE,((tutor_id = auth.uid()) OR is_admin()),((tutor_id = auth.uid()) OR is_admin())
