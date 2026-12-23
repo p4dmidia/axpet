@@ -39,6 +39,13 @@ export default async function AdminConfiguracoesPage() {
       data?.provider_confirm_timeout_hours ?? 12
     ),
     payout_release_days: Number(data?.payout_release_days ?? 2),
+    payout_release_days_pix: Number(
+      data?.payout_release_days_pix ?? data?.payout_release_days ?? 2
+    ),
+    payout_release_days_boleto: Number(data?.payout_release_days_boleto ?? 4),
+    payout_release_days_credit_card: Number(
+      data?.payout_release_days_credit_card ?? 35
+    ),
     fee_pix_percent: Number(data?.fee_pix_percent ?? 0.99),
     fee_credit_card_percent: Number(data?.fee_credit_card_percent ?? 4.99),
     fee_boleto_percent: Number(data?.fee_boleto_percent ?? 3.99),

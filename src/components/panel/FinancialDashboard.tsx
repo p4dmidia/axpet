@@ -33,13 +33,13 @@ export function FinancialDashboard({
   providerId,
   userId,
   initialWalletId,
-  payoutReleaseDays,
+  payoutDays,
   payments,
 }: {
   providerId: string;
   userId: string;
   initialWalletId: string;
-  payoutReleaseDays: number;
+  payoutDays: { pix: number; boleto: number; creditCard: number };
   payments: ProviderPaymentRow[];
 }) {
   const router = useRouter();
@@ -111,10 +111,14 @@ export function FinancialDashboard({
           </span>
           <div>
             <p className="text-xs font-bold text-[#6E6A78]">
-              A receber ({payoutReleaseDays}d)
+              A receber (a liberar)
             </p>
             <p className="font-display text-2xl font-extrabold text-[#FF7A00]">
               {formatCurrencyBRL(totalPendingRelease)}
+            </p>
+            <p className="mt-0.5 text-[10px] font-semibold text-[#6E6A78]">
+              Pix D+{payoutDays.pix} • Boleto D+{payoutDays.boleto} • Cartão D+
+              {payoutDays.creditCard}
             </p>
           </div>
         </div>
@@ -211,11 +215,27 @@ export function FinancialDashboard({
                     {p.reference_type === "appointment"
                       ? "Agendamento de Serviço"
                       : "Pedido da Loja"}{" "}
-                    • {p.method === "pix" ? "PIX" : "Cartão"}
+                    •{" "}
+                    {p.method === "pix"
+                      ? "PIX"
+                      : p.method === "boleto"
+                      ? "Boleto"
+                      : "Cartão"}
                   </p>
                   <p className="text-xs text-[#6E6A78]">
                     {formatDateTimeBR(p.created_at)} • Status:{" "}
                     <strong className="uppercase">{p.status}</strong>
+                    {p.status === "confirmed" && p.release_at && (
+                      <>
+                        {" "}
+                        •{" "}
+                        {new Date(p.release_at).getTime() <= now
+                          ? "Liberado"
+                          : `Libera em ${new Date(
+                              p.release_at
+                            ).toLocaleDateString("pt-BR")}`}
+                      </>
+                    )}
                   </p>
                 </div>
 
