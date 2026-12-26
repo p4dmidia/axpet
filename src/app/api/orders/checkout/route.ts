@@ -27,6 +27,7 @@ import {
   calculateMelhorEnvioQuotes,
   normalizeCep,
 } from "@/lib/melhor-envio";
+import { computeReleaseAtIso } from "@/lib/payout-schedule";
 
 const checkoutSchema = z.object({
   deliveryByProvider: z.record(
@@ -240,9 +241,7 @@ export async function POST(request: Request) {
       await Promise.all([
         supabase
           .from("platform_settings")
-          .select(
-            "payout_release_days, fee_pix_percent, fee_credit_card_percent, fee_boleto_percent, ecosystem_fee_percent, partner_licenciado_direct_percent, partner_seller_percent, partner_network_l1_percent, partner_network_l2_percent, partner_network_l3_percent, partner_commission_release_days, partner_inactive_forfeits_commission, loyalty_point_value_brl, loyalty_max_redeem_percent"
-          )
+          .select("*")
           .eq("id", 1)
           .maybeSingle(),
         serviceClient
@@ -621,10 +620,10 @@ export async function POST(request: Request) {
       });
     }
 
-    const releaseDays = Number(settings?.payout_release_days ?? 2);
-    const releaseAt = new Date(
-      Date.now() + releaseDays * 24 * 60 * 60 * 1000
-    ).toISOString();
+    const releaseAt = computeReleaseAtIso(
+      parsed.data.paymentMethod,
+      settings
+    );
 
     const billingType =
       parsed.data.paymentMethod === "pix"

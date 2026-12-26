@@ -27,7 +27,7 @@ export default async function PainelFinanceiroPage() {
       .limit(50),
     supabase
       .from("platform_settings")
-      .select("payout_release_days")
+      .select("*")
       .eq("id", 1)
       .maybeSingle(),
     adminClient
@@ -49,7 +49,17 @@ export default async function PainelFinanceiroPage() {
       providerId={provider.id}
       userId={user.userId}
       initialWalletId={provWalletRes.data?.asaas_wallet_id ?? ""}
-      payoutReleaseDays={Number(settingsRes.data?.payout_release_days ?? 2)}
+      payoutDays={{
+        pix: Number(
+          settingsRes.data?.payout_release_days_pix ??
+            settingsRes.data?.payout_release_days ??
+            2
+        ),
+        boleto: Number(settingsRes.data?.payout_release_days_boleto ?? 4),
+        creditCard: Number(
+          settingsRes.data?.payout_release_days_credit_card ?? 35
+        ),
+      }}
       payments={rows}
     />
   );

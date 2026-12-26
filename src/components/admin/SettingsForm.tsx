@@ -20,6 +20,9 @@ export interface PlatformSettingsData {
   late_cancellation_refund_percent: number;
   provider_confirm_timeout_hours: number;
   payout_release_days: number;
+  payout_release_days_pix: number;
+  payout_release_days_boleto: number;
+  payout_release_days_credit_card: number;
   fee_pix_percent: number;
   fee_credit_card_percent: number;
   fee_boleto_percent: number;
@@ -139,7 +142,22 @@ export function SettingsForm({
             0,
             Number(form.provider_confirm_timeout_hours) || 0
           ),
-          payout_release_days: Math.max(0, Number(form.payout_release_days) || 0),
+          payout_release_days: Math.max(
+            0,
+            Number(form.payout_release_days_pix) || 0
+          ),
+          payout_release_days_pix: Math.max(
+            0,
+            Number(form.payout_release_days_pix) || 0
+          ),
+          payout_release_days_boleto: Math.max(
+            0,
+            Number(form.payout_release_days_boleto) || 0
+          ),
+          payout_release_days_credit_card: Math.max(
+            0,
+            Number(form.payout_release_days_credit_card) || 0
+          ),
           fee_pix_percent: Math.max(0, Number(form.fee_pix_percent) || 0),
           fee_credit_card_percent: Math.max(
             0,
@@ -300,14 +318,49 @@ export function SettingsForm({
 
           <div>
             <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
-              Prazo de liberação do repasse ao profissional (dias) — 0 = imediato
+              Repasse Pix (dias) — Asaas paga na hora (rec.: 2 a 3)
             </label>
             <input
               type="number"
               min={0}
-              value={form.payout_release_days}
+              value={form.payout_release_days_pix}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                setField("payout_release_days_pix", v);
+                setField("payout_release_days", v);
+              }}
+              className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Repasse Boleto (dias) — Asaas compensa em até 2d úteis (rec.: 4)
+            </label>
+            <input
+              type="number"
+              min={0}
+              value={form.payout_release_days_boleto}
               onChange={(e) =>
-                setField("payout_release_days", Number(e.target.value))
+                setField("payout_release_days_boleto", Number(e.target.value))
+              }
+              className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Repasse Cartão de Crédito (dias) — Asaas paga em D+32 (rec.: 35)
+            </label>
+            <input
+              type="number"
+              min={0}
+              value={form.payout_release_days_credit_card}
+              onChange={(e) =>
+                setField(
+                  "payout_release_days_credit_card",
+                  Number(e.target.value)
+                )
               }
               className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm"
             />

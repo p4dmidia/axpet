@@ -5,6 +5,7 @@ import {
   releaseDueCommissionsByPayment,
   reversePartnerCommissionsByPayment,
 } from "@/lib/partner-commissions";
+import { computeSafeReleaseAtFromAsaas } from "@/lib/payout-schedule";
 
 export async function POST(request: Request) {
   try {
@@ -51,7 +52,9 @@ export async function POST(request: Request) {
 
     const { data: payment } = await supabase
       .from("payments")
-      .select("id, payer_id, provider_id, reference_type, reference_id, status")
+      .select(
+        "id, payer_id, provider_id, reference_type, reference_id, status, release_at"
+      )
       .eq("gateway_payment_id", gatewayId)
       .maybeSingle();
 
@@ -72,11 +75,28 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true });
     }
 
+    const asaasCreditDate =
+      (body?.payment?.creditDate as string | undefined) ||
+      (body?.payment?.estimatedCreditDate as string | undefined) ||
+      null;
+    const safeReleaseAt =
+      nextStatus === "confirmed"
+        ? computeSafeReleaseAtFromAsaas({
+            asaasCreditDate,
+            existingReleaseAt: payment.release_at,
+            safetyMarginDays: 2,
+          })
+        : payment.release_at;
+
     // 2. Transição atômica: só aplica efeitos se o status realmente mudou
     // (impede créditos em dobro quando Asaas envia PAYMENT_CONFIRMED e depois PAYMENT_RECEIVED)
     const { data: updatedRows } = await supabase
       .from("payments")
-      .update({ status: nextStatus, updated_at: new Date().toISOString() })
+      .update({
+        status: nextStatus,
+        ...(safeReleaseAt ? { release_at: safeReleaseAt } : {}),
+        updated_at: new Date().toISOString(),
+      })
       .eq("id", payment.id)
       .neq("status", nextStatus)
       .select("id");
