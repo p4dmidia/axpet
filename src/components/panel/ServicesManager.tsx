@@ -7,8 +7,10 @@ import {
   CheckCircle2,
   Clock,
   Home,
+  Pencil,
   Plus,
   Power,
+  Save,
   Search,
   Trash2,
   X,
@@ -45,6 +47,7 @@ export function ServicesManager({
   const router = useRouter();
   const [services, setServices] = useState<ServiceItem[]>(initialServices);
   const [showCreateForm, setShowCreateForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [categoryId, setCategoryId] = useState(categories[0]?.id ?? "");
   const [price, setPrice] = useState("");
@@ -100,7 +103,41 @@ export function ServicesManager({
     setFilterStatus("all");
   }
 
-  async function handleAdd(e: React.FormEvent) {
+  function openCreateForm() {
+    setEditingId(null);
+    setName("");
+    setCategoryId(categories[0]?.id ?? "");
+    setPrice("");
+    setDuration("60");
+    setServesAtHome(false);
+    setDescription("");
+    setError(null);
+    setSuccess(null);
+    setShowCreateForm(true);
+  }
+
+  function startEdit(item: ServiceItem) {
+    setEditingId(item.id);
+    setName(item.name);
+    setCategoryId(item.category_id);
+    setPrice(String(Number(item.price)));
+    setDuration(String(item.duration_minutes));
+    setServesAtHome(Boolean(item.serves_at_home));
+    setDescription(item.description ?? "");
+    setError(null);
+    setSuccess(null);
+    setShowCreateForm(true);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }
+
+  function closeForm() {
+    setShowCreateForm(false);
+    setEditingId(null);
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setSuccess(null);
@@ -127,6 +164,40 @@ export function ServicesManager({
     setSaving(true);
     try {
       const supabase = createClient();
+
+      if (editingId) {
+        const { data: updated, error: updErr } = await supabase
+          .from("services")
+          .update({
+            category_id: categoryId,
+            name: name.trim(),
+            description: description.trim(),
+            price: parsedPrice,
+            duration_minutes: parsedDuration,
+            serves_at_home: servesAtHome,
+          })
+          .eq("id", editingId)
+          .eq("provider_id", providerId)
+          .select(
+            "id, category_id, name, description, price, duration_minutes, serves_at_home, is_active"
+          )
+          .single();
+
+        if (updErr || !updated) {
+          setError("Erro ao atualizar serviço: " + (updErr?.message ?? ""));
+          setSaving(false);
+          return;
+        }
+
+        setServices((prev) =>
+          prev.map((s) => (s.id === editingId ? (updated as ServiceItem) : s))
+        );
+        closeForm();
+        setSuccess("Serviço atualizado com sucesso!");
+        router.refresh();
+        return;
+      }
+
       const { data: created, error: insertErr } = await supabase
         .from("services")
         .insert({
@@ -154,7 +225,7 @@ export function ServicesManager({
       setName("");
       setPrice("");
       setDescription("");
-      setShowCreateForm(false);
+      closeForm();
       setSuccess("Serviço cadastrado com sucesso!");
       router.refresh();
     } catch {
@@ -235,12 +306,16 @@ export function ServicesManager({
         <section className="card-axpet p-6">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-display flex items-center gap-2 text-xl font-extrabold text-[#5B1A7E]">
-              <Plus className="h-5 w-5 text-[#FF7A00]" />
-              Cadastrar novo serviço
+              {editingId ? (
+                <Pencil className="h-5 w-5 text-[#FF7A00]" />
+              ) : (
+                <Plus className="h-5 w-5 text-[#FF7A00]" />
+              )}
+              {editingId ? "Editar serviço" : "Cadastrar novo serviço"}
             </h2>
             <button
               type="button"
-              onClick={() => setShowCreateForm(false)}
+              onClick={closeForm}
               className="inline-flex items-center gap-1 rounded-full bg-[#EFE6F7] px-3 py-1.5 text-xs font-bold text-[#5B1A7E] hover:bg-[#5B1A7E] hover:text-white cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
@@ -248,7 +323,7 @@ export function ServicesManager({
             </button>
           </div>
 
-          <form onSubmit={handleAdd} className="mt-4 space-y-4">
+          <form onSubmit={handleSubmit} className="mt-4 space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-sm font-bold text-[#3D0F57]">
@@ -341,13 +416,22 @@ export function ServicesManager({
 
             <div className="flex flex-wrap items-center gap-2">
               <Button type="submit" loading={saving}>
-                <Plus className="h-4 w-4" />
-                Adicionar serviço
+                {editingId ? (
+                  <>
+                    <Save className="h-4 w-4" />
+                    Salvar alterações
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-4 w-4" />
+                    Adicionar serviço
+                  </>
+                )}
               </Button>
               <Button
                 type="button"
                 variant="ghost"
-                onClick={() => setShowCreateForm(false)}
+                onClick={closeForm}
               >
                 Cancelar
               </Button>
@@ -374,9 +458,11 @@ export function ServicesManager({
             type="button"
             size="sm"
             onClick={() => {
-              setError(null);
-              setSuccess(null);
-              setShowCreateForm((prev) => !prev);
+              if (showCreateForm) {
+                closeForm();
+              } else {
+                openCreateForm();
+              }
             }}
           >
             {showCreateForm ? (
@@ -536,7 +622,17 @@ export function ServicesManager({
                   </div>
                 </div>
 
-                <div className="mt-4 flex items-center justify-end gap-2 border-t border-[#5B1A7E]/10 pt-3">
+                <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-[#5B1A7E]/10 pt-3">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={busyId === item.id}
+                    onClick={() => startEdit(item)}
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                    Editar
+                  </Button>
                   <Button
                     type="button"
                     variant="ghost"

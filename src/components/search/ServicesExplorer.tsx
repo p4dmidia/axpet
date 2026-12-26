@@ -61,6 +61,21 @@ export interface SearchProviderItem {
   availableDays: number[];
 }
 
+function normText(str: string): string {
+  return str
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+const STOP_WORDS = new Set(["e", "de", "da", "do", "das", "dos", "para", "com", "em", "no", "na", "&", "+"]);
+
+function tokenizeSearch(q: string): string[] {
+  return normText(q)
+    .split(/[^a-z0-9]+/)
+    .filter((t) => t.length > 0 && !STOP_WORDS.has(t));
+}
+
 function haversineKm(
   lat1: number,
   lon1: number,
@@ -103,12 +118,16 @@ export function ServicesExplorer({
   const [onlyToday, setOnlyToday] = useState(false);
   const [viewMode, setViewMode] = useState<"list" | "map">("list");
 
-  // Geolocalização ("Perto de mim") respeitando default_search_radius_km da Config
+  // Geolocalização ("Perto de mim"):
+  // Só restringe por raio quando o usuário pedir explicitamente (?perto=1 ou botão "Perto de mim").
+  // Quando detectada automaticamente em segundo plano, apenas ordena por distância sem esconder resultados.
   const [userCoords, setUserCoords] = useState<{
     lat: number;
     lng: number;
   } | null>(null);
-  const [radiusKm, setRadiusKm] = useState<number>(defaultSearchRadiusKm);
+  const [radiusKm, setRadiusKm] = useState<number>(
+    initialNearMe ? defaultSearchRadiusKm : 0
+  );
   const [locating, setLocating] = useState(false);
   const [geoError, setGeoError] = useState<string | null>(null);
 
@@ -159,6 +178,15 @@ export function ServicesExplorer({
 
   function handleLocateMe() {
     setGeoError(null);
+    if (userCoords && radiusKm > 0) {
+      // Clicar novamente quando o raio já está ativo remove a restrição de raio
+      setRadiusKm(0);
+      return;
+    }
+    if (userCoords && radiusKm === 0) {
+      setRadiusKm(defaultSearchRadiusKm);
+      return;
+    }
     if (!navigator.geolocation) {
       setGeoError("Seu navegador não suporta geolocalização.");
       return;
@@ -170,6 +198,7 @@ export function ServicesExplorer({
           lat: pos.coords.latitude,
           lng: pos.coords.longitude,
         });
+        setRadiusKm(defaultSearchRadiusKm);
         setLocating(false);
       },
       () => {
@@ -191,12 +220,12 @@ export function ServicesExplorer({
     setOnlyHome(false);
     setOnlyToday(false);
     setUserCoords(null);
-    setRadiusKm(defaultSearchRadiusKm);
+    setRadiusKm(0);
     setGeoError(null);
   }
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const qTokens = tokenizeSearch(query);
     const maxPriceNum = maxPrice ? Number(maxPrice) : null;
 
     return providers
@@ -213,18 +242,18 @@ export function ServicesExplorer({
         return { ...p, distanceKm };
       })
       .filter((p) => {
-        if (q) {
-          const haystack = [
-            p.business_name,
-            p.description ?? "",
-            p.address_neighborhood ?? "",
-            p.address_city ?? "",
-            ...p.categoryNames,
-            ...p.serviceNames,
-          ]
-            .join(" ")
-            .toLowerCase();
-          if (!haystack.includes(q)) return false;
+        if (qTokens.length > 0) {
+          const haystack = normText(
+            [
+              p.business_name,
+              p.description ?? "",
+              p.address_neighborhood ?? "",
+              p.address_city ?? "",
+              ...p.categoryNames,
+              ...p.serviceNames,
+            ].join(" ")
+          );
+          if (!qTokens.every((tok) => haystack.includes(tok))) return false;
         }
 
         if (selectedCategory && !p.categorySlugs.includes(selectedCategory)) {
@@ -304,13 +333,15 @@ export function ServicesExplorer({
           <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
-              variant={userCoords ? "secondary" : "outline"}
+              variant={userCoords && radiusKm > 0 ? "secondary" : "outline"}
               size="sm"
               loading={locating}
               onClick={handleLocateMe}
             >
               <LocateFixed className="h-4 w-4" />
-              {userCoords ? "Localização ativa" : "Perto de mim"}
+              {userCoords && radiusKm > 0
+                ? `Raio ${radiusKm} km ativo`
+                : "Perto de mim"}
             </Button>
 
             <div className="inline-flex rounded-full border border-[#5B1A7E]/20 bg-[#FBF8FD] p-1">

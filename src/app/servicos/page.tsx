@@ -52,7 +52,7 @@ export default async function ServicosPage({
       .eq("approval_status", "approved"),
     supabase
       .from("services")
-      .select("provider_id, name, price")
+      .select("provider_id, name, price, categories(slug, name)")
       .eq("is_active", true),
     supabase
       .from("provider_categories")
@@ -78,9 +78,17 @@ export default async function ServicosPage({
     const cat = row.categories as unknown as { slug: string; name: string } | null;
     if (!cat) continue;
     const entry = catsByProvider.get(row.provider_id) ?? { slugs: [], names: [] };
-    entry.slugs.push(cat.slug);
-    entry.names.push(cat.name);
+    if (!entry.slugs.includes(cat.slug)) entry.slugs.push(cat.slug);
+    if (!entry.names.includes(cat.name)) entry.names.push(cat.name);
     catsByProvider.set(row.provider_id, entry);
+  }
+  for (const s of servicesRes.data ?? []) {
+    const cat = s.categories as unknown as { slug: string; name: string } | null;
+    if (!cat) continue;
+    const entry = catsByProvider.get(s.provider_id) ?? { slugs: [], names: [] };
+    if (!entry.slugs.includes(cat.slug)) entry.slugs.push(cat.slug);
+    if (!entry.names.includes(cat.name)) entry.names.push(cat.name);
+    catsByProvider.set(s.provider_id, entry);
   }
 
   const daysByProvider = new Map<string, number[]>();
