@@ -21,6 +21,7 @@ async function asaasFetch<T>(path: string, init?: RequestInit): Promise<T> {
     ...init,
     headers: {
       "Content-Type": "application/json",
+      "User-Agent": "AXPET/1.0 (https://axpet.com.br)",
       access_token: apiKey,
       ...(init?.headers ?? {}),
     },

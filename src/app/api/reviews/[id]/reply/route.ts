@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 
 const replySchema = z.object({
   reply: z.string().min(2, "Escreva uma resposta.").max(800),
@@ -69,7 +69,7 @@ export async function PATCH(
       return NextResponse.json({ error: updErr.message }, { status: 500 });
     }
 
-    await supabase.from("notifications").insert({
+    await createAdminClient().from("notifications").insert({
       user_id: review.author_id,
       title: `${prov?.business_name ?? "O profissional"} respondeu sua avaliação!`,
       body: parsed.data.reply.trim().slice(0, 140),

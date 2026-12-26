@@ -609,8 +609,8 @@ export async function POST(request: Request) {
         }
       }
 
-      // Notifica a empresa
-      await supabase.from("notifications").insert({
+      // Notifica a empresa (via serviceClient pois user_id != auth.uid())
+      await serviceClient.from("notifications").insert({
         user_id: g.providerUserId,
         title: "Novo pedido na sua loja!",
         body: `Você recebeu um pedido de ${g.items.length} item(ns) no valor de R$ ${split.grossAmount.toFixed(

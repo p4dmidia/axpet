@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 
 const createAppointmentSchema = z.object({
   provider_id: z.string().uuid("Profissional inválido."),
@@ -217,7 +217,8 @@ export async function POST(request: Request) {
       timeZone: "America/Sao_Paulo",
     });
 
-    await supabase.from("notifications").insert([
+    const adminClient = createAdminClient();
+    await adminClient.from("notifications").insert([
       {
         user_id: providerRes.data.user_id,
         title: "Novo agendamento recebido!",

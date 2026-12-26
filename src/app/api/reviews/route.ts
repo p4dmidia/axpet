@@ -152,7 +152,7 @@ export async function POST(request: Request) {
       .eq("id", providerId);
 
     if (providerUserId) {
-      await supabase.from("notifications").insert({
+      await createAdminClient().from("notifications").insert({
         user_id: providerUserId,
         title: `Nova avaliação de ${rating} estrela(s)!`,
         body: comment.trim()

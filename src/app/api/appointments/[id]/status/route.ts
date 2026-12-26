@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 
 const statusSchema = z.object({
   action: z.enum(["confirm", "complete", "cancel"]),
@@ -79,7 +79,7 @@ export async function PATCH(
         return NextResponse.json({ error: error.message }, { status: 500 });
       }
 
-      await supabase.from("notifications").insert({
+      await createAdminClient().from("notifications").insert({
         user_id: appt.tutor_id,
         title: "Agendamento confirmado!",
         body: `${prov?.business_name ?? "O profissional"} confirmou ${
@@ -108,7 +108,7 @@ export async function PATCH(
         return NextResponse.json({ error: error.message }, { status: 500 });
       }
 
-      await supabase.from("notifications").insert({
+      await createAdminClient().from("notifications").insert({
         user_id: appt.tutor_id,
         title: "Atendimento concluído!",
         body: `O serviço ${srv?.name ?? ""} para ${
@@ -164,7 +164,7 @@ export async function PATCH(
 
     const notifyUserId = isTutor ? prov?.user_id : appt.tutor_id;
     if (notifyUserId) {
-      await supabase.from("notifications").insert({
+      await createAdminClient().from("notifications").insert({
         user_id: notifyUserId,
         title: "Agendamento cancelado",
         body: `${srv?.name ?? "Serviço"} para ${pet?.name ?? "pet"} foi cancelado${
