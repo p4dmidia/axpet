@@ -23,7 +23,7 @@ export default async function CachiblackPage() {
     supabase
       .from("products")
       .select(
-        "id, name, price, promo_price, cachiblack_price, cachiblack_ends_at, stock_qty, image_urls, providers(business_name, slug, cashback_percent, loyalty_mode)"
+        "id, name, price, promo_price, cachiblack_price, cachiblack_ends_at, stock_qty, image_urls, providers(business_name, slug, approval_status, cashback_percent, loyalty_mode)"
       )
       .eq("is_active", true)
       .eq("is_cachiblack", true)
@@ -31,6 +31,13 @@ export default async function CachiblackPage() {
       .order("cachiblack_ends_at", { ascending: true })
       .limit(48),
   ]);
+
+  const approvedProducts = (products ?? []).filter((row) => {
+    const prov = row.providers as unknown as {
+      approval_status?: string;
+    } | null;
+    return prov?.approval_status === "approved";
+  });
 
   const rawTitle = (settings?.cachiblack_title || "").trim();
   const title =
@@ -72,7 +79,7 @@ export default async function CachiblackPage() {
             Explorar Loja Pet
           </Link>
         </div>
-      ) : !products || products.length === 0 ? (
+      ) : approvedProducts.length === 0 ? (
         <div className="card-axpet p-10 text-center space-y-3">
           <Flame className="mx-auto h-10 w-10 text-[#FF7A00]" />
           <h2 className="font-display text-xl font-extrabold text-[#5B1A7E]">
@@ -91,7 +98,7 @@ export default async function CachiblackPage() {
         </div>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {products.map((p) => {
+          {approvedProducts.map((p) => {
             const prov = p.providers as unknown as {
               business_name: string;
               slug: string;

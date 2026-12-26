@@ -37,14 +37,21 @@ async function hydrateCart(entries: CartEntry[]) {
   const { data: products } = await supabase
     .from("products")
     .select(
-      "id, provider_id, name, price, promo_price, is_cachiblack, cachiblack_price, stock_qty, image_urls, is_active, providers(id, business_name, slug, offers_pickup, offers_local_delivery, local_delivery_fee, free_shipping_min_order, offers_express_delivery, express_delivery_fee)"
+      "id, provider_id, name, price, promo_price, is_cachiblack, cachiblack_price, stock_qty, image_urls, is_active, providers(id, business_name, slug, approval_status, offers_pickup, offers_local_delivery, local_delivery_fee, free_shipping_min_order, offers_express_delivery, express_delivery_fee)"
     )
     .in("id", ids)
     .eq("is_active", true);
 
   const qtyMap = new Map(entries.map((e) => [e.productId, e.quantity]));
 
-  return (products ?? []).map((p) => {
+  return (products ?? [])
+    .filter((p) => {
+      const prov = p.providers as unknown as {
+        approval_status?: string;
+      } | null;
+      return prov?.approval_status === "approved";
+    })
+    .map((p) => {
     const prov = p.providers as unknown as {
       id: string;
       business_name: string;
