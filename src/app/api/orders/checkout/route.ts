@@ -51,6 +51,7 @@ const checkoutSchema = z.object({
     })
     .optional(),
   paymentMethod: z.enum(["pix", "credit_card", "boleto"]),
+  buyerCpfCnpj: z.string().trim().max(24).optional(),
   partnerCode: z.string().trim().max(32).optional(),
   useCashback: z.boolean().optional().default(false),
   usePoints: z.boolean().optional().default(false),
@@ -246,7 +247,7 @@ export async function POST(request: Request) {
           .maybeSingle(),
         serviceClient
           .from("profiles")
-          .select("full_name, email")
+          .select("*")
           .eq("id", user.id)
           .maybeSingle(),
         serviceClient
@@ -638,9 +639,46 @@ export async function POST(request: Request) {
     let invoiceUrl: string | null = null;
 
     if (isAsaasConfigured() && grandTotal > 0) {
+      let buyerDoc = (
+        parsed.data.buyerCpfCnpj ||
+        (profile?.document_number as string | null | undefined) ||
+        ""
+      ).replace(/\D/g, "");
+
+      if (buyerDoc.length !== 11 && buyerDoc.length !== 14) {
+        const { data: selfProv } = await serviceClient
+          .from("providers")
+          .select("document_number")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        buyerDoc = (selfProv?.document_number ?? "").replace(/\D/g, "");
+      }
+
+      if (buyerDoc.length !== 11 && buyerDoc.length !== 14) {
+        return NextResponse.json(
+          {
+            error:
+              "Informe um CPF (11 dígitos) ou CNPJ (14 dígitos) válido para gerar o pagamento.",
+          },
+          { status: 400 }
+        );
+      }
+
+      if (!profile?.document_number) {
+        try {
+          await serviceClient
+            .from("profiles")
+            .update({ document_number: buyerDoc })
+            .eq("id", user.id);
+        } catch {
+          // ignora se a coluna ainda não existir
+        }
+      }
+
       const customerId = await ensureAsaasCustomer({
         name: profile?.full_name || "Cliente AXPET",
         email: profile?.email || user.email || "cliente@axpet.com.br",
+        cpfCnpj: buyerDoc,
       });
       const charge = await createAsaasCharge({
         customerId,

@@ -37,7 +37,7 @@ export async function POST(request: Request) {
       await Promise.all([
         admin
           .from("providers")
-          .select("id, business_name, ad_credits_balance")
+          .select("id, business_name, ad_credits_balance, document_number")
           .eq("user_id", user.id)
           .maybeSingle(),
         admin
@@ -101,6 +101,7 @@ export async function POST(request: Request) {
       const customerId = await ensureAsaasCustomer({
         name: profile?.full_name || provider.business_name,
         email: profile?.email || user.email || "empresa@axpet.com.br",
+        cpfCnpj: provider.document_number || undefined,
       });
       const charge = await createAsaasCharge({
         customerId,

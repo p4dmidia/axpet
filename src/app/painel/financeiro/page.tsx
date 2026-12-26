@@ -44,21 +44,27 @@ export default async function PainelFinanceiroPage() {
     provider_net: Number(p.provider_net || 0),
   }));
 
+  const s = settingsRes.data;
   return (
     <FinancialDashboard
       providerId={provider.id}
       userId={user.userId}
       initialWalletId={provWalletRes.data?.asaas_wallet_id ?? ""}
       payoutDays={{
-        pix: Number(
-          settingsRes.data?.payout_release_days_pix ??
-            settingsRes.data?.payout_release_days ??
-            2
+        pix: Number(s?.payout_release_days_pix ?? s?.payout_release_days ?? 2),
+        boleto: Number(s?.payout_release_days_boleto ?? 4),
+        creditCard: Number(s?.payout_release_days_credit_card ?? 35),
+      }}
+      feeTable={{
+        ecosystemPercent: Number(s?.ecosystem_fee_percent ?? 10),
+        pixPercent: Number(s?.fee_pix_percent ?? 0.99),
+        boletoPercent: Number(s?.fee_boleto_percent ?? 3.99),
+        creditCardPercent: Number(s?.fee_credit_card_percent ?? 4.99),
+        pixDays: Number(
+          s?.payout_release_days_pix ?? s?.payout_release_days ?? 2
         ),
-        boleto: Number(settingsRes.data?.payout_release_days_boleto ?? 4),
-        creditCard: Number(
-          settingsRes.data?.payout_release_days_credit_card ?? 35
-        ),
+        boletoDays: Number(s?.payout_release_days_boleto ?? 4),
+        creditCardDays: Number(s?.payout_release_days_credit_card ?? 35),
       }}
       payments={rows}
     />

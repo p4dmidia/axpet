@@ -44,7 +44,7 @@ export default async function AgendarPage({
         .maybeSingle(),
       supabase
         .from("services")
-        .select("id, name, price, duration_minutes, serves_at_home")
+        .select("*")
         .eq("provider_id", providerId)
         .eq("is_active", true)
         .order("price", { ascending: true }),
@@ -65,7 +65,7 @@ export default async function AgendarPage({
     guardianPets.allIds.length > 0
       ? await supabase
           .from("pets")
-          .select("id, name, species, breed")
+          .select("id, name, species, breed, size")
           .in("id", guardianPets.allIds)
           .order("created_at", { ascending: false })
       : { data: [] };

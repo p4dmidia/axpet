@@ -47,11 +47,26 @@ export async function ensureAsaasCustomer({
   email: string;
   cpfCnpj?: string;
 }): Promise<string> {
-  const search = await asaasFetch<{ data?: { id: string }[] }>(
+  const cleanDoc = (cpfCnpj ?? "").replace(/\D/g, "");
+  const validDoc =
+    cleanDoc.length === 11 || cleanDoc.length === 14 ? cleanDoc : undefined;
+
+  const search = await asaasFetch<{ data?: { id: string; cpfCnpj?: string | null }[] }>(
     `/customers?email=${encodeURIComponent(email)}`
   );
   if (search.data && search.data.length > 0) {
-    return search.data[0].id;
+    const existing = search.data[0];
+    if (validDoc && !existing.cpfCnpj) {
+      try {
+        await asaasFetch(`/customers/${existing.id}`, {
+          method: "PUT",
+          body: JSON.stringify({ cpfCnpj: validDoc }),
+        });
+      } catch {
+        // segue mesmo se o update falhar
+      }
+    }
+    return existing.id;
   }
 
   const created = await asaasFetch<{ id: string }>("/customers", {
@@ -59,7 +74,7 @@ export async function ensureAsaasCustomer({
     body: JSON.stringify({
       name: name || "Cliente AXPET",
       email,
-      ...(cpfCnpj ? { cpfCnpj } : {}),
+      ...(validDoc ? { cpfCnpj: validDoc } : {}),
     }),
   });
   return created.id;

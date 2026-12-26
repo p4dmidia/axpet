@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
+import { formatPetSizeLabel } from "@/lib/pet-sizes";
 
 const createAppointmentSchema = z.object({
   provider_id: z.string().uuid("Profissional inválido."),
@@ -42,7 +43,7 @@ export async function POST(request: Request) {
     const [{ data: pet }, { data: coTutor }] = await Promise.all([
       supabase
         .from("pets")
-        .select("id, name, tutor_id")
+        .select("id, name, tutor_id, size")
         .eq("id", input.pet_id)
         .maybeSingle(),
       supabase
@@ -65,7 +66,7 @@ export async function POST(request: Request) {
     const [serviceRes, providerRes, settingsRes] = await Promise.all([
       supabase
         .from("services")
-        .select("id, name, price, duration_minutes, is_active, category_id, categories(commission_percent)")
+        .select("*, categories(commission_percent)")
         .eq("id", input.service_id)
         .eq("provider_id", input.provider_id)
         .maybeSingle(),
@@ -91,6 +92,21 @@ export async function POST(request: Request) {
     if (!serviceRes.data || !serviceRes.data.is_active) {
       return NextResponse.json(
         { error: "Serviço não encontrado ou pausado." },
+        { status: 400 }
+      );
+    }
+
+    const servicePetSize =
+      (serviceRes.data.pet_size as string | null | undefined) || "all";
+    if (servicePetSize !== "all" && pet.size && pet.size !== servicePetSize) {
+      return NextResponse.json(
+        {
+          error: `Este serviço é exclusivo para ${formatPetSizeLabel(
+            servicePetSize
+          )}, mas ${pet.name} está cadastrado como ${formatPetSizeLabel(
+            pet.size
+          )}. Selecione o serviço compatível com o porte do seu pet.`,
+        },
         { status: 400 }
       );
     }

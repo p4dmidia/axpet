@@ -7,9 +7,11 @@ import {
   Camera,
   CheckCircle2,
   Package,
+  Pencil,
   Plus,
   Power,
   RefreshCw,
+  Save,
   Search,
   Trash2,
   X,
@@ -18,6 +20,11 @@ import { createClient } from "@/lib/supabase/client";
 import { uploadCompressedImage } from "@/lib/image-upload";
 import { formatCurrencyBRL } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
+import {
+  DEFAULT_FEE_TABLE,
+  FeeSimulatorBox,
+  type PlatformFeeTable,
+} from "@/components/panel/FeeSimulatorBox";
 
 export interface ProductRow {
   id: string;
@@ -46,15 +53,18 @@ export function ProductsManager({
   providerId,
   categories,
   initialProducts,
+  feeTable = DEFAULT_FEE_TABLE,
 }: {
   userId: string;
   providerId: string;
   categories: ProductCategoryOpt[];
   initialProducts: ProductRow[];
+  feeTable?: PlatformFeeTable;
 }) {
   const router = useRouter();
   const [products, setProducts] = useState(initialProducts);
   const [showCreateForm, setShowCreateForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [categoryId, setCategoryId] = useState(categories[0]?.id ?? "");
   const [price, setPrice] = useState("");
@@ -137,6 +147,71 @@ export function ProductsManager({
     }
   }
 
+  function openCreateForm() {
+    setEditingId(null);
+    setName("");
+    setCategoryId(categories[0]?.id ?? "");
+    setPrice("");
+    setPromoPrice("");
+    setStockQty("10");
+    setDescription("");
+    setAllowsSubscription(false);
+    setSubscriptionDiscount("5");
+    setImageUrls([]);
+    setError(null);
+    setSuccess(null);
+    setShowCreateForm(true);
+  }
+
+  function startEdit(p: ProductRow) {
+    setEditingId(p.id);
+    setName(p.name);
+    setCategoryId(p.category_id);
+    setPrice(String(Number(p.price)));
+    setPromoPrice(p.promo_price !== null ? String(Number(p.promo_price)) : "");
+    setStockQty(String(p.stock_qty));
+    setDescription(p.description ?? "");
+    setAllowsSubscription(Boolean(p.allows_subscription));
+    setSubscriptionDiscount(String(Number(p.subscription_discount_percent ?? 5)));
+    setImageUrls(p.image_urls ?? []);
+    setError(null);
+    setSuccess(null);
+    setShowCreateForm(true);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }
+
+  function closeForm() {
+    setShowCreateForm(false);
+    setEditingId(null);
+  }
+
+  async function handleAdjustStock(item: ProductRow, delta: number) {
+    const nextQty = Math.max(0, item.stock_qty + delta);
+    if (nextQty === item.stock_qty) return;
+    setBusyId(item.id);
+    setError(null);
+    try {
+      const supabase = createClient();
+      const { error: updErr } = await supabase
+        .from("products")
+        .update({ stock_qty: nextQty })
+        .eq("id", item.id)
+        .eq("provider_id", providerId);
+      if (updErr) {
+        setError("Erro ao atualizar estoque: " + updErr.message);
+      } else {
+        setProducts((prev) =>
+          prev.map((p) => (p.id === item.id ? { ...p, stock_qty: nextQty } : p))
+        );
+        router.refresh();
+      }
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -160,22 +235,54 @@ export function ProductsManager({
     setSaving(true);
     try {
       const supabase = createClient();
+      const payload = {
+        category_id: categoryId,
+        name: name.trim(),
+        description: description.trim(),
+        price: priceNum,
+        promo_price: promoNum,
+        stock_qty: Math.max(0, Number(stockQty) || 0),
+        image_urls: imageUrls,
+        allows_subscription: allowsSubscription,
+        subscription_discount_percent: allowsSubscription
+          ? Math.min(
+              50,
+              Math.max(0, Number(subscriptionDiscount.replace(",", ".")) || 0)
+            )
+          : 0,
+      };
+
+      if (editingId) {
+        const { data: updated, error: updErr } = await supabase
+          .from("products")
+          .update(payload)
+          .eq("id", editingId)
+          .eq("provider_id", providerId)
+          .select(
+            "id, category_id, name, description, price, promo_price, stock_qty, image_urls, is_active, allows_subscription, subscription_discount_percent, is_cachiblack, cachiblack_price, cachiblack_ends_at"
+          )
+          .single();
+
+        if (updErr || !updated) {
+          setError("Erro ao atualizar produto: " + (updErr?.message ?? ""));
+          return;
+        }
+
+        setProducts((prev) =>
+          prev.map((p) => (p.id === editingId ? (updated as ProductRow) : p))
+        );
+        closeForm();
+        setSuccess("Produto atualizado com sucesso!");
+        router.refresh();
+        return;
+      }
+
       const { data: created, error: insErr } = await supabase
         .from("products")
         .insert({
           provider_id: providerId,
-          category_id: categoryId,
-          name: name.trim(),
-          description: description.trim(),
-          price: priceNum,
-          promo_price: promoNum,
-          stock_qty: Math.max(0, Number(stockQty) || 0),
-          image_urls: imageUrls,
+          ...payload,
           is_active: true,
-          allows_subscription: allowsSubscription,
-          subscription_discount_percent: allowsSubscription
-            ? Math.min(50, Math.max(0, Number(subscriptionDiscount.replace(",", ".")) || 0))
-            : 0,
         })
         .select(
           "id, category_id, name, description, price, promo_price, stock_qty, image_urls, is_active, allows_subscription, subscription_discount_percent"
@@ -188,15 +295,7 @@ export function ProductsManager({
       }
 
       setProducts((prev) => [created as ProductRow, ...prev]);
-      setName("");
-      setPrice("");
-      setPromoPrice("");
-      setStockQty("10");
-      setDescription("");
-      setAllowsSubscription(false);
-      setSubscriptionDiscount("5");
-      setImageUrls([]);
-      setShowCreateForm(false);
+      closeForm();
       setSuccess("Produto cadastrado na loja!");
       router.refresh();
     } finally {
@@ -337,12 +436,16 @@ export function ProductsManager({
         <section className="card-axpet p-6">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-display flex items-center gap-2 text-xl font-extrabold text-[#5B1A7E]">
-              <Plus className="h-5 w-5 text-[#FF7A00]" />
-              Cadastrar produto na loja
+              {editingId ? (
+                <Pencil className="h-5 w-5 text-[#FF7A00]" />
+              ) : (
+                <Plus className="h-5 w-5 text-[#FF7A00]" />
+              )}
+              {editingId ? "Editar produto" : "Cadastrar produto na loja"}
             </h2>
             <button
               type="button"
-              onClick={() => setShowCreateForm(false)}
+              onClick={closeForm}
               className="inline-flex items-center gap-1 rounded-full bg-[#EFE6F7] px-3 py-1.5 text-xs font-bold text-[#5B1A7E] hover:bg-[#5B1A7E] hover:text-white cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
@@ -490,16 +593,26 @@ export function ProductsManager({
               ))}
             </div>
 
+            <FeeSimulatorBox
+              price={Number((promoPrice || price).replace(",", ".")) || 0}
+              fees={feeTable}
+            />
+
             <div className="flex flex-wrap items-center gap-2">
               <Button type="submit" loading={saving} disabled={uploading}>
-                <Plus className="h-4 w-4" />
-                Cadastrar produto
+                {editingId ? (
+                  <>
+                    <Save className="h-4 w-4" />
+                    Salvar alterações
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-4 w-4" />
+                    Cadastrar produto
+                  </>
+                )}
               </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => setShowCreateForm(false)}
-              >
+              <Button type="button" variant="ghost" onClick={closeForm}>
                 Cancelar
               </Button>
             </div>
@@ -524,9 +637,11 @@ export function ProductsManager({
             type="button"
             size="sm"
             onClick={() => {
-              setError(null);
-              setSuccess(null);
-              setShowCreateForm((prev) => !prev);
+              if (showCreateForm) {
+                closeForm();
+              } else {
+                openCreateForm();
+              }
             }}
           >
             {showCreateForm ? (
@@ -669,17 +784,35 @@ export function ProductsManager({
                       <span className="rounded-full bg-[#EFE6F7] px-2.5 py-0.5 text-[10px] font-bold text-[#5B1A7E]">
                         {catNameById[p.category_id] ?? "Produto"}
                       </span>
-                      <span
-                        className={`text-xs font-bold ${
-                          p.stock_qty === 0
-                            ? "text-[#E5484D]"
-                            : "text-[#6E6A78]"
-                        }`}
-                      >
-                        {p.stock_qty === 0
-                          ? "Sem estoque"
-                          : `Estoque: ${p.stock_qty}`}
-                      </span>
+                      <div className="inline-flex items-center gap-1 rounded-full border border-[#5B1A7E]/15 bg-[#FBF8FD] px-1.5 py-0.5">
+                        <button
+                          type="button"
+                          disabled={busyId === p.id || p.stock_qty <= 0}
+                          onClick={() => handleAdjustStock(p, -1)}
+                          aria-label="Diminuir estoque"
+                          className="flex h-5 w-5 items-center justify-center rounded-full text-xs font-extrabold text-[#5B1A7E] hover:bg-[#EFE6F7] cursor-pointer disabled:opacity-40"
+                        >
+                          −
+                        </button>
+                        <span
+                          className={`px-1 text-[11px] font-bold ${
+                            p.stock_qty === 0
+                              ? "text-[#E5484D]"
+                              : "text-[#3D0F57]"
+                          }`}
+                        >
+                          {p.stock_qty === 0 ? "0 un." : `Est.: ${p.stock_qty}`}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={busyId === p.id}
+                          onClick={() => handleAdjustStock(p, 1)}
+                          aria-label="Aumentar estoque"
+                          className="flex h-5 w-5 items-center justify-center rounded-full text-xs font-extrabold text-[#5B1A7E] hover:bg-[#EFE6F7] cursor-pointer disabled:opacity-40"
+                        >
+                          +
+                        </button>
+                      </div>
                     </div>
                     <h3 className="font-display mt-2 text-base font-extrabold text-[#5B1A7E]">
                       {p.name}
@@ -716,6 +849,16 @@ export function ProductsManager({
                   </div>
 
                   <div className="mt-4 flex flex-wrap justify-end gap-1 border-t border-[#5B1A7E]/10 pt-3">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      disabled={busyId === p.id}
+                      onClick={() => startEdit(p)}
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      Editar
+                    </Button>
                     <Button
                       type="button"
                       size="sm"

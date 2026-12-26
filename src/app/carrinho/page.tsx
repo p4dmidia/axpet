@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { getCurrentUserContext } from "@/lib/auth";
+import { createAdminClient } from "@/lib/supabase/server";
 import { CartCheckoutView } from "@/components/shop/CartCheckoutView";
 
 export const dynamic = "force-dynamic";
@@ -15,6 +16,27 @@ export default async function CarrinhoPage() {
   ]);
   const initialPartnerCode = cookieStore.get("axpet_ref")?.value ?? "";
 
+  let initialCpfCnpj = "";
+  if (user) {
+    try {
+      const admin = createAdminClient();
+      const [{ data: prof }, { data: prov }] = await Promise.all([
+        admin.from("profiles").select("*").eq("id", user.userId).maybeSingle(),
+        admin
+          .from("providers")
+          .select("document_number")
+          .eq("user_id", user.userId)
+          .maybeSingle(),
+      ]);
+      initialCpfCnpj =
+        (prof?.document_number as string | null | undefined) ||
+        (prov?.document_number as string | null | undefined) ||
+        "";
+    } catch {
+      initialCpfCnpj = "";
+    }
+  }
+
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-8">
       <div>
@@ -29,6 +51,7 @@ export default async function CarrinhoPage() {
       <CartCheckoutView
         isLoggedIn={Boolean(user)}
         initialPartnerCode={initialPartnerCode}
+        initialCpfCnpj={initialCpfCnpj}
       />
     </div>
   );

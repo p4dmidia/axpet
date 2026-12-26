@@ -17,7 +17,17 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { formatCurrencyBRL } from "@/lib/utils";
+import {
+  formatPetSizeLabel,
+  PET_SIZE_OPTIONS,
+  type PetSizeKey,
+} from "@/lib/pet-sizes";
 import { Button } from "@/components/ui/Button";
+import {
+  DEFAULT_FEE_TABLE,
+  FeeSimulatorBox,
+  type PlatformFeeTable,
+} from "@/components/panel/FeeSimulatorBox";
 
 export interface ServiceItem {
   id: string;
@@ -27,6 +37,7 @@ export interface ServiceItem {
   price: number;
   duration_minutes: number;
   serves_at_home: boolean;
+  pet_size?: string | null;
   is_active: boolean;
 }
 
@@ -39,10 +50,12 @@ export function ServicesManager({
   providerId,
   categories,
   initialServices,
+  feeTable = DEFAULT_FEE_TABLE,
 }: {
   providerId: string;
   categories: CategoryOption[];
   initialServices: ServiceItem[];
+  feeTable?: PlatformFeeTable;
 }) {
   const router = useRouter();
   const [services, setServices] = useState<ServiceItem[]>(initialServices);
@@ -52,6 +65,7 @@ export function ServicesManager({
   const [categoryId, setCategoryId] = useState(categories[0]?.id ?? "");
   const [price, setPrice] = useState("");
   const [duration, setDuration] = useState("60");
+  const [petSize, setPetSize] = useState<PetSizeKey>("all");
   const [servesAtHome, setServesAtHome] = useState(false);
   const [description, setDescription] = useState("");
 
@@ -109,6 +123,7 @@ export function ServicesManager({
     setCategoryId(categories[0]?.id ?? "");
     setPrice("");
     setDuration("60");
+    setPetSize("all");
     setServesAtHome(false);
     setDescription("");
     setError(null);
@@ -122,6 +137,7 @@ export function ServicesManager({
     setCategoryId(item.category_id);
     setPrice(String(Number(item.price)));
     setDuration(String(item.duration_minutes));
+    setPetSize(((item.pet_size as PetSizeKey) || "all"));
     setServesAtHome(Boolean(item.serves_at_home));
     setDescription(item.description ?? "");
     setError(null);
@@ -174,13 +190,12 @@ export function ServicesManager({
             description: description.trim(),
             price: parsedPrice,
             duration_minutes: parsedDuration,
+            pet_size: petSize,
             serves_at_home: servesAtHome,
           })
           .eq("id", editingId)
           .eq("provider_id", providerId)
-          .select(
-            "id, category_id, name, description, price, duration_minutes, serves_at_home, is_active"
-          )
+          .select("*")
           .single();
 
         if (updErr || !updated) {
@@ -207,12 +222,11 @@ export function ServicesManager({
           description: description.trim(),
           price: parsedPrice,
           duration_minutes: parsedDuration,
+          pet_size: petSize,
           serves_at_home: servesAtHome,
           is_active: true,
         })
-        .select(
-          "id, category_id, name, description, price, duration_minutes, serves_at_home, is_active"
-        )
+        .select("*")
         .single();
 
       if (insertErr || !created) {
@@ -356,7 +370,7 @@ export function ServicesManager({
               </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div>
                 <label className="mb-1 block text-sm font-bold text-[#3D0F57]">
                   Preço (R$) *
@@ -390,6 +404,23 @@ export function ServicesManager({
                 </select>
               </div>
 
+              <div>
+                <label className="mb-1 block text-sm font-bold text-[#3D0F57]">
+                  Porte aceito
+                </label>
+                <select
+                  value={petSize}
+                  onChange={(e) => setPetSize(e.target.value as PetSizeKey)}
+                  className="h-11 w-full rounded-2xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-4 text-sm focus:border-[#FF7A00] focus:bg-white focus:outline-none"
+                >
+                  {PET_SIZE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <label className="flex cursor-pointer items-center gap-2.5 self-end rounded-2xl border border-[#5B1A7E]/15 bg-[#FBF8FD] px-4 py-3 text-sm font-bold text-[#3D0F57]">
                 <input
                   type="checkbox"
@@ -400,6 +431,11 @@ export function ServicesManager({
                 Atende em domicílio
               </label>
             </div>
+
+            <FeeSimulatorBox
+              price={Number(price.replace(",", ".")) || 0}
+              fees={feeTable}
+            />
 
             <div>
               <label className="mb-1 block text-sm font-bold text-[#3D0F57]">
@@ -582,9 +618,16 @@ export function ServicesManager({
               >
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="rounded-full bg-[#EFE6F7] px-3 py-0.5 text-[11px] font-bold text-[#5B1A7E]">
-                      {catNameById[item.category_id] ?? "Serviço"}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="rounded-full bg-[#EFE6F7] px-3 py-0.5 text-[11px] font-bold text-[#5B1A7E]">
+                        {catNameById[item.category_id] ?? "Serviço"}
+                      </span>
+                      {item.pet_size && item.pet_size !== "all" && (
+                        <span className="rounded-full bg-[#FFF3E0] px-2.5 py-0.5 text-[11px] font-bold text-[#B85D00]">
+                          {formatPetSizeLabel(item.pet_size)}
+                        </span>
+                      )}
+                    </div>
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
                         item.is_active

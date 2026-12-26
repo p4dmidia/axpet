@@ -1,5 +1,6 @@
 import { requireProviderContext } from "@/lib/provider-auth";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
+import { formatPetSizeLabel } from "@/lib/pet-sizes";
 import {
   ProviderAgendaManager,
   type ProviderAppointmentItem,
@@ -19,7 +20,7 @@ export default async function PainelAgendaPage() {
   const { data: appts } = await adminClient
     .from("appointments")
     .select(
-      "id, starts_at, ends_at, status, price_total, provider_amount, commission_percent, notes, share_health_card, pet_id, profiles!appointments_tutor_id_fkey(full_name, phone), pets(name, breed, birth_date, health_notes), services(name), provider_staff(name)"
+      "id, starts_at, ends_at, status, price_total, provider_amount, commission_percent, notes, share_health_card, pet_id, profiles!appointments_tutor_id_fkey(full_name, phone), pets(name, breed, size, birth_date, health_notes), services(name), provider_staff(name)"
     )
     .eq("provider_id", provider.id)
     .order("starts_at", { ascending: false });
@@ -79,11 +80,14 @@ export default async function PainelAgendaPage() {
     const pet = row.pets as unknown as {
       name: string;
       breed: string | null;
+      size?: string | null;
       birth_date: string | null;
       health_notes: string | null;
     } | null;
     const srv = row.services as unknown as { name: string } | null;
     const staff = row.provider_staff as unknown as { name: string } | null;
+    const petSizeText = pet?.size ? formatPetSizeLabel(pet.size) : null;
+    const breedWithSize = [pet?.breed, petSizeText].filter(Boolean).join(" • ") || null;
 
     return {
       id: row.id,
@@ -99,7 +103,7 @@ export default async function PainelAgendaPage() {
       tutor_phone: tutor?.phone ?? null,
       pet_id: row.pet_id,
       pet_name: pet?.name ?? "Pet",
-      pet_breed: pet?.breed ?? null,
+      pet_breed: breedWithSize,
       pet_birth_date: pet?.birth_date ?? null,
       pet_health_notes: pet?.health_notes ?? null,
       service_name: srv?.name ?? "Serviço",

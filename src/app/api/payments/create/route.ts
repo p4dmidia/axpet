@@ -59,7 +59,7 @@ export async function POST(request: Request) {
         .maybeSingle(),
       serviceClient
         .from("profiles")
-        .select("full_name, email")
+        .select("*")
         .eq("id", user.id)
         .maybeSingle(),
     ]);
@@ -215,9 +215,21 @@ export async function POST(request: Request) {
     let invoiceUrl: string | null = null;
 
     if (isAsaasConfigured() && split.grossAmount > 0) {
+      let buyerDoc = (
+        (profile?.document_number as string | null | undefined) || ""
+      ).replace(/\D/g, "");
+      if (buyerDoc.length !== 11 && buyerDoc.length !== 14) {
+        const { data: selfProv } = await serviceClient
+          .from("providers")
+          .select("document_number")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        buyerDoc = (selfProv?.document_number ?? "").replace(/\D/g, "");
+      }
       const customerId = await ensureAsaasCustomer({
         name: profile?.full_name || "Tutor AXPET",
         email: profile?.email || user.email || "cliente@axpet.com.br",
+        cpfCnpj: buyerDoc || undefined,
       });
       const charge = await createAsaasCharge({
         customerId,

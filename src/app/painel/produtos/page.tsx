@@ -6,6 +6,7 @@ import {
   type ProductCategoryOpt,
   type ProductRow,
 } from "@/components/panel/ProductsManager";
+import type { PlatformFeeTable } from "@/components/panel/FeeSimulatorBox";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ export default async function PainelProdutosPage() {
   }
 
   const supabase = await createClient();
-  const [catsRes, prodsRes] = await Promise.all([
+  const [catsRes, prodsRes, settingsRes] = await Promise.all([
     supabase
       .from("categories")
       .select("id, name")
@@ -34,7 +35,21 @@ export default async function PainelProdutosPage() {
       )
       .eq("provider_id", provider.id)
       .order("created_at", { ascending: false }),
+    supabase.from("platform_settings").select("*").eq("id", 1).maybeSingle(),
   ]);
+
+  const settings = settingsRes.data;
+  const feeTable: PlatformFeeTable = {
+    ecosystemPercent: Number(settings?.ecosystem_fee_percent ?? 10),
+    pixPercent: Number(settings?.fee_pix_percent ?? 0.99),
+    boletoPercent: Number(settings?.fee_boleto_percent ?? 3.99),
+    creditCardPercent: Number(settings?.fee_credit_card_percent ?? 4.99),
+    pixDays: Number(
+      settings?.payout_release_days_pix ?? settings?.payout_release_days ?? 2
+    ),
+    boletoDays: Number(settings?.payout_release_days_boleto ?? 4),
+    creditCardDays: Number(settings?.payout_release_days_credit_card ?? 35),
+  };
 
   return (
     <ProductsManager
@@ -42,6 +57,7 @@ export default async function PainelProdutosPage() {
       providerId={provider.id}
       categories={(catsRes.data as ProductCategoryOpt[] | null) ?? []}
       initialProducts={(prodsRes.data as ProductRow[] | null) ?? []}
+      feeTable={feeTable}
     />
   );
 }

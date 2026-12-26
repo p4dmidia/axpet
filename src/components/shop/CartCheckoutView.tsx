@@ -51,9 +51,11 @@ interface MelhorEnvioOption {
 export function CartCheckoutView({
   isLoggedIn,
   initialPartnerCode = "",
+  initialCpfCnpj = "",
 }: {
   isLoggedIn: boolean;
   initialPartnerCode?: string;
+  initialCpfCnpj?: string;
 }) {
   const router = useRouter();
   const [items, setItems] = useState<HydratedCartItem[]>([]);
@@ -77,6 +79,7 @@ export function CartCheckoutView({
   const [addressNeighborhood, setAddressNeighborhood] = useState("");
   const [addressCity, setAddressCity] = useState("");
   const [partnerCode, setPartnerCode] = useState(initialPartnerCode);
+  const [buyerCpfCnpj, setBuyerCpfCnpj] = useState(initialCpfCnpj);
   const [useCashback, setUseCashback] = useState(true);
   const [usePoints, setUsePoints] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<
@@ -259,6 +262,14 @@ export function CartCheckoutView({
       return;
     }
 
+    const cleanCpf = buyerCpfCnpj.replace(/\D/g, "");
+    if (cleanCpf.length !== 11 && cleanCpf.length !== 14) {
+      setError(
+        "Informe seu CPF (11 dígitos) ou CNPJ (14 dígitos) para gerar o pagamento."
+      );
+      return;
+    }
+
     if (needsAddress && (!addressStreet.trim() || !addressNumber.trim())) {
       setError("Informe rua e número para a entrega.");
       return;
@@ -304,6 +315,7 @@ export function CartCheckoutView({
               }
             : undefined,
           paymentMethod,
+          buyerCpfCnpj: cleanCpf,
           partnerCode: partnerCode.trim() || undefined,
           useCashback,
           usePoints,
@@ -711,6 +723,24 @@ export function CartCheckoutView({
             </label>
             <p className="text-[11px] text-[#6E6A78]">
               Desconto do Clube AXPet (se ativo) é aplicado automaticamente!
+            </p>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              CPF ou CNPJ do pagador *
+            </label>
+            <input
+              type="text"
+              inputMode="numeric"
+              value={buyerCpfCnpj}
+              onChange={(e) => setBuyerCpfCnpj(e.target.value)}
+              placeholder="Somente números (ex.: 12345678901)"
+              maxLength={18}
+              className="h-10 w-full rounded-xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-3 text-xs font-semibold text-[#5B1A7E] placeholder:font-normal focus:border-[#FF7A00] focus:bg-white focus:outline-none"
+            />
+            <p className="mt-1 text-[10px] text-[#6E6A78]">
+              Obrigatório pelo gateway de pagamento (fica salvo no seu perfil).
             </p>
           </div>
 

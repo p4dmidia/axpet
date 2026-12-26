@@ -13,6 +13,7 @@ import {
   User,
 } from "lucide-react";
 import { cn, formatCurrencyBRL } from "@/lib/utils";
+import { formatPetSizeLabel } from "@/lib/pet-sizes";
 import { Button } from "@/components/ui/Button";
 
 export interface BookingService {
@@ -21,6 +22,7 @@ export interface BookingService {
   price: number;
   duration_minutes: number;
   serves_at_home: boolean;
+  pet_size?: string | null;
 }
 
 export interface BookingPet {
@@ -28,6 +30,7 @@ export interface BookingPet {
   name: string;
   species: string;
   breed: string | null;
+  size?: string | null;
 }
 
 export interface BookingStaff {
@@ -91,6 +94,15 @@ export function BookingFlow({
   const [successId, setSuccessId] = useState<string | null>(null);
 
   const selectedService = services.find((s) => s.id === serviceId);
+  const selectedPet = pets.find((p) => p.id === petId);
+  const servicePetSize = selectedService?.pet_size || "all";
+  const petSizeMismatch = Boolean(
+    selectedService &&
+      selectedPet &&
+      servicePetSize !== "all" &&
+      selectedPet.size &&
+      selectedPet.size !== servicePetSize
+  );
 
   useEffect(() => {
     if (!serviceId || !date) return;
@@ -137,6 +149,16 @@ export function BookingFlow({
     }
     if (!petId) {
       setError("Selecione o pet que será atendido.");
+      return;
+    }
+    if (petSizeMismatch && selectedService && selectedPet) {
+      setError(
+        `Este serviço é exclusivo para ${formatPetSizeLabel(
+          servicePetSize
+        )}, mas ${selectedPet.name} está cadastrado como ${formatPetSizeLabel(
+          selectedPet.size
+        )}. Escolha o serviço compatível com o porte do seu pet.`
+      );
       return;
     }
     if (!selectedSlot) {
@@ -486,6 +508,22 @@ export function BookingFlow({
               : "Cancelamento gratuito a qualquer momento conforme política atual."}
           </div>
 
+          {petSizeMismatch && selectedPet && (
+            <div className="rounded-2xl border border-[#E5484D]/40 bg-[#E5484D]/10 p-3 text-xs font-bold text-[#E5484D]">
+              ⚠️ Este serviço é exclusivo para{" "}
+              {formatPetSizeLabel(servicePetSize)}, mas {selectedPet.name} está
+              cadastrado como {formatPetSizeLabel(selectedPet.size)}. Selecione
+              outro serviço ou atualize o porte do pet.
+            </div>
+          )}
+
+          <p className="rounded-2xl border border-[#FFB800]/40 bg-[#FFF9EB] p-3 text-[11px] leading-relaxed text-[#4A2B00]">
+            ⚖️ <strong>Conferência de porte na chegada:</strong> o porte/peso do
+            pet é conferido pelo profissional na recepção. Em caso de
+            divergência, o estabelecimento poderá ajustar o serviço e cobrar a
+            diferença no local.
+          </p>
+
           <div className="space-y-2">
             <p className="text-xs font-bold text-[#3D0F57]">
               Forma de pagamento:
@@ -523,7 +561,7 @@ export function BookingFlow({
             size="lg"
             className="w-full"
             loading={submitting}
-            disabled={!selectedSlot}
+            disabled={!selectedSlot || petSizeMismatch}
           >
             Confirmar e ir para pagamento
           </Button>

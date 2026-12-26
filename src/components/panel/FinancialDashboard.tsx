@@ -15,6 +15,11 @@ import { createClient } from "@/lib/supabase/client";
 import { formatCurrencyBRL } from "@/lib/utils";
 import { formatDateTimeBR } from "@/lib/appointment-labels";
 import { Button } from "@/components/ui/Button";
+import {
+  DEFAULT_FEE_TABLE,
+  FeeSimulatorBox,
+  type PlatformFeeTable,
+} from "@/components/panel/FeeSimulatorBox";
 
 export interface ProviderPaymentRow {
   id: string;
@@ -34,16 +39,19 @@ export function FinancialDashboard({
   userId,
   initialWalletId,
   payoutDays,
+  feeTable = DEFAULT_FEE_TABLE,
   payments,
 }: {
   providerId: string;
   userId: string;
   initialWalletId: string;
   payoutDays: { pix: number; boleto: number; creditCard: number };
+  feeTable?: PlatformFeeTable;
   payments: ProviderPaymentRow[];
 }) {
   const router = useRouter();
   const [walletId, setWalletId] = useState(initialWalletId);
+  const [simPrice, setSimPrice] = useState("100");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -149,6 +157,38 @@ export function FinancialDashboard({
           </div>
         </div>
       </div>
+
+      {/* Tabela de Taxas e Simulador de Repasse */}
+      <section className="card-axpet space-y-4 p-6">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="font-display text-xl font-extrabold text-[#5B1A7E]">
+              Tabela de Comissões e Simulador de Repasse
+            </h2>
+            <p className="mt-1 text-xs text-[#6E6A78]">
+              Veja exatamente quanto você recebe líquido em cada serviço ou
+              produto antes de precificar.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="text-xs font-bold text-[#3D0F57]">
+              Simular valor (R$):
+            </label>
+            <input
+              type="number"
+              min="0"
+              step="any"
+              value={simPrice}
+              onChange={(e) => setSimPrice(e.target.value)}
+              className="h-9 w-28 rounded-xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-3 text-sm font-bold text-[#5B1A7E]"
+            />
+          </div>
+        </div>
+        <FeeSimulatorBox
+          price={Number(simPrice.replace(",", ".")) || 0}
+          fees={feeTable}
+        />
+      </section>
 
       {/* Dados de recebimento Asaas Split */}
       <section className="card-axpet p-6">
