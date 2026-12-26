@@ -5,6 +5,7 @@ import { useState } from "react";
 import {
   AlertCircle,
   CheckCircle2,
+  CornerDownRight,
   Plus,
   Power,
   Save,
@@ -23,6 +24,7 @@ export interface AdminCategoryRow {
   commission_percent: number;
   sort_order: number;
   is_active: boolean;
+  parent_id: string | null;
 }
 
 export function CategoriesManager({
@@ -36,6 +38,7 @@ export function CategoriesManager({
 
   // Formulário nova categoria
   const [name, setName] = useState("");
+  const [parentId, setParentId] = useState("");
   const [commission, setCommission] = useState("10");
   const [adding, setAdding] = useState(false);
 
@@ -52,6 +55,32 @@ export function CategoriesManager({
   const [success, setSuccess] = useState<string | null>(null);
 
   const visible = categories.filter((c) => c.kind === kindFilter);
+  const rootCategories = visible.filter((c) => !c.parent_id);
+  const childrenByParent = new Map<string, AdminCategoryRow[]>();
+  const rootIds = new Set(rootCategories.map((r) => r.id));
+  for (const c of visible) {
+    if (c.parent_id && rootIds.has(c.parent_id)) {
+      const list = childrenByParent.get(c.parent_id) ?? [];
+      list.push(c);
+      childrenByParent.set(c.parent_id, list);
+    }
+  }
+  const orderedVisible: Array<{
+    cat: AdminCategoryRow;
+    parentName: string | null;
+  }> = [];
+  for (const root of rootCategories) {
+    orderedVisible.push({ cat: root, parentName: null });
+    for (const child of childrenByParent.get(root.id) ?? []) {
+      orderedVisible.push({ cat: child, parentName: root.name });
+    }
+  }
+  // Caso exista subcategoria órfã, garante exibição
+  for (const c of visible) {
+    if (c.parent_id && !rootIds.has(c.parent_id)) {
+      orderedVisible.push({ cat: c, parentName: null });
+    }
+  }
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
@@ -72,18 +101,29 @@ export function CategoriesManager({
     setAdding(true);
     try {
       const supabase = createClient();
-      const slug = slugify(name);
+      const parentCat = parentId
+        ? rootCategories.find((r) => r.id === parentId) ?? null
+        : null;
+      const slug = parentCat
+        ? slugify(`${parentCat.name} ${name}`)
+        : slugify(name);
+
+      const insertPayload: Record<string, unknown> = {
+        kind: kindFilter,
+        name: name.trim(),
+        slug,
+        commission_percent: commNum,
+        sort_order: visible.length + 1,
+        is_active: true,
+      };
+      if (parentCat) {
+        insertPayload.parent_id = parentCat.id;
+      }
+
       const { data: created, error: insErr } = await supabase
         .from("categories")
-        .insert({
-          kind: kindFilter,
-          name: name.trim(),
-          slug,
-          commission_percent: commNum,
-          sort_order: visible.length + 1,
-          is_active: true,
-        })
-        .select("id, kind, name, slug, commission_percent, sort_order, is_active")
+        .insert(insertPayload)
+        .select("*")
         .single();
 
       if (insErr || !created) {
@@ -91,14 +131,28 @@ export function CategoriesManager({
         return;
       }
 
-      const row = created as AdminCategoryRow;
+      const row: AdminCategoryRow = {
+        id: created.id as string,
+        kind: created.kind as "service" | "product",
+        name: created.name as string,
+        slug: created.slug as string,
+        commission_percent: Number(created.commission_percent ?? 0),
+        sort_order: Number(created.sort_order ?? 0),
+        is_active: Boolean(created.is_active),
+        parent_id: (created.parent_id as string | null | undefined) ?? null,
+      };
       setCategories((prev) => [...prev, row]);
       setDraftCommissions((prev) => ({
         ...prev,
         [row.id]: String(row.commission_percent),
       }));
       setName("");
-      setSuccess(`Categoria "${row.name}" criada com sucesso!`);
+      setParentId("");
+      setSuccess(
+        parentCat
+          ? `Subcategoria "${row.name}" criada dentro de "${parentCat.name}"!`
+          : `Categoria principal "${row.name}" criada com sucesso!`
+      );
       router.refresh();
     } finally {
       setAdding(false);
@@ -165,7 +219,10 @@ export function CategoriesManager({
       <div className="flex gap-2">
         <button
           type="button"
-          onClick={() => setKindFilter("service")}
+          onClick={() => {
+            setKindFilter("service");
+            setParentId("");
+          }}
           className={cn(
             "rounded-full px-5 py-2 text-sm font-bold cursor-pointer",
             kindFilter === "service"
@@ -177,7 +234,10 @@ export function CategoriesManager({
         </button>
         <button
           type="button"
-          onClick={() => setKindFilter("product")}
+          onClick={() => {
+            setKindFilter("product");
+            setParentId("");
+          }}
           className={cn(
             "rounded-full px-5 py-2 text-sm font-bold cursor-pointer",
             kindFilter === "product"
@@ -202,13 +262,14 @@ export function CategoriesManager({
         </div>
       )}
 
-      {/* Nova categoria */}
+      {/* Nova categoria ou subcategoria */}
       <section className="card-axpet p-6">
         <h2 className="font-display flex items-center gap-2 text-xl font-extrabold text-[#5B1A7E]">
           <Plus className="h-5 w-5 text-[#FF7A00]" />
-          Nova categoria de {kindFilter === "service" ? "serviço" : "produto"}
+          Nova categoria / subcategoria de{" "}
+          {kindFilter === "service" ? "serviço" : "produto"}
         </h2>
-        <form onSubmit={handleCreate} className="mt-4 grid gap-3 sm:grid-cols-4">
+        <form onSubmit={handleCreate} className="mt-4 grid gap-3 sm:grid-cols-6">
           <div className="sm:col-span-2">
             <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
               Nome *
@@ -219,15 +280,32 @@ export function CategoriesManager({
               onChange={(e) => setName(e.target.value)}
               placeholder={
                 kindFilter === "service"
-                  ? "Ex.: Fisioterapia Pet"
-                  : "Ex.: Camas e Casinhas"
+                  ? "Ex.: Tosa na Tesoura"
+                  : "Ex.: Ração Filhote"
               }
               className="h-10 w-full rounded-xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-3 text-sm"
             />
           </div>
+          <div className="sm:col-span-2">
+            <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
+              Nível / Categoria pai
+            </label>
+            <select
+              value={parentId}
+              onChange={(e) => setParentId(e.target.value)}
+              className="h-10 w-full rounded-xl border border-[#5B1A7E]/20 bg-[#FBF8FD] px-3 text-sm"
+            >
+              <option value="">Categoria Principal</option>
+              {rootCategories.map((root) => (
+                <option key={root.id} value={root.id}>
+                  Subcategoria de: {root.name}
+                </option>
+              ))}
+            </select>
+          </div>
           <div>
             <label className="mb-1 block text-xs font-bold text-[#3D0F57]">
-              Comissão AXPET (%) — 0 = isento
+              Comissão (%)
             </label>
             <input
               type="number"
@@ -248,23 +326,44 @@ export function CategoriesManager({
         </form>
       </section>
 
-      {/* Lista com edição direta de comissão */}
+      {/* Lista com hierarquia e edição direta de comissão */}
       <section className="card-axpet divide-y divide-[#5B1A7E]/10 overflow-hidden">
-        {visible.map((cat) => (
+        {orderedVisible.map(({ cat, parentName }) => (
           <div
             key={cat.id}
             className={`flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center ${
               cat.is_active ? "" : "opacity-60"
-            }`}
+            } ${parentName ? "bg-[#FBF8FD]/70 sm:pl-10" : ""}`}
           >
             <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EFE6F7] text-[#FF7A00]">
-                <Tags className="h-5 w-5" />
+              <span
+                className={`flex h-10 w-10 items-center justify-center rounded-xl ${
+                  parentName
+                    ? "bg-[#FFF3E0] text-[#FF7A00]"
+                    : "bg-[#EFE6F7] text-[#FF7A00]"
+                }`}
+              >
+                {parentName ? (
+                  <CornerDownRight className="h-5 w-5" />
+                ) : (
+                  <Tags className="h-5 w-5" />
+                )}
               </span>
               <div>
-                <p className="font-display text-base font-extrabold text-[#5B1A7E]">
-                  {cat.name}
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-display text-base font-extrabold text-[#5B1A7E]">
+                    {cat.name}
+                  </p>
+                  {parentName ? (
+                    <span className="rounded-full bg-[#FFF3E0] px-2.5 py-0.5 text-[10px] font-extrabold text-[#B85D00]">
+                      Subcategoria de {parentName}
+                    </span>
+                  ) : (
+                    <span className="rounded-full bg-[#EFE6F7] px-2.5 py-0.5 text-[10px] font-extrabold text-[#5B1A7E]">
+                      Principal
+                    </span>
+                  )}
+                </div>
                 <p className="text-xs text-[#6E6A78]">
                   slug: {cat.slug} •{" "}
                   <strong

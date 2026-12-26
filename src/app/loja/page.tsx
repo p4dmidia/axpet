@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ShoppingBag } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { formatHierarchicalCategories } from "@/lib/categories";
 import {
   ShopCatalog,
   type ShopCategoryOpt,
@@ -20,7 +21,7 @@ export default async function LojaPage() {
   const [catsRes, prodsRes] = await Promise.all([
     supabase
       .from("categories")
-      .select("id, name, slug")
+      .select("*")
       .eq("kind", "product")
       .eq("is_active", true)
       .order("sort_order", { ascending: true }),
@@ -32,6 +33,15 @@ export default async function LojaPage() {
       .eq("is_active", true)
       .order("created_at", { ascending: false }),
   ]);
+
+  const formattedCategories: ShopCategoryOpt[] = formatHierarchicalCategories(
+    (catsRes.data ?? []).map((c) => ({
+      id: c.id as string,
+      name: c.name as string,
+      slug: c.slug as string,
+      parent_id: (c.parent_id as string | null | undefined) ?? null,
+    }))
+  ).map((c) => ({ id: c.id, name: c.name, slug: c.slug }));
 
   const products: ShopProductCard[] = (prodsRes.data ?? [])
     .filter((row) => {
@@ -93,7 +103,7 @@ export default async function LojaPage() {
 
       <ShopCatalog
         products={products}
-        categories={(catsRes.data as ShopCategoryOpt[] | null) ?? []}
+        categories={formattedCategories}
       />
     </div>
   );

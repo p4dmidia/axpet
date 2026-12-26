@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { requireProviderContext } from "@/lib/provider-auth";
 import { createClient } from "@/lib/supabase/server";
+import { formatHierarchicalCategories } from "@/lib/categories";
 import {
   ProductsManager,
   type ProductCategoryOpt,
@@ -23,7 +24,7 @@ export default async function PainelProdutosPage() {
   const [catsRes, prodsRes] = await Promise.all([
     supabase
       .from("categories")
-      .select("id, name")
+      .select("*")
       .eq("kind", "product")
       .eq("is_active", true)
       .order("sort_order", { ascending: true }),
@@ -36,11 +37,20 @@ export default async function PainelProdutosPage() {
       .order("created_at", { ascending: false }),
   ]);
 
+  const formattedCats: ProductCategoryOpt[] = formatHierarchicalCategories(
+    (catsRes.data ?? []).map((c) => ({
+      id: c.id as string,
+      name: c.name as string,
+      slug: c.slug as string,
+      parent_id: (c.parent_id as string | null | undefined) ?? null,
+    }))
+  ).map((c) => ({ id: c.id, name: c.name }));
+
   return (
     <ProductsManager
       userId={user.userId}
       providerId={provider.id}
-      categories={(catsRes.data as ProductCategoryOpt[] | null) ?? []}
+      categories={formattedCats}
       initialProducts={(prodsRes.data as ProductRow[] | null) ?? []}
     />
   );

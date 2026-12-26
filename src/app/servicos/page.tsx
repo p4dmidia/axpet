@@ -40,7 +40,7 @@ export default async function ServicosPage({
       .maybeSingle(),
     supabase
       .from("categories")
-      .select("id, name, slug")
+      .select("*")
       .eq("kind", "service")
       .eq("is_active", true)
       .order("sort_order", { ascending: true }),
@@ -52,7 +52,7 @@ export default async function ServicosPage({
       .eq("approval_status", "approved"),
     supabase
       .from("services")
-      .select("provider_id, name, price, categories(slug, name)")
+      .select("provider_id, name, price, category_id, categories(slug, name)")
       .eq("is_active", true),
     supabase
       .from("provider_categories")
@@ -64,7 +64,21 @@ export default async function ServicosPage({
   ]);
 
   const defaultRadius = Number(settingsRes.data?.default_search_radius_km ?? 15);
-  const categories = (categoriesRes.data as SearchCategory[] | null) ?? [];
+  const rawCats = (categoriesRes.data ?? []) as Array<{
+    id: string;
+    name: string;
+    slug: string;
+    parent_id?: string | null;
+  }>;
+  const catById = new Map(rawCats.map((c) => [c.id, c]));
+  const categories: SearchCategory[] = rawCats.map((c) => {
+    const parent = c.parent_id ? catById.get(c.parent_id) : null;
+    return {
+      id: c.id,
+      name: parent ? `${parent.name} → ${c.name}` : c.name,
+      slug: c.slug,
+    };
+  });
 
   const servicesByProvider = new Map<string, { name: string; price: number }[]>();
   for (const s of servicesRes.data ?? []) {
@@ -88,6 +102,13 @@ export default async function ServicosPage({
     const entry = catsByProvider.get(s.provider_id) ?? { slugs: [], names: [] };
     if (!entry.slugs.includes(cat.slug)) entry.slugs.push(cat.slug);
     if (!entry.names.includes(cat.name)) entry.names.push(cat.name);
+    // Se for subcategoria, inclui também a categoria pai para o filtro da pai encontrar
+    const rawCat = s.category_id ? catById.get(s.category_id) : null;
+    const parent = rawCat?.parent_id ? catById.get(rawCat.parent_id) : null;
+    if (parent) {
+      if (!entry.slugs.includes(parent.slug)) entry.slugs.push(parent.slug);
+      if (!entry.names.includes(parent.name)) entry.names.push(parent.name);
+    }
     catsByProvider.set(s.provider_id, entry);
   }
 

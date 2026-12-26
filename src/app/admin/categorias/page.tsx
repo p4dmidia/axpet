@@ -17,13 +17,20 @@ export default async function AdminCategoriasPage() {
 
   const { data } = await supabase
     .from("categories")
-    .select("id, kind, name, slug, commission_percent, sort_order, is_active")
+    .select("*")
     .order("sort_order", { ascending: true })
     .order("name", { ascending: true });
 
-  return (
-    <CategoriesManager
-      initialCategories={(data as AdminCategoryRow[] | null) ?? []}
-    />
-  );
+  const normalized: AdminCategoryRow[] = (data ?? []).map((row) => ({
+    id: row.id as string,
+    kind: row.kind as "service" | "product",
+    name: row.name as string,
+    slug: row.slug as string,
+    commission_percent: Number(row.commission_percent ?? 0),
+    sort_order: Number(row.sort_order ?? 0),
+    is_active: Boolean(row.is_active),
+    parent_id: (row.parent_id as string | null | undefined) ?? null,
+  }));
+
+  return <CategoriesManager initialCategories={normalized} />;
 }

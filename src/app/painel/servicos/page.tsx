@@ -1,5 +1,6 @@
 import { requireProviderContext } from "@/lib/provider-auth";
 import { createClient } from "@/lib/supabase/server";
+import { formatHierarchicalCategories } from "@/lib/categories";
 import {
   ServicesManager,
   type CategoryOption,
@@ -19,7 +20,7 @@ export default async function PainelServicosPage() {
   const [{ data: categories }, { data: services }] = await Promise.all([
     supabase
       .from("categories")
-      .select("id, name")
+      .select("*")
       .eq("kind", "service")
       .eq("is_active", true)
       .order("sort_order", { ascending: true }),
@@ -32,10 +33,19 @@ export default async function PainelServicosPage() {
       .order("created_at", { ascending: false }),
   ]);
 
+  const formattedCats: CategoryOption[] = formatHierarchicalCategories(
+    (categories ?? []).map((c) => ({
+      id: c.id as string,
+      name: c.name as string,
+      slug: c.slug as string,
+      parent_id: (c.parent_id as string | null | undefined) ?? null,
+    }))
+  ).map((c) => ({ id: c.id, name: c.name }));
+
   return (
     <ServicesManager
       providerId={provider.id}
-      categories={(categories as CategoryOption[] | null) ?? []}
+      categories={formattedCats}
       initialServices={(services as ServiceItem[] | null) ?? []}
     />
   );
